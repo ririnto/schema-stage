@@ -1,0 +1,23 @@
+{
+  "name": "schema-stage",
+  "version": "0.1.0",
+  "description": "Check schema-stage JSON documents from files or standard input.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ririnto/schema-stage.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "schema-stage": "./dist/index.js"
+  },
+  "files": [
+    "dist/index.js"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@schema-stage/core": "workspace:*"
+  }
+}

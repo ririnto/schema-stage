@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "id": "records",
+  "events": ["filter", "inspect"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "category": {
+        "type": "string",
+        "title": "Category",
+        "oneOf": [
+          {
+            "const": "all",
+            "title": "All categories"
+          },
+          {
+            "const": "Field",
+            "title": "Field observations"
+          },
+          {
+            "const": "Studio",
+            "title": "Studio studies"
+          }
+        ],
+        "default": "all"
+      },
+      "query": {
+        "type": "string",
+        "title": "Search by name",
+        "default": ""
+      },
+      "limited": {
+        "type": "boolean",
+        "title": "Limit results",
+        "default": false
+      },
+      "count": {
+        "type": "integer",
+        "title": "Maximum rows",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 6
+      }
+    },
+    "required": ["category", "count"]
+  },
+  "data": {},
+  "layout": [
+    {
+      "type": "group",
+      "id": "heading",
+      "columns": 2,
+      "children": [
+        {
+          "type": "group",
+          "id": "intro",
+          "columns": 1,
+          "children": [
+            {
+              "type": "text",
+              "id": "title",
+              "variant": "title",
+              "value": "Records"
+            },
+            {
+              "type": "text",
+              "id": "instructions",
+              "value": "Filter the collection, then inspect an observation."
+            }
+          ]
+        },
+        {
+          "type": "theme",
+          "id": "appearance",
+          "label": "Appearance",
+          "oneOf": [
+            {
+              "const": "system",
+              "title": "System"
+            },
+            {
+              "const": "light",
+              "title": "Light"
+            },
+            {
+              "const": "dark",
+              "title": "Dark"
+            }
+          ],
+          "default": "system"
+        }
+      ]
+    },
+    {
+      "type": "form",
+      "id": "filters",
+      "title": "Filters",
+      "fields": [
+        {
+          "ref": "#/properties/category"
+        },
+        {
+          "ref": "#/properties/query"
+        },
+        {
+          "ref": "#/properties/limited"
+        },
+        {
+          "ref": "#/properties/count",
+          "when": {
+            "ref": "#/properties/limited",
+            "const": true
+          }
+        }
+      ],
+      "submit": "Apply filters",
+      "event": "filter"
+    },
+    {
+      "type": "text",
+      "id": "detail",
+      "value": "Choose a record to inspect.",
+      "variant": "body"
+    },
+    {
+      "type": "table",
+      "id": "results",
+      "title": "Observations",
+      "columns": [
+        {
+          "id": "name",
+          "label": "Record"
+        },
+        {
+          "id": "category",
+          "label": "Category"
+        },
+        {
+          "id": "state",
+          "label": "Status"
+        }
+      ],
+      "actionsLabel": "Action",
+      "empty": "No records match these filters.",
+      "rows": [
+        {
+          "id": "r1",
+          "cells": [
+            {
+              "value": "Ridgeline study"
+            },
+            {
+              "value": "Field"
+            },
+            {
+              "value": "Ready",
+              "tone": "positive"
+            }
+          ],
+          "actions": [
+            {
+              "label": "Inspect",
+              "event": "inspect"
+            }
+          ]
+        },
+        {
+          "id": "r2",
+          "cells": [
+            {
+              "value": "Colour samples"
+            },
+            {
+              "value": "Studio"
+            },
+            {
+              "value": "In progress",
+              "tone": "accent"
+            }
+          ],
+          "actions": [
+            {
+              "label": "Inspect",
+              "event": "inspect"
+            }
+          ]
+        },
+        {
+          "id": "r3",
+          "cells": [
+            {
+              "value": "Coastal survey"
+            },
+            {
+              "value": "Field"
+            },
+            {
+              "value": "In review",
+              "tone": "warning"
+            }
+          ],
+          "actions": [
+            {
+              "label": "Inspect",
+              "event": "inspect"
+            }
+          ]
+        },
+        {
+          "id": "r4",
+          "cells": [
+            {
+              "value": "Material index"
+            },
+            {
+              "value": "Studio"
+            },
+            {
+              "value": "Ready",
+              "tone": "positive"
+            }
+          ],
+          "actions": [
+            {
+              "label": "Inspect",
+              "event": "inspect"
+            }
+          ]
+        },
+        {
+          "id": "r5",
+          "cells": [
+            {
+              "value": "Canopy survey"
+            },
+            {
+              "value": "Field"
+            },
+            {
+              "value": "In progress",
+              "tone": "accent"
+            }
+          ],
+          "actions": [
+            {
+              "label": "Inspect",
+              "event": "inspect"
+            }
+          ]
+        },
+        {
+          "id": "r6",
+          "cells": [
+            {
+              "value": "Surface study"
+            },
+            {
+              "value": "Studio"
+            },
+            {
+              "value": "In review",
+              "tone": "warning"
+            }
+          ],
+          "actions": [
+            {
+              "label": "Inspect",
+              "event": "inspect"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

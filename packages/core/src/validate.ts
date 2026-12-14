@@ -1,0 +1,278 @@
+import { stageDocument } from "./contract.js";
+import type {
+  StageCondition,
+  StageDocument,
+  StageNode,
+  StageProperty,
+  StageValue,
+} from "./contract.js";
+import { parseFieldValue, propertyName } from "./state.js";
+
+const requireValid = (condition: boolean, message: string): void => {
+  if (!condition) {
+    throw new TypeError(message);
+  }
+};
+
+const checkJson = (input: unknown, depth = 0): void => {
+  requireValid(depth <= 64, "Document exceeds the maximum nesting depth.");
+  if (input !== null && typeof input === "object") {
+    const prototype = Object.getPrototypeOf(input);
+    requireValid(
+      Array.isArray(input) ||
+        prototype === Object.prototype ||
+        prototype === null,
+      "Expected plain JSON data."
+    );
+    for (const [key, value] of Object.entries(input)) {
+      requireValid(
+        !Object.hasOwn(Object.prototype, key) && key !== "prototype",
+        "Unsafe object key."
+      );
+      checkJson(value, depth + 1);
+    }
+  } else {
+    requireValid(
+      typeof input === "string" ||
+        typeof input === "boolean" ||
+        Number.isFinite(input),
+      "Expected a JSON scalar."
+    );
+  }
+};
+
+const unique = (items: (string | number)[], context: string) => {
+  requireValid(new Set(items).size === items.length, `Duplicate ${context}.`);
+};
+
+const checkProperty = (name: string, property: StageProperty) => {
+  if (property.default !== undefined) {
+    requireValid(
+      parseFieldValue(property, property.default) !== undefined,
+      `Invalid default for ${name}.`
+    );
+  }
+  if (property.type === "boolean") {
+    return;
+  }
+  if (property.type === "string") {
+    const { minLength, maxLength, format, oneOf } = property;
+    requireValid(
+      minLength === undefined ||
+        maxLength === undefined ||
+        minLength <= maxLength,
+      `Invalid length range for ${name}.`
+    );
+    requireValid(
+      !(format && oneOf) &&
+        (!(format || oneOf) ||
+          (minLength === undefined && maxLength === undefined)),
+      `Conflicting string constraints for ${name}.`
+    );
+  } else {
+    const { minimum, maximum, oneOf } = property;
+    requireValid(
+      minimum === undefined || maximum === undefined || minimum <= maximum,
+      `Invalid range for ${name}.`
+    );
+    requireValid(
+      !oneOf || (minimum === undefined && maximum === undefined),
+      `Conflicting number constraints for ${name}.`
+    );
+  }
+  if (property.oneOf) {
+    unique(
+      property.oneOf.map((option) => option.const),
+      `choice for ${name}`
+    );
+    if (property.type === "integer") {
+      requireValid(
+        property.oneOf.every((option) => Number.isSafeInteger(option.const)),
+        `Invalid integer choice for ${name}.`
+      );
+    }
+  }
+};
+
+const checkLayout = (document: StageDocument) => {
+  const { properties } = document.schema;
+  const events = new Set(document.events);
+  const ids = new Set<string>();
+  const controls = new Map<string, boolean>();
+  const dependencies = new Set<string>();
+  let hasTheme = false;
+
+  const binding = (ref: string) => {
+    const name = propertyName(ref);
+    requireValid(Object.hasOwn(properties, name), `Unknown binding ${ref}.`);
+    return name;
+  };
+
+  const checkDisplay = (value: StageValue | { ref: string }) => {
+    if (typeof value === "object") {
+      const name = binding(value.ref);
+      requireValid(
+        document.data[name] !== undefined ||
+          properties[name].default !== undefined,
+        `Missing display value for ${name}.`
+      );
+    }
+  };
+
+  const checkCondition = (condition?: StageCondition) => {
+    if (condition) {
+      const name = binding(condition.ref);
+      requireValid(
+        parseFieldValue(properties[name], condition.const) !== undefined,
+        `Invalid condition for ${name}.`
+      );
+      dependencies.add(name);
+    }
+  };
+
+  const checkEvent = (event: string) => {
+    requireValid(events.has(event), `Undeclared event ${event}.`);
+  };
+
+  const checkTable = (node: Extract<StageNode, { type: "table" }>) => {
+    unique(
+      node.columns.map((column) => column.id),
+      "column id"
+    );
+    unique(
+      node.rows.map((row) => row.id),
+      "row id"
+    );
+    for (const row of node.rows) {
+      requireValid(
+        row.cells.length === node.columns.length,
+        `Wrong number of cells for ${row.id}.`
+      );
+      for (const cell of row.cells) {
+        checkDisplay(cell.value);
+      }
+      if (row.actions?.length) {
+        requireValid(
+          node.actionsLabel !== undefined,
+          "Row actions need a column label."
+        );
+        unique(
+          row.actions.map((action) => action.event),
+          "row event"
+        );
+        for (const action of row.actions) {
+          checkEvent(action.event);
+        }
+      }
+    }
+  };
+
+  const visit = (node: StageNode, conditional: boolean) => {
+    requireValid(!ids.has(node.id), `Duplicate node id ${node.id}.`);
+    ids.add(node.id);
+    if ("event" in node && node.event) {
+      checkEvent(node.event);
+    }
+    checkCondition(node.when);
+    switch (node.type) {
+      case "group": {
+        for (const child of node.children) {
+          visit(child, conditional || Boolean(node.when));
+        }
+        break;
+      }
+      case "form": {
+        for (const field of node.fields) {
+          const name = binding(field.ref);
+          requireValid(!controls.has(name), `Duplicate form field ${name}.`);
+          controls.set(name, !conditional && !node.when && !field.when);
+          checkCondition(field.when);
+        }
+        break;
+      }
+      case "metric":
+      case "text": {
+        checkDisplay(node.value);
+        break;
+      }
+      case "grid": {
+        requireValid(
+          !node.headers || node.headers.length === node.columns,
+          "Wrong number of grid headers."
+        );
+        unique(
+          node.cells.map((cell) => cell.id),
+          "cell id"
+        );
+        break;
+      }
+      case "chart": {
+        unique(
+          node.points.map((point) => point.id),
+          "point id"
+        );
+        break;
+      }
+      case "table": {
+        checkTable(node);
+        break;
+      }
+      case "theme": {
+        requireValid(!hasTheme, "Only one theme control is allowed.");
+        hasTheme = true;
+        unique(
+          node.oneOf.map((option) => option.const),
+          "theme mode"
+        );
+        break;
+      }
+      default: {
+        break;
+      }
+    }
+  };
+  for (const node of document.layout) {
+    visit(node, false);
+  }
+  for (const name of dependencies) {
+    requireValid(
+      controls.get(name) ??
+        (document.data[name] !== undefined ||
+          properties[name].default !== undefined),
+      `Condition needs an unconditional source for ${name}.`
+    );
+  }
+};
+
+export const parseStageDocument = (input: unknown): StageDocument => {
+  checkJson(input);
+  const result = stageDocument.safeParse(input);
+  if (!result.success) {
+    const [issue] = result.error.issues;
+    throw new TypeError(
+      `Invalid stage document at ${issue.path.join(".") || "root"} (${issue.code}).`
+    );
+  }
+  const document = result.data;
+  const { properties, required = [] } = document.schema;
+  unique(document.events, "event id");
+  unique(required, "required field");
+  for (const name of required) {
+    requireValid(
+      Object.hasOwn(properties, name),
+      `Unknown required field ${name}.`
+    );
+  }
+  for (const [name, property] of Object.entries(properties)) {
+    checkProperty(name, property);
+  }
+  for (const [name, value] of Object.entries(document.data)) {
+    requireValid(
+      Object.hasOwn(properties, name) &&
+        parseFieldValue(properties[name], value) !== undefined,
+      `Invalid data for ${name}.`
+    );
+  }
+  checkLayout(document);
+  return document;
+};

@@ -1,0 +1,131 @@
+:root {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  --page: #f5f7fa;
+  --header: white;
+  --ink: #152335;
+  --muted: #56667a;
+  --line: #dfe5ec;
+  --highlight: #3055c8;
+  color: var(--ink);
+  background: var(--page);
+}
+
+:root:has(.schema-stage[data-theme="dark"]) {
+  --page: #10151f;
+  --header: #151d2a;
+  --ink: #eff4ff;
+  --muted: #adb9cb;
+  --line: #334154;
+  --highlight: #a3b8ff;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+}
+
+.demo-shell {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: clamp(14px, 4vw, 40px);
+}
+
+.demo-header {
+  background: var(--header);
+  border-bottom: 1px solid var(--line);
+}
+
+.demo-header .demo-shell,
+.demo-brand,
+.demo-header nav {
+  display: flex;
+  align-items: center;
+}
+
+.demo-header .demo-shell {
+  min-height: 72px;
+  gap: clamp(24px, 6vw, 76px);
+}
+
+.demo-brand {
+  gap: 10px;
+  font-weight: 760;
+  font-size: 20px;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.demo-brand svg {
+  color: #142739;
+}
+
+:root:has(.schema-stage[data-theme="dark"]) .demo-brand svg {
+  color: #2c3f50;
+}
+
+.demo-header nav {
+  gap: 26px;
+  align-self: stretch;
+}
+
+.demo-header button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 580;
+  padding: 0 2px;
+  min-height: 44px;
+  height: 100%;
+  white-space: nowrap;
+}
+
+.demo-header button[aria-current] {
+  color: var(--highlight);
+  box-shadow: inset 0 -3px var(--highlight);
+}
+
+.demo-header button:hover {
+  color: var(--highlight);
+}
+
+.demo-version {
+  font:
+    12px ui-monospace,
+    monospace;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 9px;
+  margin-left: auto;
+}
+
+main.demo-shell {
+  margin-block: clamp(26px, 4vw, 48px) 56px;
+}
+
+@media (max-width: 560px) {
+  .demo-header .demo-shell {
+    flex-wrap: wrap;
+    padding-top: 14px;
+    gap: 9px;
+  }
+
+  .demo-header nav {
+    order: 3;
+    width: 100%;
+  }
+
+  .demo-brand {
+    font-size: 18px;
+  }
+
+  .demo-brand svg {
+    width: 29px;
+    height: 29px;
+  }
+}

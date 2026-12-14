@@ -1,0 +1,36 @@
+{
+  "name": "schema-stage-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --recursive run build",
+    "check": "run-p check:*",
+    "check:lint": "ultracite check",
+    "check:schema": "node scripts/schema.ts --check",
+    "check:types": "tsc --noEmit",
+    "check:unit": "vitest run tests/*.test.ts",
+    "dev": "vite",
+    "schema": "node scripts/schema.ts && ultracite fix packages/core/schema.json",
+    "test": "run-s check:unit test:browser",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@schema-stage/core": "workspace:*",
+    "@schema-stage/react": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "ajv": "catalog:",
+    "npm-run-all2": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "ultracite": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "packageManager": "pnpm@12.29.0"
+}
