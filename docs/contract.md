@@ -1,0 +1,133 @@
+# Document and event reference
+
+Version 1 uses a closed JSON document. Validate its structure with the [machine-readable schema](../packages/core/schema.json) exported as `@schema-stage/core/schema.json`. Use `parseStageDocument(input)` from `@schema-stage/core` for the full check. It returns a typed `StageDocument` or throws a `TypeError`.
+
+The parser also checks relationships between fields. It rejects dangling references, duplicate IDs, invalid defaults, undeclared actions, and inconsistent table or grid dimensions. It rejects non-JSON values and nesting deeper than 64 levels. The CLI uses this parser.
+
+## Example
+
+This document defines one choice and a conditional numeric field. The host receives `{ type: "submit", event: "apply", source: "filters", values: { scope: "some", count: 3 } }` when the user submits the initial form. Choosing **Everything** hides `count` and omits it from the next submission.
+
+```json
+{
+  "version": 1,
+  "id": "example",
+  "events": ["apply"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "scope": {
+        "type": "string",
+        "title": "Scope",
+        "oneOf": [
+          { "const": "some", "title": "First items" },
+          { "const": "all", "title": "Everything" }
+        ],
+        "default": "some"
+      },
+      "count": { "type": "integer", "title": "Count", "minimum": 1 }
+    },
+    "required": ["scope", "count"]
+  },
+  "data": { "count": 3 },
+  "layout": [
+    {
+      "type": "form",
+      "id": "filters",
+      "title": "Choose items",
+      "fields": [
+        { "ref": "#/properties/scope" },
+        {
+          "ref": "#/properties/count",
+          "when": { "ref": "#/properties/scope", "const": "some" }
+        }
+      ],
+      "submit": "Apply",
+      "event": "apply"
+    }
+  ]
+}
+```
+
+## Document
+
+All six top-level keys are required. Unknown keys are rejected throughout the document.
+
+| Key | Meaning |
+| --- | --- |
+| `version` | The number `1` |
+| `id` | Identity of the view and its draft. Change it to start a fresh draft. |
+| `events` | Unique event IDs that nodes and row actions may emit. An empty list supports a read-only view. |
+| `schema` | A [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12) object in the supported subset below |
+| `data` | An object of initial values and read-only data keyed by declared property names |
+| `layout` | A nonempty ordered list of nodes |
+
+IDs and property names start with an ASCII letter. The remaining characters may be ASCII letters, digits, underscores, periods, or hyphens. The maximum length is 100 characters. Object prototype names and `prototype` are reserved. Node IDs are unique across the document. Cell, row, column, and point IDs are unique within their collection.
+
+## Properties and bindings
+
+Set `schema.$schema` to `https://json-schema.org/draft/2020-12/schema`, `type` to `object`, and `additionalProperties` to `false`. Declare a flat `properties` object and an optional `required` array of unique property names. Every property has a `type` and a nonblank `title`. It may have a `description` and a typed `default`.
+
+| Type | Input and constraints |
+| --- | --- |
+| `string` | Text with optional `minLength` and `maxLength` in Unicode code points, a choice list, or `format: "date-time"` |
+| `integer` | A safe integer with optional inclusive `minimum` and `maximum`, or a choice list |
+| `number` | A finite number with optional inclusive `minimum` and `maximum`, or a choice list |
+| `boolean` | A checkbox. Use an explicit `false` value or default when unchecked is a valid starting choice. |
+
+A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The distinct constants match the property type. String constants and titles must contain a non-whitespace character. The array sets the order. Choices cannot also declare length, range, or date-time constraints. Values never undergo type coercion.
+
+Date-time strings include seconds and a UTC offset, for example `2025-04-10T15:30:00+02:00`. The editor shows UTC. Unchanged values retain their original offset. Edited values use the `Z` suffix.
+
+The only binding syntax is `{ "ref": "#/properties/name" }`. It targets one declared property. Display values may be literal strings, numbers, booleans, or a binding with initial data or a default. A field binds to a property once in the entire layout. No external references, path traversal, or computed expressions are supported.
+
+A node or form field can include `when: { ref, const }`. It is visible when the referenced value strictly equals the constant. The source must be an unconditional field or a supplied data property with a value or default. Self-dependent and chained conditional controls are rejected.
+
+## Layout nodes
+
+Each node requires `type` and `id`. The table lists its other keys. A tone is one of `neutral`, `accent`, `positive`, `warning`, or `negative`.
+
+| Type | Required | Optional |
+| --- | --- | --- |
+| `group` | Nonempty `children` in display order | `title`, `description`, `columns` from 1 to 4 |
+| `text` | Display `value` | `variant` of `title`, `body`, or `caption`, and `tone` |
+| `metric` | `label` and display `value` | `annotation`, `tone` |
+| `status` | `label` | `tone` |
+| `grid` | `title`, `columns` from 1 to 24, `event`, nonempty `cells` | `headers` with one label per column |
+| `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
+| `table` | `title`, nonempty `columns`, `rows` | `actionsLabel` for the action column, `empty` for a table with no rows |
+| `button` | `label`, `event` | `tone`, `disabled` |
+| `form` | `title`, nonempty `fields`, `submit` label, `event` | Each field has `ref` and optional `when` |
+| `theme` | `label`, `oneOf`, `default` | At most one per document |
+
+Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
+
+A table column has `id` and `label`. A row has `id`, one `{ value, tone? }` cell per column in order, and optional `actions`. Each action has `event` and `label`, with optional `disabled` and `tone`. Action IDs must be distinct within the row. Supply `actionsLabel` when any row has an action. See the [filtered view](../examples/filtered.json).
+
+The theme control uses native radios. Supply `oneOf` with one `{ const, title }` for each of `system`, `light`, and `dark` in display order. The saved mode takes precedence over the schema default. Without either, the renderer follows the operating system. A choice is stored under `schema-stage-theme` in local storage. When storage is unavailable the mounted view retains the choice. Appearance changes preserve the draft and emit no host event.
+
+## Events
+
+`SchemaStage` takes `document: unknown` and `onEvent: (event: StageEvent) => void`. Every event carries the declared `event` ID and the emitting node's `source` ID. Narrow the union by `type`.
+
+| Type     | Additional payload                                 |
+| -------- | -------------------------------------------------- |
+| `select` | `cell`, the grid cell ID                           |
+| `point`  | `point`, the chart point ID                        |
+| `row`    | `row`, the table row ID                            |
+| `action` | No extra fields                                    |
+| `submit` | `values`, the active fields of the submitting form |
+
+The host maps these IDs to allowed operations. Check authorization in the host and on the server. Documents cannot supply requests, URLs to open, HTML, executable code, or credentials. Text renders literally. Keep secrets and opaque state outside the document. Rendering, typing, changing a theme, and submitting an invalid form do not call `onEvent`.
+
+## Form state and replacement
+
+Initial data takes precedence over defaults. Missing values are allowed while editing. A required active field needs a value at submission. Empty required text blocks submission. Zero and `false` are valid. Hidden fields stay in the draft and are excluded from the event.
+
+Supply a new immutable document when the backend responds. With the same document ID, edits and cleared values stay bound to property names. Changes to labels, choice order, or field order preserve valid state. Read-only properties refresh. An unsupported value blocks submission until corrected. The renderer never chooses a fallback option for it.
+
+Adding or removing a field, changing a condition or event ID, or changing which fields are active through replacement data requires explicit review of that form. A new field can display its initial data or default during review. Accepting changes only enables a later valid submission. Change the document ID to reset the draft.
+
+The same state operations are available without React. Pass a validated document to `createDraft(document)`. Use `updateDraft(draft, { field, value })` for edits and `reconcileDraft(draft, replacement)` for new documents. Each returns the next draft. Inspect `getFormState(draft, formId)` for fields, the `changed` flag, and the optional submit `event`. After a user reviews changed fields, call `updateDraft(draft, { accept: formId })`. Use `resolveValue` and `matchesCondition` for display bindings and visibility.

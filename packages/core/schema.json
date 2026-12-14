@@ -1,0 +1,695 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/Identifier"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Identifier"
+      }
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "const": "https://json-schema.org/draft/2020-12/schema"
+        },
+        "type": {
+          "type": "string",
+          "const": "object"
+        },
+        "additionalProperties": {
+          "type": "boolean",
+          "const": false
+        },
+        "properties": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Property"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          }
+        }
+      },
+      "required": ["$schema", "type", "additionalProperties", "properties"],
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/Identifier"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Value"
+      }
+    },
+    "layout": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Node"
+      }
+    }
+  },
+  "required": ["version", "id", "events", "schema", "data", "layout"],
+  "additionalProperties": false,
+  "$defs": {
+    "Identifier": {
+      "type": "string",
+      "pattern": "^(?!(?:constructor|prototype|toString|toLocaleString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$)[a-zA-Z][a-zA-Z0-9_.-]{0,99}$"
+    },
+    "Property": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "description": {
+              "$ref": "#/$defs/Label"
+            },
+            "type": {
+              "type": "string",
+              "const": "string"
+            },
+            "default": {
+              "type": "string"
+            },
+            "format": {
+              "type": "string",
+              "const": "date-time"
+            },
+            "minLength": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "oneOf": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "const": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "title": {
+                    "$ref": "#/$defs/Label"
+                  }
+                },
+                "required": ["const", "title"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["title", "type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "description": {
+              "$ref": "#/$defs/Label"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            },
+            "oneOf": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "const": {
+                    "type": "number"
+                  },
+                  "title": {
+                    "$ref": "#/$defs/Label"
+                  }
+                },
+                "required": ["const", "title"],
+                "additionalProperties": false
+              }
+            },
+            "default": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["number", "integer"]
+            }
+          },
+          "required": ["title", "type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "description": {
+              "$ref": "#/$defs/Label"
+            },
+            "type": {
+              "type": "string",
+              "const": "boolean"
+            },
+            "default": {
+              "type": "boolean"
+            }
+          },
+          "required": ["title", "type"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Label": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "Value": {
+      "type": ["string", "number", "boolean"]
+    },
+    "Node": {
+      "oneOf": [
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "text"
+                },
+                "value": {
+                  "$ref": "#/$defs/DisplayValue"
+                },
+                "variant": {
+                  "type": "string",
+                  "enum": ["title", "body", "caption"]
+                },
+                "tone": {
+                  "$ref": "#/$defs/Tone"
+                }
+              },
+              "required": ["id", "type", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "metric"
+                },
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "value": {
+                  "$ref": "#/$defs/DisplayValue"
+                },
+                "annotation": {
+                  "$ref": "#/$defs/Label"
+                },
+                "tone": {
+                  "$ref": "#/$defs/Tone"
+                }
+              },
+              "required": ["id", "type", "label", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "status"
+                },
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "tone": {
+                  "$ref": "#/$defs/Tone"
+                }
+              },
+              "required": ["id", "type", "label"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "theme"
+                },
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "oneOf": {
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "const": {
+                        "$ref": "#/$defs/ThemeMode"
+                      },
+                      "title": {
+                        "$ref": "#/$defs/Label"
+                      }
+                    },
+                    "required": ["const", "title"],
+                    "additionalProperties": false
+                  }
+                },
+                "default": {
+                  "$ref": "#/$defs/ThemeMode"
+                }
+              },
+              "required": ["id", "type", "label", "oneOf", "default"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "grid"
+                },
+                "title": {
+                  "$ref": "#/$defs/Label"
+                },
+                "columns": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 24
+                },
+                "headers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Label"
+                  }
+                },
+                "event": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "cells": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/Identifier"
+                      },
+                      "label": {
+                        "$ref": "#/$defs/Label"
+                      },
+                      "annotation": {
+                        "$ref": "#/$defs/Label"
+                      },
+                      "tone": {
+                        "$ref": "#/$defs/Tone"
+                      },
+                      "disabled": {
+                        "type": "boolean"
+                      },
+                      "selected": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": ["id", "label"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["id", "type", "title", "columns", "event", "cells"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "table"
+                },
+                "title": {
+                  "$ref": "#/$defs/Label"
+                },
+                "columns": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/Identifier"
+                      },
+                      "label": {
+                        "$ref": "#/$defs/Label"
+                      }
+                    },
+                    "required": ["id", "label"],
+                    "additionalProperties": false
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/Identifier"
+                      },
+                      "cells": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "$ref": "#/$defs/DisplayValue"
+                            },
+                            "tone": {
+                              "$ref": "#/$defs/Tone"
+                            }
+                          },
+                          "required": ["value"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "actions": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "label": {
+                              "$ref": "#/$defs/Label"
+                            },
+                            "event": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "disabled": {
+                              "type": "boolean"
+                            },
+                            "tone": {
+                              "$ref": "#/$defs/Tone"
+                            }
+                          },
+                          "required": ["label", "event"],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": ["id", "cells"],
+                    "additionalProperties": false
+                  }
+                },
+                "actionsLabel": {
+                  "$ref": "#/$defs/Label"
+                },
+                "empty": {
+                  "$ref": "#/$defs/Label"
+                }
+              },
+              "required": ["id", "type", "title", "columns", "rows"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "button"
+                },
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "event": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "disabled": {
+                  "type": "boolean"
+                },
+                "tone": {
+                  "$ref": "#/$defs/Tone"
+                }
+              },
+              "required": ["id", "type", "label", "event"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "chart"
+                },
+                "title": {
+                  "$ref": "#/$defs/Label"
+                },
+                "event": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "points": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/$defs/Identifier"
+                      },
+                      "label": {
+                        "$ref": "#/$defs/Label"
+                      },
+                      "annotation": {
+                        "$ref": "#/$defs/Label"
+                      },
+                      "tone": {
+                        "$ref": "#/$defs/Tone"
+                      },
+                      "disabled": {
+                        "type": "boolean"
+                      },
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "value": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": ["id", "label", "value"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["id", "type", "title", "points"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/Identifier"
+                },
+                "when": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "form"
+                },
+                "title": {
+                  "$ref": "#/$defs/Label"
+                },
+                "fields": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Field"
+                  }
+                },
+                "submit": {
+                  "$ref": "#/$defs/Label"
+                },
+                "event": {
+                  "$ref": "#/$defs/Identifier"
+                }
+              },
+              "required": ["id", "type", "title", "fields", "submit", "event"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
+              "const": "group"
+            },
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "description": {
+              "$ref": "#/$defs/Label"
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "children": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Node"
+              }
+            }
+          },
+          "required": ["id", "type", "children"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Condition": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/PropertyReference"
+        },
+        "const": {
+          "$ref": "#/$defs/Value"
+        }
+      },
+      "required": ["ref", "const"],
+      "additionalProperties": false
+    },
+    "PropertyReference": {
+      "type": "string",
+      "pattern": "^#\\/properties\\/(?!(?:constructor|prototype|toString|toLocaleString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$)[a-zA-Z][a-zA-Z0-9_.-]{0,99}$"
+    },
+    "DisplayValue": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Value"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/PropertyReference"
+            }
+          },
+          "required": ["ref"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Tone": {
+      "type": "string",
+      "enum": ["neutral", "accent", "positive", "warning", "negative"]
+    },
+    "ThemeMode": {
+      "type": "string",
+      "enum": ["system", "light", "dark"]
+    },
+    "Field": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/PropertyReference"
+        },
+        "when": {
+          "$ref": "#/$defs/Condition"
+        }
+      },
+      "required": ["ref"],
+      "additionalProperties": false
+    }
+  }
+}

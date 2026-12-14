@@ -1,0 +1,35 @@
+{
+  "name": "@schema-stage/react",
+  "version": "0.1.0",
+  "description": "Render schema-stage documents in React with typed host events.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ririnto/schema-stage.git",
+    "directory": "packages/react"
+  },
+  "files": [
+    "dist",
+    "style.css"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./style.css"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./style.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@schema-stage/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0"
+  }
+}

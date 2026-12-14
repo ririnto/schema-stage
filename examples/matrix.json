@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "id": "atlas",
+  "events": ["select-cell", "select-peak", "reset"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "selection": {
+        "type": "string",
+        "title": "Selected cell"
+      },
+      "reading": {
+        "type": "string",
+        "title": "Signal strength"
+      }
+    }
+  },
+  "data": {
+    "selection": "D2",
+    "reading": "96"
+  },
+  "layout": [
+    {
+      "type": "group",
+      "id": "heading",
+      "columns": 2,
+      "children": [
+        {
+          "type": "group",
+          "id": "intro",
+          "columns": 1,
+          "children": [
+            {
+              "type": "text",
+              "id": "title",
+              "variant": "title",
+              "value": "Signal atlas"
+            },
+            {
+              "type": "text",
+              "id": "instructions",
+              "value": "Select a cell or a peak to inspect its reading."
+            }
+          ]
+        },
+        {
+          "type": "theme",
+          "id": "appearance",
+          "label": "Appearance",
+          "oneOf": [
+            {
+              "const": "system",
+              "title": "System"
+            },
+            {
+              "const": "light",
+              "title": "Light"
+            },
+            {
+              "const": "dark",
+              "title": "Dark"
+            }
+          ],
+          "default": "system"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "metrics",
+      "columns": 3,
+      "children": [
+        {
+          "type": "metric",
+          "id": "focus",
+          "label": "Selected cell",
+          "value": {
+            "ref": "#/properties/selection"
+          },
+          "tone": "accent",
+          "annotation": "Current focus"
+        },
+        {
+          "type": "metric",
+          "id": "level",
+          "label": "Signal strength",
+          "value": {
+            "ref": "#/properties/reading"
+          },
+          "annotation": "Scale of 0 to 100"
+        },
+        {
+          "type": "metric",
+          "id": "coverage",
+          "label": "Available readings",
+          "value": "26 / 28",
+          "annotation": "2 unavailable",
+          "tone": "positive"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "signals",
+      "columns": 2,
+      "children": [
+        {
+          "type": "grid",
+          "id": "readings",
+          "title": "Signal matrix",
+          "columns": 7,
+          "event": "select-cell",
+          "cells": [
+            {
+              "id": "A1",
+              "label": "A1",
+              "annotation": "38",
+              "tone": "neutral"
+            },
+            {
+              "id": "B1",
+              "label": "B1",
+              "annotation": "71",
+              "tone": "accent"
+            },
+            {
+              "id": "C1",
+              "label": "C1",
+              "annotation": "84",
+              "tone": "positive"
+            },
+            {
+              "id": "D1",
+              "label": "D1",
+              "annotation": "63",
+              "tone": "accent"
+            },
+            {
+              "id": "E1",
+              "label": "E1",
+              "annotation": "N/A",
+              "tone": "neutral",
+              "disabled": true
+            },
+            {
+              "id": "F1",
+              "label": "F1",
+              "annotation": "46",
+              "tone": "neutral"
+            },
+            {
+              "id": "G1",
+              "label": "G1",
+              "annotation": "27",
+              "tone": "warning"
+            },
+            {
+              "id": "A2",
+              "label": "A2",
+              "annotation": "74",
+              "tone": "accent"
+            },
+            {
+              "id": "B2",
+              "label": "B2",
+              "annotation": "49",
+              "tone": "neutral"
+            },
+            {
+              "id": "C2",
+              "label": "C2",
+              "annotation": "52",
+              "tone": "accent"
+            },
+            {
+              "id": "D2",
+              "label": "D2",
+              "annotation": "96",
+              "tone": "positive",
+              "selected": true
+            },
+            {
+              "id": "E2",
+              "label": "E2",
+              "annotation": "65",
+              "tone": "accent"
+            },
+            {
+              "id": "F2",
+              "label": "F2",
+              "annotation": "87",
+              "tone": "positive"
+            },
+            {
+              "id": "G2",
+              "label": "G2",
+              "annotation": "43",
+              "tone": "neutral"
+            },
+            {
+              "id": "A3",
+              "label": "A3",
+              "annotation": "82",
+              "tone": "positive"
+            },
+            {
+              "id": "B3",
+              "label": "B3",
+              "annotation": "55",
+              "tone": "accent"
+            },
+            {
+              "id": "C3",
+              "label": "C3",
+              "annotation": "N/A",
+              "tone": "neutral",
+              "disabled": true
+            },
+            {
+              "id": "D3",
+              "label": "D3",
+              "annotation": "76",
+              "tone": "accent"
+            },
+            {
+              "id": "E3",
+              "label": "E3",
+              "annotation": "32",
+              "tone": "warning"
+            },
+            {
+              "id": "F3",
+              "label": "F3",
+              "annotation": "58",
+              "tone": "accent"
+            },
+            {
+              "id": "G3",
+              "label": "G3",
+              "annotation": "68",
+              "tone": "accent"
+            },
+            {
+              "id": "A4",
+              "label": "A4",
+              "annotation": "54",
+              "tone": "accent"
+            },
+            {
+              "id": "B4",
+              "label": "B4",
+              "annotation": "79",
+              "tone": "accent"
+            },
+            {
+              "id": "C4",
+              "label": "C4",
+              "annotation": "26",
+              "tone": "warning"
+            },
+            {
+              "id": "D4",
+              "label": "D4",
+              "annotation": "62",
+              "tone": "accent"
+            },
+            {
+              "id": "E4",
+              "label": "E4",
+              "annotation": "89",
+              "tone": "positive"
+            },
+            {
+              "id": "F4",
+              "label": "F4",
+              "annotation": "16",
+              "tone": "negative"
+            },
+            {
+              "id": "G4",
+              "label": "G4",
+              "annotation": "92",
+              "tone": "positive"
+            }
+          ]
+        },
+        {
+          "type": "chart",
+          "id": "peaks",
+          "title": "Peak by channel",
+          "event": "select-peak",
+          "points": [
+            {
+              "id": "A3",
+              "label": "A",
+              "value": 82,
+              "tone": "accent"
+            },
+            {
+              "id": "B4",
+              "label": "B",
+              "value": 79,
+              "tone": "accent"
+            },
+            {
+              "id": "C1",
+              "label": "C",
+              "value": 84,
+              "tone": "accent"
+            },
+            {
+              "id": "D2",
+              "label": "D",
+              "value": 96,
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "id": "E4",
+              "label": "E",
+              "value": 89,
+              "tone": "accent"
+            },
+            {
+              "id": "F2",
+              "label": "F",
+              "value": 87,
+              "tone": "accent"
+            },
+            {
+              "id": "G4",
+              "label": "G",
+              "value": 92,
+              "tone": "accent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "actions",
+      "columns": 2,
+      "children": [
+        {
+          "type": "status",
+          "id": "source",
+          "label": "Synthetic readings",
+          "tone": "positive"
+        },
+        {
+          "type": "button",
+          "id": "reset",
+          "label": "Reset selection",
+          "event": "reset",
+          "tone": "neutral"
+        }
+      ]
+    }
+  ]
+}

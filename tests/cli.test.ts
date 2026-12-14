@@ -1,0 +1,26 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+const cli = "packages/cli/dist/index.js";
+const run = (args: string[], input?: string) =>
+  spawnSync(process.execPath, [cli, ...args], { encoding: "utf-8", input });
+
+describe("schema-stage CLI", () => {
+  it("accepts a valid file and stdin", () => {
+    expect(run(["check", "examples/matrix.json"]).status).toBe(0);
+    expect(
+      run(["check"], readFileSync("examples/filtered.json", "utf-8")).status
+    ).toBe(0);
+  });
+
+  it("reports safe diagnostics for each invalid input", () => {
+    const result = run(["check", "examples/matrix.json", "missing-file"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe("Input 2: unreadable\n");
+    expect(run(["check", "-"], "{example").stderr).toBe(
+      "Input 1: invalid JSON\n"
+    );
+  });
+});

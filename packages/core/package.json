@@ -1,0 +1,30 @@
+{
+  "name": "@schema-stage/core",
+  "version": "0.1.0",
+  "description": "Validate schema-stage documents and manage interactive view state.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ririnto/schema-stage.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "schema.json"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema.json": "./schema.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  }
+}
