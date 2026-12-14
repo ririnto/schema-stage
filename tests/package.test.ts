@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   copyFileSync,
   mkdtempSync,
@@ -13,9 +14,10 @@ import { version as reactVersion } from "react";
 import { expect, it } from "vitest";
 
 import core from "../packages/core/package.json" with { type: "json" };
+import { archivePath } from "../scripts/archive.ts";
 
 it(
-  "installs the packed CLI and renders a document with the packed React and core packages",
+  "checks the release archives with npm and installs the same CLI, core and React packages",
   { timeout: 60_000 },
   () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-"));
@@ -27,12 +29,34 @@ it(
         "artifacts",
       ]);
       for (const name of [
+        "@schema-stage/core",
         "schema-stage",
-        "schema-stage-core",
-        "schema-stage-react",
+        "@schema-stage/react",
       ]) {
-        const archive = `${name}-${core.version}.tgz`;
-        copyFileSync(path.join("artifacts", archive), path.join(cwd, archive));
+        const archive = archivePath(name, core.version);
+        const result = execFileSync(
+          "npm",
+          [
+            "publish",
+            "--dry-run",
+            "--ignore-scripts",
+            "--offline",
+            "--json",
+            "--provenance",
+            "--access",
+            "public",
+            "--tag",
+            "latest",
+            archive,
+          ],
+          { encoding: "utf-8", env: { ...process.env, GIT_ALLOW_PROTOCOL: "" } }
+        );
+        expect(JSON.parse(result)[name]).toMatchObject({
+          name,
+          version: core.version,
+          integrity: `sha512-${createHash("sha512").update(readFileSync(archive)).digest("base64")}`,
+        });
+        copyFileSync(archive, path.join(cwd, path.basename(archive)));
       }
       const coreArchive = `file:./schema-stage-core-${core.version}.tgz`;
       writeFileSync(
