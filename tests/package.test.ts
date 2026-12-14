@@ -20,7 +20,20 @@ it(
   () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-"));
     try {
-      execFileSync("pnpm", ["--recursive", "pack", "--pack-destination", cwd]);
+      execFileSync("pnpm", [
+        "--recursive",
+        "pack",
+        "--pack-destination",
+        "artifacts",
+      ]);
+      for (const name of [
+        "schema-stage",
+        "schema-stage-core",
+        "schema-stage-react",
+      ]) {
+        const archive = `${name}-${core.version}.tgz`;
+        copyFileSync(path.join("artifacts", archive), path.join(cwd, archive));
+      }
       const coreArchive = `file:./schema-stage-core-${core.version}.tgz`;
       writeFileSync(
         path.join(cwd, "package.json"),
@@ -43,6 +56,21 @@ it(
       execFileSync(
         "pnpm",
         ["install", "--prefer-offline", "--ignore-scripts"],
+        { cwd }
+      );
+      writeFileSync(
+        path.join(cwd, "style.ts"),
+        'import "@schema-stage/react/style.css";\n'
+      );
+      execFileSync(
+        "tsc",
+        [
+          "--noEmit",
+          "--module",
+          "nodenext",
+          "--noUncheckedSideEffectImports",
+          "style.ts",
+        ],
         { cwd }
       );
       const command = path.join(cwd, "node_modules", ".bin", "schema-stage");

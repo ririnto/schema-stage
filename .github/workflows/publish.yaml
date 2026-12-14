@@ -1,0 +1,82 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'ririnto/schema-stage' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - name: Check the tag, main commit and package versions
+        run: node scripts/release.ts check
+      - uses: pnpm/action-setup@v6.1.1
+      - name: Build, check and install the packed packages in a clean consumer
+        run: |-
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm check
+          pnpm exec vite build
+      - name: Test the examples in Chromium
+        run: |-
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:browser
+      - uses: actions/upload-artifact@v7.0.2
+        id: upload
+        with:
+          name: packages-${{ github.run_attempt }}
+          path: artifacts/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.check.outputs.artifact }}
+          path: artifacts
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Publish and verify core, then CLI, then React
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        run: |-
+          node scripts/release.ts plan > "$RUNNER_TEMP/packages"
+          while read -r action archive; do
+            if [[ "$action" == publish ]]; then
+              node scripts/release.ts check
+              npm publish --provenance --access public --tag latest "$archive"
+            fi
+            node scripts/release.ts verify "$archive"
+          done < "$RUNNER_TEMP/packages"

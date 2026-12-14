@@ -1,6 +1,6 @@
 {
   "name": "@schema-stage/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Render schema-stage documents in React with typed host events.",
   "repository": {
     "type": "git",
@@ -9,7 +9,8 @@
   },
   "files": [
     "dist",
-    "style.css"
+    "style.css",
+    "style.css.d.ts"
   ],
   "type": "module",
   "sideEffects": [
@@ -21,7 +22,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./style.css": "./style.css"
+    "./style.css": {
+      "types": "./style.css.d.ts",
+      "default": "./style.css"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json"
