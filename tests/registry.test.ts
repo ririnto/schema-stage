@@ -2,29 +2,43 @@ import { createHash } from "node:crypto";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { publication } from "../scripts/registry.ts";
+import { holdingTag, packages, version } from "../scripts/archive.ts";
+import { confirmTags, publication } from "../scripts/registry.ts";
 
 vi.mock("node:timers/promises", () => ({
   setTimeout: () => Promise.resolve(),
 }));
 
 const pkg = {
-  name: "@schema-stage/core",
-  version: "1.2.3",
+  ...packages[0],
+  dependencies: { zod: "^4.0.0" },
   bytes: Buffer.from("archive"),
 };
+const holding = holdingTag(version, "42");
+const prior = "0.1.0";
+const held = { latest: prior, [holding]: version };
 const manifest = {
   name: pkg.name,
-  version: pkg.version,
+  version,
+  repository: pkg.repository,
+  dependencies: pkg.dependencies,
   dist: {
     integrity: `sha512-${createHash("sha512").update(pkg.bytes).digest("base64")}`,
-    tarball: "https://registry.npmjs.org/@schema-stage/core/-/core-1.2.3.tgz",
+    tarball: `https://registry.npmjs.org/@schema-stage/core/-/core-${version}.tgz`,
+    attestations: {
+      provenance: { predicateType: "https://slsa.dev/provenance/v1" },
+      url: `https://registry.npmjs.org/-/npm/v1/attestations/@schema-stage%2fcore@${version}`,
+    },
   },
 };
-const listing = (version: string) =>
+const listing = (tags: Record<string, string | undefined>, published = true) =>
   Response.json({
-    "dist-tags": { latest: version },
-    versions: { [version]: { ...manifest, version } },
+    name: pkg.name,
+    "dist-tags": tags,
+    versions: {
+      [prior]: { name: pkg.name, version: prior },
+      ...(published && { [version]: manifest }),
+    },
   });
 const missing = () => new Response(null, { status: 404 });
 const registry = vi.fn<typeof fetch>();
@@ -38,69 +52,109 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("plans a new version only when the existing package lists an earlier release", async () => {
+it("requires agreement on absence and a known lower latest", async () => {
+  const tags = { latest: prior };
   registry
     .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(listing("1.2.2"));
-  await expect(publication(pkg, "plan")).resolves.toBe("publish");
+    .mockResolvedValueOnce(listing(tags, false))
+    .mockResolvedValueOnce(listing(tags, false))
+    .mockResolvedValueOnce(Response.json(tags));
+  await expect(publication(pkg, holding)).resolves.toEqual({
+    state: "missing",
+    latest: prior,
+  });
 });
 
-it("skips an identical release on a partial retry", async () => {
+it("waits through stale 404s, staging metadata, missing bytes and tag propagation", async () => {
+  const old = { latest: prior };
   registry
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(Response.json({ version: "0.0.0-stage" }))
+    .mockResolvedValueOnce(listing(old, false))
+    .mockResolvedValueOnce(listing(old, false))
+    .mockResolvedValueOnce(Response.json(old))
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(listing(old, false))
+    .mockResolvedValueOnce(listing(old, false))
+    .mockResolvedValueOnce(Response.json(old))
     .mockResolvedValueOnce(Response.json(manifest))
-    .mockResolvedValueOnce(listing(pkg.version))
-    .mockResolvedValueOnce(new Response(pkg.bytes));
-  await expect(publication(pkg, "plan")).resolves.toBe("skip");
+    .mockResolvedValueOnce(listing(old, false))
+    .mockResolvedValueOnce(listing(held))
+    .mockResolvedValueOnce(Response.json(held));
+  for (const bytes of [missing(), new Response(pkg.bytes)]) {
+    registry
+      .mockResolvedValueOnce(Response.json(manifest))
+      .mockResolvedValueOnce(listing(held))
+      .mockResolvedValueOnce(listing(held))
+      .mockResolvedValueOnce(Response.json(held))
+      .mockResolvedValueOnce(bytes);
+  }
+  await expect(publication(pkg, holding, "held")).resolves.toEqual({
+    state: "held",
+    latest: prior,
+  });
 });
 
-it("waits for public metadata, the latest tag and the actual tarball to propagate", async () => {
+it("does not infer absence from a timeout or a failed read", async () => {
   registry
-    .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(listing("0.0.0-stage"))
-    .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(listing("1.2.2"))
-    .mockResolvedValueOnce(Response.json(manifest))
-    .mockResolvedValueOnce(listing("1.2.2"))
-    .mockResolvedValueOnce(Response.json(manifest))
-    .mockResolvedValueOnce(listing(pkg.version))
-    .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(Response.json(manifest))
-    .mockResolvedValueOnce(listing(pkg.version))
-    .mockResolvedValueOnce(new Response(pkg.bytes));
-  await expect(publication(pkg, "verify")).resolves.toBe("skip");
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockImplementation(() => Promise.resolve(missing()));
+  await expect(publication(pkg, holding)).rejects.toThrow("HTTP 503");
+  await expect(publication(pkg, holding)).rejects.toThrow("Timed out");
 });
 
-it("rejects different bytes even if registry metadata claims the expected digest", async () => {
+it.each([
+  { latest: "0.10.0" },
+  { latest: "invalid" },
+  { latest: prior, [holding]: prior },
+  { latest: prior, "holding-unknown": version },
+  { latest: prior },
+])("rejects conflicting, unowned or regressive tags %o", async (tags) => {
   registry
     .mockResolvedValueOnce(Response.json(manifest))
-    .mockResolvedValueOnce(listing(pkg.version))
+    .mockResolvedValueOnce(listing(tags))
+    .mockResolvedValueOnce(listing(tags))
+    .mockResolvedValueOnce(Response.json(tags));
+  await expect(publication(pkg, holding)).rejects.toThrow(
+    /Refusing|Unknown|Conflicting|Unexpected|Unowned/u
+  );
+});
+
+it.each([
+  { dist: { ...manifest.dist, integrity: "different" } },
+  { dist: { ...manifest.dist, tarball: "invalid" } },
+  { dist: { ...manifest.dist, attestations: undefined } },
+  { dependencies: {} },
+  { repository: {} },
+])("rejects inconsistent registry metadata %o", async (change) => {
+  registry
+    .mockResolvedValueOnce(Response.json({ ...manifest, ...change }))
+    .mockResolvedValueOnce(listing(held))
+    .mockResolvedValueOnce(listing(held))
+    .mockResolvedValueOnce(Response.json(held));
+  await expect(publication(pkg, holding)).rejects.toThrow(
+    expect.objectContaining({ code: "ERR_ASSERTION" })
+  );
+});
+
+it("rejects different bytes even when metadata claims the expected digest", async () => {
+  registry
+    .mockResolvedValueOnce(Response.json(manifest))
+    .mockResolvedValueOnce(listing(held))
+    .mockResolvedValueOnce(listing(held))
+    .mockResolvedValueOnce(Response.json(held))
     .mockResolvedValueOnce(new Response("different"));
-  await expect(publication(pkg, "plan")).rejects.toThrow(
+  await expect(publication(pkg, holding)).rejects.toThrow(
     "Published bytes differ"
   );
 });
 
-it("rejects mismatched integrity before any partial release", async () => {
-  registry
-    .mockResolvedValueOnce(
-      Response.json({
-        ...manifest,
-        dist: { ...manifest.dist, integrity: "different" },
-      })
-    )
-    .mockResolvedValueOnce(listing(pkg.version));
-  await expect(publication(pkg, "plan")).rejects.toThrow("Conflicting");
-});
-
-it("does not move latest backwards or treat a registry error as absence", async () => {
-  registry
-    .mockResolvedValueOnce(missing())
-    .mockResolvedValueOnce(listing("1.2.10"));
-  await expect(publication(pkg, "plan")).rejects.toThrow("Refusing");
-  registry
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValueOnce(listing("1.2.2"));
-  await expect(publication(pkg, "plan")).rejects.toThrow("HTTP 503");
+it("stops when a tag moves during the verification of another package", async () => {
+  registry.mockResolvedValueOnce(Response.json({ ...held, latest: version }));
+  await expect(
+    confirmTags(pkg, holding, { state: "held", latest: prior })
+  ).rejects.toThrow("Dist-tags changed");
 });
