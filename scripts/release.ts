@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import cli from "../packages/cli/package.json" with { type: "json" };
 import core from "../packages/core/package.json" with { type: "json" };
 import react from "../packages/react/package.json" with { type: "json" };
+import { archivePath } from "./archive.ts";
 import { publication } from "./registry.ts";
 
 const packages = [core, cli, react];
@@ -49,7 +50,7 @@ strictEqual(
 );
 
 const packed = ({ name }: { name: string }) => {
-  const archive = `artifacts/${name.replace("@", "").replace("/", "-")}-${version}.tgz`;
+  const archive = archivePath(name, version);
   const source = execFileSync(
     "tar",
     ["-xOf", archive, "package/package.json"],
