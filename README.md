@@ -8,39 +8,18 @@ Render an interactive view from a JSON document. The backend supplies the layout
 | [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React 18.2 or 19 |
 | [`schema-stage`](packages/cli) | A command to validate JSON files and standard input without React |
 
-## Try the examples
+## Install
 
-Use Node.js 24.15 or newer and pnpm 12.29. Run these commands at the repository root.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm dev
-```
-
-Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](demo/main.tsx) responds locally with synthetic data.
-
-## Use the packages in a host
-
-Build the workspace first. Pack all three packages with pnpm so it resolves workspace dependencies and catalog ranges.
+In a React 18.2 or 19 project, install both libraries from npm. The CLI is optional and also works on its own.
 
 ```sh
-pnpm --recursive pack --pack-destination artifacts
+pnpm add @schema-stage/core @schema-stage/react
+pnpm add -D schema-stage
 ```
 
-For a local install, copy the tarballs into an `artifacts` directory in the consuming project. If the host uses pnpm, add this override to its `pnpm-workspace.yaml`. It makes the renderer and CLI resolve the same local copy of core while the packages are unpublished.
+Use `pnpm add @schema-stage/core` alone for validation and form state without React.
 
-```yaml
-overrides:
-  "@schema-stage/core": "file:./artifacts/schema-stage-core-0.1.0.tgz"
-```
-
-Install both libraries in a React project. Install the CLI separately if you want to check documents at the command line.
-
-```sh
-pnpm add ./artifacts/schema-stage-core-0.1.0.tgz ./artifacts/schema-stage-react-0.1.0.tgz
-pnpm add -D ./artifacts/schema-stage-0.1.0.tgz
-```
+## Render a document
 
 Pass the parsed JSON value to `SchemaStage`. The host can narrow each event by its type, source, and declared ID.
 
@@ -92,6 +71,18 @@ node packages/cli/dist/index.js check examples/matrix.json examples/filtered.jso
 
 Success is silent. Invalid JSON, an unreadable input, or a contract mismatch produces a nonzero exit status. Diagnostics identify each failing input by position without printing paths or document values.
 
+## Build and try the examples locally
+
+Use Node.js 24.15 or newer and pnpm 12.29. Run these commands at the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm dev
+```
+
+Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](demo/main.tsx) responds locally with synthetic data.
+
 ## Verify changes
 
 ```sh
@@ -101,4 +92,4 @@ pnpm exec playwright install chromium
 pnpm test:browser
 ```
 
-`pnpm check` runs type checks without emitting files, checks formatting and lint with Ultracite, checks the generated schema, and runs tests. The tests pack and install the packages in a temporary consumer. Use `pnpm schema` to regenerate the schema after changing the contract.
+`pnpm check` runs `pnpm check:typecheck` without emitting files, checks formatting and lint with Ultracite, checks the generated schema, and runs tests. The tests pack all three packages into `artifacts` and install those archives in a temporary consumer. Use `pnpm schema` to regenerate the schema after changing the contract.

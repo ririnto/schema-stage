@@ -2,6 +2,10 @@
 
 Validate a schema-stage document and manage its form state without React.
 
+```sh
+pnpm add @schema-stage/core
+```
+
 ```ts
 import {
   createDraft,

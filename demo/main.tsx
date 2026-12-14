@@ -8,6 +8,7 @@ import "@schema-stage/react/style.css";
 import "./demo.css";
 import filtered from "../examples/filtered.json" with { type: "json" };
 import matrix from "../examples/matrix.json" with { type: "json" };
+import renderer from "../packages/react/package.json" with { type: "json" };
 
 const atlas = parseStageDocument(matrix);
 const records = parseStageDocument(filtered);
@@ -174,7 +175,7 @@ const App = () => {
               Records
             </button>
           </nav>
-          <span className="demo-version">v0.1.0</span>
+          <span className="demo-version">v{renderer.version}</span>
         </div>
       </header>
       <main className="demo-shell">

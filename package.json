@@ -7,7 +7,7 @@
     "check": "run-p check:*",
     "check:lint": "ultracite check",
     "check:schema": "node scripts/schema.ts --check",
-    "check:types": "tsc --noEmit",
+    "check:typecheck": "tsc",
     "check:unit": "vitest run tests/*.test.ts",
     "dev": "vite",
     "schema": "node scripts/schema.ts && ultracite fix packages/core/schema.json",

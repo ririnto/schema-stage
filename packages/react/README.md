@@ -2,6 +2,10 @@
 
 Render a schema-stage document with React 18.2 or 19. Import the stylesheet once in the host.
 
+```sh
+pnpm add @schema-stage/core @schema-stage/react
+```
+
 ```tsx
 import { SchemaStage, type SchemaStageProps } from "@schema-stage/react";
 
