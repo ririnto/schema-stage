@@ -1,20 +1,18 @@
 {
+  "extends": "@tsconfig/node-lts/tsconfig.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "strict": true,
-    "noEmit": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "WebWorker.ImportScripts",
+      "ScriptHost",
+      "DOM.Iterable",
+      "DOM.AsyncIterable"
+    ],
     "jsx": "react-jsx",
-    "resolveJsonModule": true,
-    "types": ["node"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": false
   },
-  "include": [
-    "packages/*/src",
-    "demo",
-    "tests",
-    "scripts",
-    "playwright.config.ts"
-  ]
+  "include": ["packages/*/src", "tests", "scripts", "playwright.config.ts"]
 }

@@ -186,6 +186,12 @@ catalogs:
     '@playwright/test':
       specifier: ^1.66.0
       version: 1.66.0
+    '@tsconfig/node-lts':
+      specifier: ^24.0.1
+      version: 24.0.1
+    '@tsconfig/vite-react':
+      specifier: ^8.1.2
+      version: 8.1.2
     '@types/node':
       specifier: ^24.10.0
       version: 24.19.5
@@ -242,6 +248,12 @@ importers:
       '@schema-stage/react':
         specifier: workspace:*
         version: link:packages/react
+      '@tsconfig/node-lts':
+        specifier: 'catalog:'
+        version: 24.0.1
+      '@tsconfig/vite-react':
+        specifier: 'catalog:'
+        version: 8.1.2
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
@@ -714,6 +726,12 @@ packages:
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
     engines: {node: '>=18'}
+
+  '@tsconfig/node-lts@24.0.1':
+    resolution: {integrity: sha512-xo+1KtV5zVb90fyyeglG1n5cqg3cQXLlCkEpLptYlZUNk28xmwhuD5GmxoXwmrVtUTvaMyclun9kAd0TK7H+Pg==}
+
+  '@tsconfig/vite-react@8.1.2':
+    resolution: {integrity: sha512-5vJOITLZhafgnpR+UwLRDIGt5xsm/aLfY5tCpvjWajcrdj6/9EYg0RxvJW4eJ1JbkRpwz6bEcbu9jzw+xxOBCg==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -1668,6 +1686,10 @@ snapshots:
   '@sec-ant/readable-stream@0.4.1': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
+
+  '@tsconfig/node-lts@24.0.1': {}
+
+  '@tsconfig/vite-react@8.1.2': {}
 
   '@types/chai@5.2.3':
     dependencies:
