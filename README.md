@@ -106,3 +106,5 @@ pnpm test:browser
 ```
 
 `pnpm check` runs `pnpm check:typecheck` without emitting files, checks formatting and lint with Ultracite, checks both generated schemas, and runs tests. The tests pack all three packages into `artifacts` and install those archives in a temporary consumer. Use `pnpm schema` to regenerate both schemas after changing the contract.
+
+Maintainers can follow the [release and recovery guide](docs/releases.md).

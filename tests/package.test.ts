@@ -11,51 +11,67 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { version as reactVersion } from "react";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 
 import core from "../packages/core/package.json" with { type: "json" };
-import { archivePath } from "../scripts/archive.ts";
+import {
+  archivePath,
+  checkPackages,
+  holdingTag,
+  packages,
+  packed,
+} from "../scripts/archive.ts";
+
+beforeAll(() => {
+  execFileSync("pnpm", [
+    "--recursive",
+    "pack",
+    "--pack-destination",
+    "artifacts",
+  ]);
+  checkPackages();
+}, 60_000);
 
 it(
-  "checks the release archives with npm and installs the same CLI, core and React packages",
+  "checks archive paths and integrity with npm in an offline dry run",
+  { timeout: 60_000 },
+  () => {
+    for (const { name, version, bytes } of packages.map(packed)) {
+      const archive = archivePath(name, version);
+      const result = execFileSync(
+        "npm",
+        [
+          "publish",
+          "--dry-run",
+          "--ignore-scripts",
+          "--offline",
+          "--json",
+          "--provenance",
+          "--access",
+          "public",
+          "--tag",
+          holdingTag(version, "1"),
+          archive,
+        ],
+        { encoding: "utf-8", env: { ...process.env, GIT_ALLOW_PROTOCOL: "" } }
+      );
+      expect(JSON.parse(result)[name]).toMatchObject({
+        name,
+        version,
+        integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}`,
+      });
+    }
+  }
+);
+
+it(
+  "installs the packed CLI, core and React packages in a clean consumer",
   { timeout: 60_000 },
   () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-"));
     try {
-      execFileSync("pnpm", [
-        "--recursive",
-        "pack",
-        "--pack-destination",
-        "artifacts",
-      ]);
-      for (const name of [
-        "@schema-stage/core",
-        "schema-stage",
-        "@schema-stage/react",
-      ]) {
+      for (const { name } of packages) {
         const archive = archivePath(name, core.version);
-        const result = execFileSync(
-          "npm",
-          [
-            "publish",
-            "--dry-run",
-            "--ignore-scripts",
-            "--offline",
-            "--json",
-            "--provenance",
-            "--access",
-            "public",
-            "--tag",
-            "latest",
-            archive,
-          ],
-          { encoding: "utf-8", env: { ...process.env, GIT_ALLOW_PROTOCOL: "" } }
-        );
-        expect(JSON.parse(result)[name]).toMatchObject({
-          name,
-          version: core.version,
-          integrity: `sha512-${createHash("sha512").update(readFileSync(archive)).digest("base64")}`,
-        });
         copyFileSync(archive, path.join(cwd, path.basename(archive)));
       }
       const coreArchive = `file:./schema-stage-core-${core.version}.tgz`;
