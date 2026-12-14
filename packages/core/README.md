@@ -25,4 +25,22 @@ Validate the field schema inside a view against [meta-schema.json](https://githu
 
 Pass a new document to `reconcileDraft` to keep valid edits under the same document ID. Check the form's `changed` flag and optional `event` before dispatching a submission.
 
+## Upgrading from 0.1
+
+Documents still use `"version": 1`. In 0.2, `StageProperty` and the properties of `StageDocument` distinguish text, date-time and choice controls. TypeScript callers that read `oneOf` or `format` after checking only `type` should narrow the property first.
+
+```ts
+import type { StageProperty } from "@schema-stage/core";
+
+export function describeField(property: StageProperty) {
+  if ("oneOf" in property) {
+    return property.oneOf.map((option) => option.title).join(", ");
+  }
+  if ("format" in property) {
+    return property.format;
+  }
+  return property.type;
+}
+```
+
 See the [document and event reference](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md).
