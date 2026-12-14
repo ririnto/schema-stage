@@ -25,4 +25,28 @@ Validate the field schema inside a view against [meta-schema.json](https://githu
 
 Pass a new document to `reconcileDraft` to keep valid edits under the same document ID. Check the form's `changed` flag and optional `event` before dispatching a submission.
 
+## Upgrading from 0.1
+
+Documents still use `"version": 1`. In 0.2, `StageProperty` and the properties of `StageDocument` distinguish text, date-time and choice controls. In TypeScript, check for `oneOf` and `format` before using `type` to read length or numeric bounds. A numeric choice field, for example, has `oneOf` and omits `minimum` and `maximum`.
+
+```ts
+import type { StageProperty } from "@schema-stage/core";
+
+export function describeField(property: StageProperty) {
+  if ("oneOf" in property) {
+    return property.oneOf.map((option) => option.title).join(", ");
+  }
+  if ("format" in property) {
+    return property.format;
+  }
+  if (property.type === "string") {
+    return `Length from ${property.minLength ?? 0} to ${property.maxLength ?? "unlimited"}`;
+  }
+  if (property.type === "boolean") {
+    return "Checkbox";
+  }
+  return `Range from ${property.minimum ?? "-∞"} to ${property.maximum ?? "∞"}`;
+}
+```
+
 See the [document and event reference](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md).

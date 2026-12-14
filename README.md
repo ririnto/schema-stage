@@ -19,6 +19,8 @@ pnpm add -D schema-stage
 
 Use `pnpm add @schema-stage/core` alone for validation and form state without React.
 
+The field meta-schema and both `schema` commands are available starting in 0.2.0. Upgrade the packages together. TypeScript hosts that inspect field constraints should follow the [0.2 migration example](packages/core/README.md#upgrading-from-01).
+
 ## Render a document
 
 Pass the parsed JSON value to `SchemaStage`. The host can narrow each event by its type, source, and declared ID.
