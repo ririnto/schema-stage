@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "id": "preferences",
+  "events": ["save"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "label": {
+        "type": "string",
+        "title": "Label",
+        "minLength": 1,
+        "maxLength": 40,
+        "default": "Morning"
+      },
+      "start": {
+        "type": "string",
+        "title": "Start",
+        "format": "date-time",
+        "default": "2026-01-14T09:00:00Z"
+      },
+      "count": {
+        "type": "integer",
+        "title": "Copies",
+        "minimum": 1,
+        "maximum": 20,
+        "default": 2
+      },
+      "scale": {
+        "type": "number",
+        "title": "Scale",
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.5
+      },
+      "caption": {
+        "type": "boolean",
+        "title": "Show caption",
+        "default": false
+      },
+      "style/name~1": {
+        "type": "string",
+        "title": "Style",
+        "oneOf": [
+          { "const": "plain", "title": "Plain" },
+          { "const": "bold", "title": "Bold" }
+        ],
+        "default": "plain"
+      },
+      "columns": {
+        "type": "integer",
+        "title": "Columns",
+        "oneOf": [
+          { "const": 1, "title": "One" },
+          { "const": 2, "title": "Two" }
+        ],
+        "default": 1
+      },
+      "spacing": {
+        "type": "number",
+        "title": "Spacing",
+        "oneOf": [
+          { "const": 0.5, "title": "Compact" },
+          { "const": 1.5, "title": "Wide" }
+        ],
+        "default": 0.5
+      }
+    },
+    "required": ["label", "style/name~1"]
+  },
+  "data": { "style/name~1": "bold" },
+  "layout": [
+    {
+      "type": "form",
+      "id": "settings",
+      "title": "Display preferences",
+      "fields": [
+        { "ref": "#/properties/label" },
+        { "ref": "#/properties/start" },
+        { "ref": "#/properties/count" },
+        { "ref": "#/properties/scale" },
+        { "ref": "#/properties/caption" },
+        { "ref": "#/properties/style~1name~01" },
+        { "ref": "#/properties/columns" },
+        { "ref": "#/properties/spacing" }
+      ],
+      "submit": "Save",
+      "event": "save"
+    }
+  ]
+}

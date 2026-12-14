@@ -1,24 +1,33 @@
-import { match, ok, strictEqual } from "node:assert";
+import { deepStrictEqual, match, ok, strictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
 
 import { parseStageDocument } from "@schema-stage/core";
+import meta from "@schema-stage/core/meta-schema.json" with { type: "json" };
 import schema from "@schema-stage/core/schema.json" with { type: "json" };
 import { SchemaStage } from "@schema-stage/react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const document = parseStageDocument(JSON.parse(readFileSync(0, "utf-8")));
 strictEqual(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
 ok(
   readFileSync(new URL(import.meta.resolve("@schema-stage/react/style.css")))
     .length
 );
-const html = renderToStaticMarkup(
-  createElement(SchemaStage, {
-    document,
-    onEvent: () => {
-      throw new Error("Rendering must not emit host events.");
-    },
-  })
-);
-match(html, /Signal matrix/u);
+const render = (input: unknown) =>
+  renderToStaticMarkup(
+    createElement(SchemaStage, {
+      document: parseStageDocument(input),
+      onEvent: () => {
+        throw new Error("Rendering must not emit host events.");
+      },
+    })
+  );
+match(render(JSON.parse(readFileSync(0, "utf-8"))), /Signal matrix/u);
+const [example] = schema.examples;
+deepStrictEqual(example.schema, meta.examples[0]);
+const html = render(example);
+for (const { $ref } of meta.$defs.Property.oneOf) {
+  const control = $ref.slice("#/$defs/".length);
+  ok(html.includes(control === "select" ? "<select" : `type="${control}"`));
+}
+match(html, /value="bold" selected=""/u);

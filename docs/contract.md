@@ -1,8 +1,26 @@
 # Document and event reference
 
-Version 1 uses a closed JSON document. Validate its structure with the [machine-readable schema](../packages/core/schema.json) exported as `@schema-stage/core/schema.json`. Use `parseStageDocument(input)` from `@schema-stage/core` for the full check. It returns a typed `StageDocument` or throws a `TypeError`.
+## Schema discovery
 
-The parser also checks relationships between fields. It rejects dangling references, duplicate IDs, invalid defaults, undeclared actions, and inconsistent table or grid dimensions. It rejects non-JSON values and nesting deeper than 64 levels. The CLI uses this parser.
+Version 1 uses two self-contained JSON Schema Draft 2020-12 files. Open the linked JSON directly, or use the CLI built from this revision to print it to standard output.
+
+| Input to validate | Open the schema | Installed CLI |
+| --- | --- | --- |
+| The schema in `document.schema` | [meta-schema.json](../packages/core/meta-schema.json) | `schema-stage schema meta` |
+| The entire view | [schema.json](../packages/core/schema.json) | `schema-stage schema document` |
+
+Both file exports work offline. The stable identifiers `urn:schema-stage:v1:meta-schema` and `urn:schema-stage:v1:document` identify the contracts. They are independent of the npm package version. All `$ref` links resolve within their own file.
+
+```js
+import metaSchema from "@schema-stage/core/meta-schema.json" with { type: "json" };
+import documentSchema from "@schema-stage/core/schema.json" with { type: "json" };
+```
+
+Use a Draft 2020-12 validator to check a proposed field schema against `metaSchema`. Keep the standard Draft 2020-12 URI in the proposed schema's `$schema`. This allows other validators to use the field schema to validate data. Its `additionalProperties: false` closes the data object to undeclared keys.
+
+For a picker or editor, follow `metaSchema.$defs.Property.oneOf`. Each local reference names a native input type or `select`. Its definition describes the allowed types, bounds, format, choices and default type. In `documentSchema.$defs.Node.oneOf`, read each branch's `properties.type.const` for the node name. Each file includes a working example derived from [controls.json](../examples/controls.json).
+
+Use `parseStageDocument(input)` from `@schema-stage/core` or `schema-stage check` for the final check. The parser checks that references resolve, required fields exist, bounds are ordered, defaults fit their fields, and choice constants are distinct even across different labels. It also checks event declarations, IDs, conditions, and table and grid dimensions. It rejects non-JSON values and nesting deeper than 64 levels. The parser returns a typed `StageDocument` or throws a `TypeError`.
 
 ## Example
 
@@ -64,7 +82,7 @@ All six top-level keys are required. Unknown keys are rejected throughout the do
 | `data` | An object of initial values and read-only data keyed by declared property names |
 | `layout` | A nonempty ordered list of nodes |
 
-IDs and property names start with an ASCII letter. The remaining characters may be ASCII letters, digits, underscores, periods, or hyphens. The maximum length is 100 characters. Object prototype names and `prototype` are reserved. Node IDs are unique across the document. Cell, row, column, and point IDs are unique within their collection.
+IDs and property names start with an ASCII letter. The remaining characters may be ASCII letters, digits, underscores, periods, or hyphens. Property names can also contain `/` and `~` after the first letter. The maximum length is 100 characters. Object prototype names and `prototype` are reserved. Node IDs are unique across the document. Cell, row, column, and point IDs are unique within their collection.
 
 ## Properties and bindings
 
@@ -81,7 +99,9 @@ A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The dis
 
 Date-time strings include seconds and a UTC offset, for example `2025-04-10T15:30:00+02:00`. The editor shows UTC. Unchanged values retain their original offset. Edited values use the `Z` suffix.
 
-The only binding syntax is `{ "ref": "#/properties/name" }`. It targets one declared property. Display values may be literal strings, numbers, booleans, or a binding with initial data or a default. A field binds to a property once in the entire layout. No external references, path traversal, or computed expressions are supported.
+In a binding, encode one JSON Pointer token. Replace `~` with `~0` and then `/` with `~1`. For example, `style/name~1` becomes `#/properties/style~1name~01`. Keep the original key in `properties`, `required`, `data`, and submitted values. A literal slash in the token would introduce an unsupported nested path.
+
+The binding syntax is `{ "ref": "#/properties/name" }`. It targets one declared property. Display values may be literal strings, numbers, booleans, or a binding with initial data or a default. A field binds to a property once in the entire layout. No external references, path traversal, or computed expressions are supported.
 
 A node or form field can include `when: { ref, const }`. It is visible when the referenced value strictly equals the constant. The source must be an unconditional field or a supplied data property with a value or default. Self-dependent and chained conditional controls are rejected.
 

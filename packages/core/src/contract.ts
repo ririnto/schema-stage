@@ -1,17 +1,29 @@
 import { z } from "zod";
 
-const identifier = z
-  .string()
-  .regex(
-    /^(?!(?:constructor|prototype|toString|toLocaleString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$)[a-zA-Z][a-zA-Z0-9_.-]{0,99}$/u
-  )
-  .meta({ id: "Identifier" });
+const key = (token: string) =>
+  z
+    .string()
+    .regex(
+      new RegExp(
+        `^(?!(?:constructor|prototype|toString|toLocaleString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable)$)[a-zA-Z](?:${token}){0,99}$`,
+        "u"
+      )
+    );
+const identifier = key("[a-zA-Z0-9_.-]").meta({ id: "Identifier" });
+const propertyKey = key("[a-zA-Z0-9_./~-]").meta({
+  id: "PropertyKey",
+  description:
+    "A property name. Escape ~ as ~0 and / as ~1 only when writing a binding.",
+});
 const reference = z
-  .templateLiteral(["#/properties/", identifier])
-  .meta({ id: "PropertyReference" });
+  .templateLiteral(["#/properties/", key("[a-zA-Z0-9_.-]|~[01]")])
+  .meta({
+    id: "PropertyReference",
+    description: "A local JSON Pointer to one property.",
+  });
 const label = z.string().regex(/\S/u).meta({ id: "Label" });
 const scalar = z
-  .union([z.string(), z.number(), z.boolean()])
+  .xor([z.string(), z.number(), z.boolean()])
   .meta({ id: "Value" });
 const display = z
   .union([scalar, z.strictObject({ ref: reference })])
@@ -28,38 +40,109 @@ const field = z
   .meta({ id: "Field" });
 
 const propertyLabel = { title: label, description: label.optional() };
-const numeric = {
-  ...propertyLabel,
+const bounds = {
   minimum: z.number().optional(),
   maximum: z.number().optional(),
-  oneOf: z
-    .array(z.strictObject({ const: z.number(), title: label }))
-    .min(1)
-    .optional(),
-  default: z.number().optional(),
 };
+const choices = <T extends z.ZodType>(value: T) => ({
+  ...propertyLabel,
+  default: value.optional(),
+  oneOf: z
+    .array(z.strictObject({ const: value, title: label }))
+    .min(1)
+    .meta({ uniqueItems: true }),
+});
+export const timestamp = z.string().regex(z.regexes.datetime({ offset: true }));
 const property = z
-  .discriminatedUnion("type", [
-    z.strictObject({
-      ...propertyLabel,
-      type: z.literal("string"),
-      default: z.string().optional(),
-      format: z.literal("date-time").optional(),
-      minLength: z.int().nonnegative().optional(),
-      maxLength: z.int().nonnegative().optional(),
-      oneOf: z
-        .array(z.strictObject({ const: label, title: label }))
-        .min(1)
-        .optional(),
-    }),
-    z.strictObject({ ...numeric, type: z.enum(["number", "integer"]) }),
-    z.strictObject({
-      ...propertyLabel,
-      type: z.literal("boolean"),
-      default: z.boolean().optional(),
-    }),
+  .xor([
+    z
+      .strictObject({
+        ...propertyLabel,
+        type: z.literal("string"),
+        default: z.string().optional(),
+        minLength: z.int().nonnegative().optional(),
+        maxLength: z.int().nonnegative().optional(),
+      })
+      .meta({
+        id: "text",
+        title: "Text input",
+        description:
+          "A single line of text. Length limits count Unicode code points.",
+      }),
+    z
+      .strictObject({
+        ...propertyLabel,
+        type: z.literal("string"),
+        format: z.literal("date-time"),
+        default: timestamp.optional(),
+      })
+      .meta({
+        id: "datetime-local",
+        title: "Date and time input",
+        description:
+          "Edit in UTC. Supply seconds and a Z suffix or numeric UTC offset.",
+      }),
+    z
+      .discriminatedUnion("type", [
+        z.strictObject({
+          ...propertyLabel,
+          ...bounds,
+          type: z.literal("integer"),
+          default: z.int().optional(),
+        }),
+        z.strictObject({
+          ...propertyLabel,
+          ...bounds,
+          type: z.literal("number"),
+          default: z.number().optional(),
+        }),
+      ])
+      .meta({
+        id: "number",
+        title: "Number input",
+        description:
+          "A number or safe integer with optional inclusive bounds. Integers use a step of one.",
+      }),
+    z
+      .strictObject({
+        ...propertyLabel,
+        type: z.literal("boolean"),
+        default: z.boolean().optional(),
+      })
+      .meta({
+        id: "checkbox",
+        title: "Checkbox",
+        description:
+          "Use an explicit false default for an initially unchecked value.",
+      }),
+    z
+      .discriminatedUnion("type", [
+        z.strictObject({ type: z.literal("string"), ...choices(label) }),
+        z.strictObject({ type: z.literal("integer"), ...choices(z.int()) }),
+        z.strictObject({ type: z.literal("number"), ...choices(z.number()) }),
+      ])
+      .meta({
+        id: "select",
+        title: "Single select",
+        description:
+          "Choose one labeled constant. Values must be distinct, and any default must match a choice.",
+      }),
   ])
-  .meta({ id: "Property" });
+  .meta({ id: "Property", title: "Form control" });
+
+export const stageSchema = z
+  .strictObject({
+    $schema: z.literal("https://json-schema.org/draft/2020-12/schema"),
+    type: z.literal("object"),
+    additionalProperties: z.literal(false),
+    properties: z.record(propertyKey, property),
+    required: z.array(propertyKey).meta({ uniqueItems: true }).optional(),
+  })
+  .meta({
+    title: "Schema Stage field schema",
+    description:
+      "The closed Draft 2020-12 object schema supported in document.schema. A form binds its controls to these properties.",
+  });
 
 const common = { id: identifier, when: when.optional() };
 const action = {
@@ -84,105 +167,127 @@ const group = z.strictObject({
   columns: z.int().min(1).max(4).optional(),
 });
 const leaf = z.discriminatedUnion("type", [
-  z.strictObject({
-    ...common,
-    type: z.literal("text"),
-    value: display,
-    variant: z.enum(["title", "body", "caption"]).optional(),
-    tone: tone.optional(),
-  }),
-  z.strictObject({
-    ...common,
-    type: z.literal("metric"),
-    label,
-    value: display,
-    annotation: label.optional(),
-    tone: tone.optional(),
-  }),
-  z.strictObject({
-    ...common,
-    type: z.literal("status"),
-    label,
-    tone: tone.optional(),
-  }),
-  z.strictObject({
-    ...common,
-    type: z.literal("theme"),
-    label,
-    oneOf: z
-      .array(z.strictObject({ const: themeMode, title: label }))
-      .length(3),
-    default: themeMode,
-  }),
-  z.strictObject({
-    ...common,
-    type: z.literal("grid"),
-    title: label,
-    columns: z.int().min(1).max(24),
-    headers: z.array(label).optional(),
-    event: identifier,
-    cells: z.array(z.strictObject(selectable)).min(1),
-  }),
-  z.strictObject({
-    ...common,
-    type: z.literal("table"),
-    title: label,
-    columns: z.array(z.strictObject({ id: identifier, label })).min(1),
-    rows: z.array(
-      z.strictObject({
-        id: identifier,
-        cells: z.array(
-          z.strictObject({ value: display, tone: tone.optional() })
-        ),
-        actions: z.array(z.strictObject(action)).optional(),
-      })
-    ),
-    actionsLabel: label.optional(),
-    empty: label.optional(),
-  }),
-  z.strictObject({ ...common, type: z.literal("button"), ...action }),
-  z.strictObject({
-    ...common,
-    type: z.literal("chart"),
-    title: label,
-    event: identifier.optional(),
-    points: z
-      .array(z.strictObject({ ...selectable, value: z.number().nonnegative() }))
-      .min(1),
-  }),
-  z.strictObject({
-    ...common,
-    type: z.literal("form"),
-    title: label,
-    fields: z.array(field).min(1),
-    submit: label,
-    event: identifier,
-  }),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("text"),
+      value: display,
+      variant: z.enum(["title", "body", "caption"]).optional(),
+      tone: tone.optional(),
+    })
+    .describe("Display text or a bound value."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("metric"),
+      label,
+      value: display,
+      annotation: label.optional(),
+      tone: tone.optional(),
+    })
+    .describe("Present a labeled reading and optional annotation."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("status"),
+      label,
+      tone: tone.optional(),
+    })
+    .describe("Show a status label with an optional tone."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("theme"),
+      label,
+      oneOf: z
+        .array(z.strictObject({ const: themeMode, title: label }))
+        .length(3),
+      default: themeMode,
+    })
+    .describe("Choose a system, light or dark appearance."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("grid"),
+      title: label,
+      columns: z.int().min(1).max(24),
+      headers: z.array(label).optional(),
+      event: identifier,
+      cells: z.array(z.strictObject(selectable)).min(1),
+    })
+    .describe("Select a cell in a grid."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("table"),
+      title: label,
+      columns: z.array(z.strictObject({ id: identifier, label })).min(1),
+      rows: z.array(
+        z.strictObject({
+          id: identifier,
+          cells: z.array(
+            z.strictObject({ value: display, tone: tone.optional() })
+          ),
+          actions: z.array(z.strictObject(action)).optional(),
+        })
+      ),
+      actionsLabel: label.optional(),
+      empty: label.optional(),
+    })
+    .describe("Display rows with optional actions."),
+  z
+    .strictObject({ ...common, type: z.literal("button"), ...action })
+    .describe("Emit a declared action when pressed."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("chart"),
+      title: label,
+      event: identifier.optional(),
+      points: z
+        .array(
+          z.strictObject({ ...selectable, value: z.number().nonnegative() })
+        )
+        .min(1),
+    })
+    .describe("Plot nonnegative values as bars with optional selection."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("form"),
+      title: label,
+      fields: z.array(field).min(1),
+      submit: label,
+      event: identifier,
+    })
+    .describe("Bind fields to properties and submit their active values."),
 ]);
 export type StageNode =
   | z.infer<typeof leaf>
   | (z.infer<typeof group> & { children: StageNode[] });
 const node: z.ZodType<StageNode> = z
   .discriminatedUnion("type", [
-    leaf,
-    group.extend({ children: z.lazy(() => z.array(node).min(1)) }),
+    ...leaf.options,
+    group
+      .extend({ children: z.lazy(() => z.array(node).min(1)) })
+      .describe("Arrange child nodes in order across one to four columns."),
   ])
   .meta({ id: "Node" });
 
-export const stageDocument = z.strictObject({
-  version: z.literal(1),
-  id: identifier,
-  events: z.array(identifier),
-  schema: z.strictObject({
-    $schema: z.literal("https://json-schema.org/draft/2020-12/schema"),
-    type: z.literal("object"),
-    additionalProperties: z.literal(false),
-    properties: z.record(identifier, property),
-    required: z.array(identifier).optional(),
-  }),
-  data: z.record(identifier, scalar),
-  layout: z.array(node).min(1),
-});
+export const stageDocument = z
+  .strictObject({
+    version: z.literal(1),
+    id: identifier,
+    events: z.array(identifier).meta({ uniqueItems: true }),
+    schema: stageSchema,
+    data: z.record(propertyKey, scalar),
+    layout: z.array(node).min(1),
+  })
+  .meta({
+    title: "Schema Stage document",
+    description:
+      "A complete interactive view with a field schema, data, declared events and an ordered layout. Validate bindings and event IDs with parseStageDocument.",
+  });
 
 export type StageDocument = z.infer<typeof stageDocument>;
 

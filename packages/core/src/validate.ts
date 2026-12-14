@@ -52,45 +52,25 @@ const checkProperty = (name: string, property: StageProperty) => {
       `Invalid default for ${name}.`
     );
   }
-  if (property.type === "boolean") {
-    return;
-  }
-  if (property.type === "string") {
-    const { minLength, maxLength, format, oneOf } = property;
+  if ("oneOf" in property) {
+    unique(
+      property.oneOf.map((option) => option.const),
+      `choice for ${name}`
+    );
+  } else if (property.type === "string" && !("format" in property)) {
+    const { minLength, maxLength } = property;
     requireValid(
       minLength === undefined ||
         maxLength === undefined ||
         minLength <= maxLength,
       `Invalid length range for ${name}.`
     );
-    requireValid(
-      !(format && oneOf) &&
-        (!(format || oneOf) ||
-          (minLength === undefined && maxLength === undefined)),
-      `Conflicting string constraints for ${name}.`
-    );
-  } else {
-    const { minimum, maximum, oneOf } = property;
+  } else if (property.type === "integer" || property.type === "number") {
+    const { minimum, maximum } = property;
     requireValid(
       minimum === undefined || maximum === undefined || minimum <= maximum,
       `Invalid range for ${name}.`
     );
-    requireValid(
-      !oneOf || (minimum === undefined && maximum === undefined),
-      `Conflicting number constraints for ${name}.`
-    );
-  }
-  if (property.oneOf) {
-    unique(
-      property.oneOf.map((option) => option.const),
-      `choice for ${name}`
-    );
-    if (property.type === "integer") {
-      requireValid(
-        property.oneOf.every((option) => Number.isSafeInteger(option.const)),
-        `Invalid integer choice for ${name}.`
-      );
-    }
   }
 };
 

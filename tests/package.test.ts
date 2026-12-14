@@ -98,6 +98,15 @@ it(
         { cwd }
       );
       const command = path.join(cwd, "node_modules", ".bin", "schema-stage");
+      for (const [target, file] of [
+        ["meta", "meta-schema.json"],
+        ["document", "schema.json"],
+      ]) {
+        const output = execFileSync(command, ["schema", target], { cwd });
+        expect(
+          output.equals(readFileSync(path.join("packages/core", file)))
+        ).toBe(true);
+      }
       const input = readFileSync("examples/matrix.json", "utf-8");
       copyFileSync("examples/filtered.json", path.join(cwd, "filtered.json"));
       expect(

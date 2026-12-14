@@ -1,11 +1,15 @@
 import {
   createDraft,
   getFormState,
+  matchesCondition,
+  resolveValue,
   parseStageDocument,
   reconcileDraft,
   updateDraft,
 } from "@schema-stage/core";
 import { describe, expect, it } from "vitest";
+
+import example from "../examples/controls.json" with { type: "json" };
 
 const controls = [
   { ref: "#/properties/scope" },
@@ -207,4 +211,19 @@ it("does not prepare an event for a form in a hidden group", () => {
     ],
   });
   expect(getFormState(createDraft(document), "options").event).toBeUndefined();
+});
+
+it("round-trips escaped property names in controls, conditions, and submitted values", () => {
+  const key = "style/name~1";
+  const binding = { ref: "#/properties/style~1name~01" } as const;
+  const draft = createDraft(parseStageDocument(example));
+  expect(resolveValue(draft, binding)).toBe("bold");
+  expect(matchesCondition(draft, { ...binding, const: "bold" })).toBe(true);
+  expect(
+    getFormState(draft, "settings").fields.find((field) => field.name === key)
+      ?.required
+  ).toBe(true);
+  const next = updateDraft(draft, { field: key, value: "plain" });
+  expect(getFormState(next, "settings").event?.values[key]).toBe("plain");
+  expect(matchesCondition(next, { ...binding, const: "bold" })).toBe(false);
 });

@@ -3,17 +3,38 @@ import { readFileSync } from "node:fs";
 
 import { parseStageDocument } from "@schema-stage/core";
 
-const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === "--help") {
-  console.log(
-    "Usage: schema-stage check [file...]\nRead stdin when no file or - is supplied."
+const usage = `Usage: schema-stage check [file...]
+       schema-stage schema document
+       schema-stage schema meta`;
+
+const [command, ...args] = process.argv.slice(2);
+if (command === "--help" && args.length === 0) {
+  console.log(`${usage}
+
+check validates a view. Read stdin when no file or - is supplied.
+schema document prints the full view schema.
+schema meta prints the meta-schema for document.schema.`);
+} else if (
+  command === "schema" &&
+  args.length === 1 &&
+  (args[0] === "document" || args[0] === "meta")
+) {
+  process.stdout.write(
+    readFileSync(
+      new URL(
+        import.meta.resolve(
+          args[0] === "meta"
+            ? "@schema-stage/core/meta-schema.json"
+            : "@schema-stage/core/schema.json"
+        )
+      )
+    )
   );
-} else if (args[0] === "check") {
-  const files = args.slice(1);
-  if (files.length === 0) {
-    files.push("-");
+} else if (command === "check") {
+  if (args.length === 0) {
+    args.push("-");
   }
-  for (const [index, file] of files.entries()) {
+  for (const [index, file] of args.entries()) {
     let content: string;
     try {
       content = readFileSync(file === "-" ? 0 : file, "utf-8");
@@ -38,6 +59,6 @@ if (args.length === 1 && args[0] === "--help") {
     }
   }
 } else {
-  console.error("Usage: schema-stage check [file...]");
+  console.error(usage);
   process.exitCode = 1;
 }
