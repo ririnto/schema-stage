@@ -2,9 +2,9 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-import cli from "../packages/cli/package.json" with { type: "json" };
-import core from "../packages/core/package.json" with { type: "json" };
-import react from "../packages/react/package.json" with { type: "json" };
+import cli from "../../packages/cli/package.json" with { type: "json" };
+import core from "../../packages/core/package.json" with { type: "json" };
+import react from "../../packages/react/package.json" with { type: "json" };
 
 export const packages = [core, react, cli];
 export const { version } = core;

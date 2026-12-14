@@ -28,7 +28,7 @@ jobs:
           node-version: "24.24.0"
           package-manager-cache: false
       - name: Check the tag, main commit and package versions
-        run: node scripts/release.ts check
+        run: node .github/scripts/release.ts check
       - uses: pnpm/action-setup@v6.1.1
       - name: Build, check and install the packed packages in a clean consumer
         run: |-
@@ -85,7 +85,7 @@ jobs:
           set -euo pipefail
           previous=start
           while true; do
-            step=$(node scripts/release.ts next "$previous")
+            step=$(node .github/scripts/release.ts next "$previous")
             read -r action name version holding archive <<< "$step"
             case "$action" in
               publish) npm publish --provenance --access public --tag "$holding" "$archive" ;;

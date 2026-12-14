@@ -14,5 +14,11 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "include": ["packages/*/src", "tests", "scripts", "playwright.config.ts"]
+  "include": [
+    "packages/*/src",
+    "tests",
+    "scripts",
+    ".github/scripts",
+    "playwright.config.ts"
+  ]
 }

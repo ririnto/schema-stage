@@ -2,7 +2,7 @@
 
 The maintainer starts a release by pushing a new stable Git tag such as `v1.2.3` at the current `main` commit. The tag must match all three package versions. Keep `main` and the tag fixed until the run finishes. A merge alone does not publish packages.
 
-The [publish workflow](../.github/workflows/publish.yaml) serializes releases. Its check job builds the packages, packs them, tests the archives with a temporary consumer and uploads the same files. Only the publish job can request an OIDC token. Each package needs a [trusted publisher](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing) for this repository and `publish.yaml` with direct publishing and dist-tag management enabled.
+The [publish workflow](../.github/workflows/publish.yaml) serializes releases. It runs [release.ts](../.github/scripts/release.ts) from the repository root. Its check job builds the packages, packs them, tests the archives with a temporary consumer and uploads the same files. Only the publish job can request an OIDC token. Each package needs a [trusted publisher](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing) for this repository and `publish.yaml` with direct publishing and dist-tag management enabled.
 
 ## Order and verification
 
