@@ -24,3 +24,21 @@ describe("schema-stage CLI", () => {
     );
   });
 });
+
+describe("schema-stage schema", () => {
+  it("explains each supported target", () => {
+    const help = run(["--help"]);
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain("schema-stage schema meta");
+    expect(help.stdout).toContain("schema-stage schema document");
+  });
+  it.each([["schema"], ["schema", "unknown"], ["schema", "meta", "extra"]])(
+    "rejects invalid arguments",
+    (...args) => {
+      const result = run(args);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("Usage");
+    }
+  );
+});

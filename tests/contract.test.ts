@@ -1,12 +1,16 @@
 import { parseStageDocument } from "@schema-stage/core";
+import meta from "@schema-stage/core/meta-schema.json" with { type: "json" };
 import schema from "@schema-stage/core/schema.json" with { type: "json" };
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 
+import controls from "../examples/controls.json" with { type: "json" };
 import filtered from "../examples/filtered.json" with { type: "json" };
 import matrix from "../examples/matrix.json" with { type: "json" };
 
-const validate = new Ajv2020().compile(schema);
+const ajv = new Ajv2020({ strict: true });
+const validate = ajv.compile(schema);
+const validateMeta = ajv.compile(meta);
 const button = { id: "send", type: "button", label: "Send", event: "send" };
 const base = {
   version: 1,
@@ -39,10 +43,15 @@ const table = {
 };
 
 describe("the shipped draft 2020-12 contract", () => {
-  it.each([matrix, filtered, base])(
+  it.each([matrix, filtered, controls, base])(
     "accepts $id with both validators",
     (document) => {
       expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
+      expect(
+        validateMeta(document.schema),
+        JSON.stringify(validateMeta.errors)
+      ).toBe(true);
+      expect(ajv.validateSchema(document.schema)).toBe(true);
       expect(parseStageDocument(document)).toEqual(document);
     }
   );
@@ -79,6 +88,99 @@ describe("the shipped draft 2020-12 contract", () => {
     const document = { ...base, ...change };
     expect(validate(document)).toBe(false);
     expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});
+
+describe("the standalone field meta-schema", () => {
+  it("describes a schema, not a document or a data instance", () => {
+    expect(validateMeta(controls)).toBe(false);
+    expect(validateMeta(controls.data)).toBe(false);
+    expect(validate(controls.schema)).toBe(false);
+    expect(validateMeta(meta.examples[0])).toBe(true);
+    expect(validate(schema.examples[0])).toBe(true);
+    expect(ajv.validateSchema(meta.examples[0])).toBe(true);
+  });
+
+  it.each([
+    { type: "integer", default: 1.5 },
+    { type: "integer", oneOf: [{ const: 1.5, title: "Half" }] },
+    { type: "integer", default: 9_007_199_254_740_992 },
+    { type: "boolean", default: 0 },
+    { type: "boolean", oneOf: [{ const: false, title: "Off" }] },
+    { type: "string", format: "date-time", default: "2025-02-29T12:30:00Z" },
+    { type: "string", format: "date-time", default: "2025-01-01T12:30:00" },
+    { type: "string", format: "date-time", default: "2025-01-01T12:30Z" },
+    { type: "string", format: "date-time", minLength: 0 },
+    {
+      type: "string",
+      format: "date-time",
+      oneOf: [{ const: "today", title: "Now" }],
+    },
+    { type: "string", format: "email" },
+    { type: "string", maxLength: 4, oneOf: [{ const: "a", title: "A" }] },
+    { type: "string", minLength: -1 },
+    { type: "string", oneOf: [{ const: " ", title: "Blank" }] },
+    { type: "string", oneOf: [] },
+    {
+      type: "string",
+      oneOf: [
+        { const: "a", title: "A" },
+        { const: "a", title: "A" },
+      ],
+    },
+    { type: "number", minimum: 0, oneOf: [{ const: 1, title: "One" }] },
+    { type: "number", oneOf: [{ const: "1", title: "One" }] },
+    { type: "integer", maximum: 0, oneOf: [{ const: 0, title: "Zero" }] },
+    { type: "object", properties: {} },
+    { type: "array" },
+    { type: "string", pattern: "^a" },
+  ])("rejects unsupported field %j at both schema boundaries", (property) => {
+    const fields = {
+      ...base.schema,
+      properties: { item: { title: "Item", ...property } },
+    };
+    const document = { ...base, schema: fields };
+    expect(validateMeta(fields)).toBe(false);
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+
+  it.each([
+    { $schema: "https://json-schema.org/draft-07/schema#" },
+    { additionalProperties: true },
+    { properties: { prototype: { type: "boolean", title: "Flag" } } },
+    { required: ["label", "label"] },
+    { $ref: "other.json" },
+  ])("rejects unsupported schema structure %j", (change) => {
+    const fields = { ...controls.schema, ...change };
+    expect(validateMeta(fields)).toBe(false);
+    expect(validate({ ...controls, schema: fields })).toBe(false);
+    expect(() => parseStageDocument({ ...controls, schema: fields })).toThrow(
+      TypeError
+    );
+  });
+
+  it("makes each supported property discoverable by its control", () => {
+    const used = new Set<string>();
+    for (const field of Object.values(controls.schema.properties)) {
+      const matches = meta.$defs.Property.oneOf.filter(({ $ref }) =>
+        ajv.getSchema(meta.$id + $ref)?.(field)
+      );
+      expect(matches).toHaveLength(1);
+      used.add(matches[0].$ref);
+    }
+    expect(used.size).toBe(meta.$defs.Property.oneOf.length);
+  });
+
+  it("exposes each layout node as a named branch of the full schema", () => {
+    const nodeTypes = schema.$defs.Node.oneOf.map(
+      (node) => node.properties.type.const
+    );
+    expect(new Set(nodeTypes).size).toBe(nodeTypes.length);
+    expect(nodeTypes).toEqual(
+      expect.arrayContaining(["group", "form", "chart", "table"])
+    );
+    expect(meta.$defs).not.toHaveProperty("Node");
   });
 });
 
@@ -127,9 +229,9 @@ describe("bindings and event semantics", () => {
   });
 
   it.each([
-    { type: "integer", default: 1.5 },
     { type: "number", minimum: 10, maximum: 5 },
-    { type: "boolean", default: 0 },
+    { type: "integer", minimum: 1, default: 0 },
+    { type: "string", minLength: 3, maxLength: 1 },
     { type: "string", oneOf: [{ const: "x", title: "X" }], default: "y" },
     {
       type: "string",
@@ -138,20 +240,28 @@ describe("bindings and event semantics", () => {
         { const: "x", title: "Second" },
       ],
     },
-    { type: "string", format: "date-time", default: "2025-02-29T12:30:00Z" },
-    { type: "string", format: "date-time", default: "2025-01-01T12:30:00" },
-    { type: "string", format: "date-time", default: "2025-01-01T12:30Z" },
-  ])("rejects invalid property %j", (property) => {
-    expect(() =>
-      parseStageDocument({
-        ...base,
-        schema: {
-          ...base.schema,
-          properties: { key: { ...property, title: "Key" } },
-        },
-      })
-    ).toThrow(TypeError);
+  ])("checks relationships beyond structural validation for %j", (property) => {
+    const fields = {
+      ...base.schema,
+      properties: { key: { ...property, title: "Key" } },
+    };
+    const document = { ...base, schema: fields };
+    expect(validateMeta(fields)).toBe(true);
+    expect(validate(document)).toBe(true);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
   });
+
+  it.each(["name~", "name~2", "name/part", "name%2Fpart"])(
+    "rejects malformed bindings %s",
+    (token) => {
+      const document = {
+        ...base,
+        layout: [{ ...text, value: { ref: `#/properties/${token}` } }],
+      };
+      expect(validate(document)).toBe(false);
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
+    }
+  );
 
   it("rejects supplied data outside the option list, even when a valid default exists", () => {
     const choice = {

@@ -9,6 +9,7 @@
   },
   "files": [
     "dist",
+    "meta-schema.json",
     "schema.json"
   ],
   "type": "module",
@@ -19,6 +20,7 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./meta-schema.json": "./meta-schema.json",
     "./schema.json": "./schema.json"
   },
   "scripts": {

@@ -27,7 +27,7 @@ const Control = ({
 }) => {
   const id = useId();
   const { property, value, required } = field;
-  const date = property.type === "string" && property.format === "date-time";
+  const date = "format" in property;
   const inputProps = {
     id,
     "aria-required": required,
@@ -45,7 +45,7 @@ const Control = ({
         onChange={(event) => update(event.currentTarget.checked)}
       />
     );
-  } else if (property.oneOf) {
+  } else if ("oneOf" in property) {
     const options = property.oneOf;
     const available = options.some((option) => option.const === value);
     input = (

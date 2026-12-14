@@ -4,9 +4,9 @@ Render an interactive view from a JSON document. The backend supplies the layout
 
 | Package | What it provides |
 | --- | --- |
-| [`@schema-stage/core`](packages/core) | The [Draft 2020-12 schema](packages/core/schema.json), runtime validation, form state, and event types |
+| [`@schema-stage/core`](packages/core) | [Document schema](packages/core/schema.json), [field meta-schema](packages/core/meta-schema.json), validation, form state, and event types |
 | [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React 18.2 or 19 |
-| [`schema-stage`](packages/cli) | A command to validate JSON files and standard input without React |
+| [`schema-stage`](packages/cli) | Print the schemas or validate files and standard input without React |
 
 ## Install
 
@@ -54,6 +54,19 @@ The component validates each replacement document. Invalid input displays an ine
 
 Read the [document and event reference](docs/contract.md) for supported nodes, field rules, and replacement semantics.
 
+## Explore the supported JSON
+
+Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON Schemas can go in `document.schema`. Open the [document schema](packages/core/schema.json) to see the layout nodes, data and event structure. The [controls example](examples/controls.json) uses every supported form control.
+
+Both files are self-contained Draft 2020-12 JSON Schemas. To save a copy from a checkout, run `pnpm build` first.
+
+```sh
+node packages/cli/dist/index.js schema meta > fields.schema.json
+node packages/cli/dist/index.js schema document > view.schema.json
+```
+
+See [schema discovery](docs/contract.md#schema-discovery) for package imports, installed CLI commands and the checks that require a complete document.
+
 ## Check documents
 
 After installing the CLI, run `schema-stage check` with one or more files. Omit the path or supply `-` to read one document from standard input.
@@ -92,4 +105,4 @@ pnpm exec playwright install chromium
 pnpm test:browser
 ```
 
-`pnpm check` runs `pnpm check:typecheck` without emitting files, checks formatting and lint with Ultracite, checks the generated schema, and runs tests. The tests pack all three packages into `artifacts` and install those archives in a temporary consumer. Use `pnpm schema` to regenerate the schema after changing the contract.
+`pnpm check` runs `pnpm check:typecheck` without emitting files, checks formatting and lint with Ultracite, checks both generated schemas, and runs tests. The tests pack all three packages into `artifacts` and install those archives in a temporary consumer. Use `pnpm schema` to regenerate both schemas after changing the contract.

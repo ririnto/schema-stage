@@ -1,5 +1,4 @@
-import { z } from "zod";
-
+import { timestamp } from "./contract.js";
 import type {
   StageCondition,
   StageDocument,
@@ -21,40 +20,28 @@ export interface StageDraft {
   readonly changed: ReadonlySet<string>;
 }
 
-const timestamp = z.iso.datetime({ offset: true }).regex(/T\d{2}:\d{2}:\d{2}/u);
-
-const parseString = (
-  property: Extract<StageProperty, { type: "string" }>,
-  value: unknown
-) => {
-  if (typeof value !== "string") {
-    return;
-  }
-  if (property.format === "date-time") {
-    return timestamp.safeParse(value).success ? value : undefined;
-  }
-  const { length } = [...value];
-  return length >= (property.minLength ?? 0) &&
-    length <= (property.maxLength ?? Infinity)
-    ? value
-    : undefined;
-};
-
 export const parseFieldValue = (
   property: StageProperty,
   value: unknown
 ): StageValue | undefined => {
+  if ("oneOf" in property) {
+    return property.oneOf.find((option) => option.const === value)?.const;
+  }
   if (property.type === "boolean") {
     return typeof value === "boolean" ? value : undefined;
   }
-  if (
-    property.oneOf &&
-    !property.oneOf.some((option) => option.const === value)
-  ) {
-    return undefined;
+  if ("format" in property) {
+    return timestamp.safeParse(value).data;
   }
   if (property.type === "string") {
-    return parseString(property, value);
+    if (typeof value !== "string") {
+      return;
+    }
+    const { length } = [...value];
+    return length >= (property.minLength ?? 0) &&
+      length <= (property.maxLength ?? Infinity)
+      ? value
+      : undefined;
   }
   if (
     typeof value !== "number" ||
@@ -69,7 +56,8 @@ export const parseFieldValue = (
     : undefined;
 };
 
-export const propertyName = (ref: string) => ref.slice("#/properties/".length);
+export const propertyName = (ref: string) =>
+  ref.slice("#/properties/".length).replaceAll("~1", "/").replaceAll("~0", "~");
 
 export const resolveValue = (
   draft: StageDraft,
