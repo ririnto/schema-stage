@@ -3,10 +3,10 @@ import { createHash } from "node:crypto";
 
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { packages, version } from "../scripts/archive.ts";
-import { publication } from "../scripts/registry.ts";
-import type { State } from "../scripts/registry.ts";
-import { nextStep } from "../scripts/release.ts";
+import { packages, version } from "../.github/scripts/archive.ts";
+import { publication } from "../.github/scripts/registry.ts";
+import type { State } from "../.github/scripts/registry.ts";
+import { nextStep } from "../.github/scripts/release.ts";
 
 vi.mock("node:crypto", async (load) => ({
   ...(await load<typeof import("node:crypto")>()),
@@ -18,7 +18,7 @@ vi.mock("node:crypto", async (load) => ({
   },
 }));
 vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
-vi.mock("../scripts/registry.ts", () => ({
+vi.mock("../.github/scripts/registry.ts", () => ({
   confirmTags: vi.fn(),
   publication: vi.fn(),
 }));

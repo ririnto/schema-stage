@@ -13,14 +13,14 @@ import path from "node:path";
 import { version as reactVersion } from "react";
 import { beforeAll, expect, it } from "vitest";
 
-import core from "../packages/core/package.json" with { type: "json" };
 import {
   archivePath,
   checkPackages,
   holdingTag,
   packages,
   packed,
-} from "../scripts/archive.ts";
+} from "../.github/scripts/archive.ts";
+import core from "../packages/core/package.json" with { type: "json" };
 
 beforeAll(() => {
   execFileSync("pnpm", [

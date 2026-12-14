@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { holdingTag, packages, version } from "../scripts/archive.ts";
-import { confirmTags, publication } from "../scripts/registry.ts";
+import { holdingTag, packages, version } from "../.github/scripts/archive.ts";
+import { confirmTags, publication } from "../.github/scripts/registry.ts";
 
 vi.mock("node:timers/promises", () => ({
   setTimeout: () => Promise.resolve(),
