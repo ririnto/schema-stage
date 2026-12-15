@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import notes from "../examples/notes.json" with { type: "json" };
 
-const cli = "packages/cli/dist/index.js";
+const cli = "apps/cli/dist/index.js";
 const run = (args: string[], input?: string) =>
   spawnSync(process.execPath, [cli, ...args], { encoding: "utf-8", input });
 

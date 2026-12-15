@@ -6,7 +6,7 @@ Render an interactive view from a JSON document. The backend supplies the layout
 | --- | --- |
 | [`@schema-stage/core`](packages/core) | [Document schema](packages/core/schema.json), [field meta-schema](packages/core/meta-schema.json), validation, form state, and event types |
 | [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React 18.2 or 19 |
-| [`schema-stage`](packages/cli) | Print the schemas or validate files and standard input without React |
+| [`schema-stage`](apps/cli) | Print the schemas or validate files and standard input without React |
 
 ## Install
 
@@ -67,8 +67,8 @@ The [notes example](examples/notes.json) uses a multiline field and a required c
 Both files are self-contained Draft 2020-12 JSON Schemas. To save a copy from a checkout, run `pnpm build` first.
 
 ```sh
-node packages/cli/dist/index.js schema meta > fields.schema.json
-node packages/cli/dist/index.js schema document > view.schema.json
+node apps/cli/dist/index.js schema meta > fields.schema.json
+node apps/cli/dist/index.js schema document > view.schema.json
 ```
 
 See [schema discovery](docs/contract.md#schema-discovery) for package imports, installed CLI commands and the checks that require a complete document.
@@ -85,7 +85,7 @@ pnpm exec schema-stage check < matrix.json
 To use the built CLI directly in this checkout, run the following command.
 
 ```sh
-node packages/cli/dist/index.js check examples/matrix.json examples/filtered.json
+node apps/cli/dist/index.js check examples/matrix.json examples/filtered.json
 ```
 
 Success is silent. Invalid JSON, an unreadable input, or a contract mismatch produces a nonzero exit status. Diagnostics identify each failing input by position without printing paths or document values.
@@ -100,7 +100,9 @@ pnpm build
 pnpm dev
 ```
 
-Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](demo/main.tsx) responds locally with synthetic data.
+The root `pnpm dev` command starts the private [demo workspace](apps/demo). Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](apps/demo/main.tsx) responds locally with synthetic data.
+
+Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`. The browser tests use a separate development server for the demo and the form test page.
 
 ## Verify changes
 

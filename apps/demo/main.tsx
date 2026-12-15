@@ -6,9 +6,9 @@ import { createRoot } from "react-dom/client";
 
 import "@schema-stage/react/style.css";
 import "./demo.css";
-import filtered from "../examples/filtered.json" with { type: "json" };
-import matrix from "../examples/matrix.json" with { type: "json" };
-import renderer from "../packages/react/package.json" with { type: "json" };
+import filtered from "../../examples/filtered.json" with { type: "json" };
+import matrix from "../../examples/matrix.json" with { type: "json" };
+import renderer from "../../packages/react/package.json" with { type: "json" };
 
 const atlas = parseStageDocument(matrix);
 const records = parseStageDocument(filtered);
