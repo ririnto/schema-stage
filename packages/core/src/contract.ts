@@ -216,10 +216,17 @@ const leaf = z.discriminatedUnion("type", [
       ...common,
       type: z.literal("status"),
       label,
-      live: z.literal("polite").optional(),
+      live: z
+        .strictObject({
+          mode: z.enum(["polite", "assertive"]),
+          name: label
+            .optional()
+            .describe("A stable accessible name for the status."),
+        })
+        .optional(),
       tone: tone.optional(),
     })
-    .describe("Show a status label. Set live to polite to announce updates."),
+    .describe("Show a status label. Use polite updates or assertive alerts."),
   z
     .strictObject({
       ...common,
