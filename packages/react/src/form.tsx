@@ -5,38 +5,113 @@ import type {
   StageNode,
   StageValue,
 } from "@schema-stage/core";
+import type { ChangeEvent, InputHTMLAttributes } from "react";
 import { useId, useRef, useState } from "react";
 
 import { DateTime } from "./date-time.js";
 
 type Field = ReturnType<typeof getFormState>["fields"][number];
 
-const fieldError = (field: Field) =>
-  field.required && (field.value === undefined || field.value === "")
-    ? "This field is required."
-    : "Enter a valid value.";
+const textBoundsError = (value: string, minimum?: number, maximum?: number) => {
+  const { length } = [...value];
+  if (minimum !== undefined && length < minimum) {
+    return `Enter at least ${minimum} ${minimum === 1 ? "character" : "characters"}.`;
+  }
+  if (maximum !== undefined && length > maximum) {
+    return `Enter no more than ${maximum} ${maximum === 1 ? "character" : "characters"}.`;
+  }
+};
+
+const fieldError = (
+  { disabled, invalid, property, required, value }: Field,
+  attempted: boolean
+) => {
+  const confirmation = property.type === "boolean" && property.const === true;
+  const plainText =
+    property.type === "string" &&
+    !("format" in property || "oneOf" in property);
+  if (
+    disabled ||
+    !invalid ||
+    (!attempted && (confirmation || plainText || value === undefined))
+  ) {
+    return;
+  }
+  if (confirmation) {
+    return "Check this box to confirm.";
+  }
+  if (required && (value === undefined || value === "")) {
+    return "This field is required.";
+  }
+  if (plainText && typeof value === "string") {
+    return (
+      textBoundsError(value, property.minLength, property.maxLength) ??
+      "Enter a valid value."
+    );
+  }
+  return "Enter a valid value.";
+};
+
+const TextInput = ({
+  input,
+  multiline,
+  update,
+  value,
+}: {
+  input: Pick<
+    InputHTMLAttributes<HTMLInputElement>,
+    | "id"
+    | "disabled"
+    | "aria-required"
+    | "aria-invalid"
+    | "aria-describedby"
+    | "aria-errormessage"
+  >;
+  multiline: boolean | undefined;
+  update: (value: string) => void;
+  value: string;
+}) => {
+  const [textareaFocused, setTextareaFocused] = useState(false);
+  const onChange = ({
+    currentTarget,
+  }: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    update(currentTarget.value);
+  return multiline || /[\r\n]/u.test(value) || textareaFocused ? (
+    <textarea
+      {...input}
+      rows={3}
+      value={value}
+      onChange={onChange}
+      onFocus={() => setTextareaFocused(true)}
+      onBlur={() => setTextareaFocused(false)}
+    />
+  ) : (
+    <input {...input} type="text" value={value} onChange={onChange} />
+  );
+};
 
 const Control = ({
   field,
   update,
-  showError,
+  attempted,
   busy,
 }: {
   field: Field;
   update: (value: StageValue | undefined) => void;
-  showError: boolean;
+  attempted: boolean;
   busy: boolean;
 }) => {
   const id = useId();
   const { property, value, required } = field;
   const date = "format" in property;
+  const error = fieldError(field, attempted);
   const inputProps = {
     id,
     disabled: busy || field.disabled,
     "aria-required": required,
-    "aria-invalid": showError,
+    "aria-invalid": Boolean(error),
     "aria-describedby": property.description ? `${id}-description` : undefined,
-    "aria-errormessage": showError ? `${id}-error` : undefined,
+    "aria-errormessage": error ? `${id}-error` : undefined,
   };
   let input;
   if (property.type === "boolean") {
@@ -45,7 +120,13 @@ const Control = ({
         {...inputProps}
         type="checkbox"
         checked={value === true}
-        onChange={(event) => update(event.currentTarget.checked)}
+        onChange={({ currentTarget: { checked } }) =>
+          update(
+            property.const === true && !required && !checked
+              ? undefined
+              : checked
+          )
+        }
       />
     );
   } else if ("oneOf" in property) {
@@ -87,11 +168,11 @@ const Control = ({
     );
   } else if (property.type === "string") {
     input = (
-      <input
-        {...inputProps}
-        type="text"
+      <TextInput
+        input={inputProps}
+        multiline={field.multiline}
+        update={update}
         value={String(value ?? "")}
-        onChange={(event) => update(event.currentTarget.value)}
       />
     );
   } else {
@@ -125,9 +206,9 @@ const Control = ({
       {property.description && (
         <small id={`${id}-description`}>{property.description}</small>
       )}
-      {showError && (
+      {error && (
         <small className="stage-error" id={`${id}-error`} role="alert">
-          {fieldError(field)}
+          {error}
         </small>
       )}
     </div>
@@ -204,7 +285,7 @@ export const StageForm = ({
           key={field.name}
           field={field}
           busy={busy}
-          showError={field.invalid && (attempted || field.value !== undefined)}
+          attempted={attempted}
           update={(value) =>
             onChange(updateDraft(draft, { field: field.name, value }))
           }

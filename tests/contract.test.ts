@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import controls from "../examples/controls.json" with { type: "json" };
 import filtered from "../examples/filtered.json" with { type: "json" };
 import matrix from "../examples/matrix.json" with { type: "json" };
+import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 
 const ajv = new Ajv2020({ strict: true });
@@ -44,7 +45,7 @@ const table = {
 };
 
 describe("the shipped draft 2020-12 contract", () => {
-  it.each([matrix, filtered, controls, schedule, base])(
+  it.each([matrix, filtered, controls, schedule, notes, base])(
     "accepts $id with both validators",
     (document) => {
       expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
@@ -107,6 +108,11 @@ describe("the standalone field meta-schema", () => {
     { type: "integer", oneOf: [{ const: 1.5, title: "Half" }] },
     { type: "integer", default: 9_007_199_254_740_992 },
     { type: "boolean", default: 0 },
+    { type: "boolean", const: false },
+    { type: "boolean", const: "true" },
+    { type: "boolean", const: true, default: false },
+    { type: "string", const: true },
+    { type: "string", multiline: true },
     { type: "boolean", oneOf: [{ const: false, title: "Off" }] },
     { type: "string", format: "date-time", default: "2025-02-29T12:30:00Z" },
     { type: "string", format: "date-time", default: "2025-01-01T12:30:00" },
@@ -312,6 +318,7 @@ it.each([
   { submitDisabled: 1 },
   { fields: [{ ref: "#/properties/start", timeZone: "unknown" }] },
   { fields: [{ ref: "#/properties/start", disabled: "false" }] },
+  { fields: [{ ref: "#/properties/note", multiline: "true" }] },
 ])("rejects invalid form controls %j", (change) => {
   const view = { ...schedule, layout: [{ ...schedule.layout[0], ...change }] };
   expect(validate(view)).toBe(false);
@@ -338,4 +345,59 @@ it("keeps time-zone presentation on date-time bindings only", () => {
       },
     })
   ).toBe(false);
+});
+
+it.each([
+  { type: "boolean" },
+  { type: "integer" },
+  { type: "number" },
+  { type: "string", format: "date-time" },
+  { type: "string", oneOf: [{ const: "a", title: "A" }] },
+])("rejects a multiline declaration on %j even when false", (property) => {
+  const view = {
+    ...base,
+    schema: {
+      ...base.schema,
+      properties: { field: { ...property, title: "Field" } },
+    },
+    layout: [
+      {
+        type: "form",
+        id: "settings",
+        title: "Settings",
+        submit: "Save",
+        event: "send",
+        fields: [{ ref: "#/properties/field", multiline: false }],
+      },
+    ],
+  };
+  expect(validate(view)).toBe(true);
+  expect(() => parseStageDocument(view)).toThrow("plain string");
+});
+
+it("uses the standard boolean const constraint for supplied values", () => {
+  const fields = {
+    ...base.schema,
+    properties: {
+      confirmed: {
+        type: "boolean",
+        const: true,
+        default: true,
+        title: "Confirm",
+      },
+      enabled: { type: "boolean", title: "Enabled" },
+    },
+    required: ["confirmed", "enabled"],
+  };
+  const view = { ...base, schema: fields, data: { enabled: false } };
+  expect(validateMeta(fields)).toBe(true);
+  expect(validate(view)).toBe(true);
+  expect(parseStageDocument(view)).toEqual(view);
+  const validateValues = ajv.compile(fields);
+  expect(validateValues(view.data)).toBe(false);
+  expect(validateValues({ enabled: false, confirmed: false })).toBe(false);
+  expect(validateValues({ enabled: false, confirmed: true })).toBe(true);
+  expect(() =>
+    parseStageDocument({ ...view, data: { ...view.data, confirmed: false } })
+  ).toThrow("Invalid data for confirmed");
 });

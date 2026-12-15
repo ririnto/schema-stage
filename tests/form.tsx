@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import "@schema-stage/react/style.css";
+import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 
 const Schedule = () => {
@@ -44,7 +45,48 @@ const Schedule = () => {
   );
 };
 
+const Notes = () => {
+  const [required, setRequired] = useState(notes.schema.required);
+  const [fields, setFields] = useState(notes.layout[0].fields);
+  const [events, setEvents] = useState<StageEvent[]>([]);
+  return (
+    <>
+      <SchemaStage
+        document={{
+          ...notes,
+          schema: { ...notes.schema, required },
+          layout: [{ ...notes.layout[0], fields }],
+        }}
+        onEvent={(event) => setEvents((previous) => [...previous, event])}
+      />
+      <button
+        type="button"
+        onClick={() => setFields(fields.map(({ ref }) => ({ ref })))}
+      >
+        Use default editors
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          setRequired(
+            required.includes("reviewed")
+              ? required.filter((name) => name !== "reviewed")
+              : notes.schema.required
+          )
+        }
+      >
+        Toggle confirmation requirement
+      </button>
+      <output style={{ overflowWrap: "anywhere" }}>
+        {JSON.stringify(events)}
+      </output>
+    </>
+  );
+};
+
 const main = document.querySelector("main");
 if (main) {
-  createRoot(main).render(<Schedule />);
+  createRoot(main).render(
+    location.search === "?notes" ? <Notes /> : <Schedule />
+  );
 }

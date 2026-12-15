@@ -18,7 +18,7 @@ import documentSchema from "@schema-stage/core/schema.json" with { type: "json" 
 
 Use a Draft 2020-12 validator to check a proposed field schema against `metaSchema`. Keep the standard Draft 2020-12 URI in the proposed schema's `$schema`. This allows other validators to use the field schema to validate data. Its `additionalProperties: false` closes the data object to undeclared keys.
 
-For a picker or editor, follow `metaSchema.$defs.Property.oneOf`. Each local reference names a native input type or `select`. Its definition describes the allowed types, bounds, format, choices and default type. In `documentSchema.$defs.Node.oneOf`, read each branch's `properties.type.const` for the node name. Each file includes a working example derived from [controls.json](../examples/controls.json).
+For a picker or editor, follow `metaSchema.$defs.Property.oneOf`. Each local reference identifies a control. A plain text property can use a single-line input or a text area. Its definition describes the allowed types, bounds, format, choices and default type. In `documentSchema.$defs.Node.oneOf`, read each branch's `properties.type.const` for the node name. Each file includes a working example derived from [controls.json](../examples/controls.json).
 
 Use `parseStageDocument(input)` from `@schema-stage/core` or `schema-stage check` for the final check. The parser checks that references resolve, required fields exist, bounds are ordered, defaults fit their fields, and choice constants are distinct even across different labels. It also checks event declarations, IDs, conditions, and table and grid dimensions. It rejects non-JSON values and nesting deeper than 64 levels. The parser returns a typed `StageDocument` or throws a `TypeError`.
 
@@ -93,7 +93,13 @@ Set `schema.$schema` to `https://json-schema.org/draft/2020-12/schema`, `type` t
 | `string` | Text with optional `minLength` and `maxLength` in Unicode code points, a choice list, or `format: "date-time"` |
 | `integer` | A safe integer with optional inclusive `minimum` and `maximum`, or a choice list |
 | `number` | A finite number with optional inclusive `minimum` and `maximum`, or a choice list |
-| `boolean` | A checkbox. Use an explicit `false` value or default when unchecked is a valid starting choice. |
+| `boolean` | A checkbox that accepts either boolean unless the property specifies `const: true` |
+
+The [notes example](../examples/notes.json) combines a multiline editor, an ordinary checkbox and a required confirmation.
+
+Set `"multiline": true` on a field binding such as `{ "ref": "#/properties/notes", "multiline": true }`. Only plain strings accept this option. The parser and CLI reject it on choices, date-times and other types, even when the option is `false`. Enter inserts a line break in the text area. The editor keeps existing line breaks visible even if a replacement removes the option. Length limits count Unicode code points, so `🌱` and a single line feed each count as one. Users can correct overlong text without losing the excess characters.
+
+For a required checkbox that must be checked, declare `{ "type": "boolean", "title": "I have reviewed these notes", "const": true }` and list its property name in `required`. Leave its data and default absent to require a new check. The constraint supplies no initial value. An explicit `true` in data or a default starts checked. The parser rejects `false` in either place for this constraint. An optional confirmation can be absent, and clearing it in the renderer removes its value. An ordinary required boolean still accepts an explicit `false`.
 
 A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The distinct constants match the property type. String constants and titles must contain a non-whitespace character. The array sets the order. Choices cannot also declare length, range, or date-time constraints. Values never undergo type coercion.
 
@@ -123,7 +129,7 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 | `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
 | `table` | `title`, nonempty `columns`, `rows` | `actionsLabel` for the action column, `empty` for a table with no rows |
 | `button` | `label`, `event` | `tone`, `disabled` |
-| `form` | `title`, nonempty `fields`, `submit` label, `event` | `reset`, `disabled`, `submitDisabled`. Each field has `ref` and optional `when`, `disabled`, `timeZone` |
+| `form` | `title`, nonempty `fields`, `submit` label, `event` | `reset`, `disabled`, `submitDisabled`. Each field has `ref` and optional `when`, `disabled`, `multiline`, `timeZone` |
 | `theme` | `label`, `oneOf`, `default` | At most one per document |
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
@@ -156,6 +162,8 @@ Set `reset` to a nonblank button label to let the user restore every field in th
 
 Supply a new immutable document when the backend responds. With the same document ID, edits and cleared values stay with the same form ID and property name. Unedited fields refresh from the new data or defaults. If a selection disappears, the user must choose an available option or explicitly reset the form. Changes to labels, choice order, or field order preserve valid state. Read-only properties refresh. An unsupported value blocks submission until corrected. The renderer never chooses a fallback option for it.
 
-Adding or removing a field, changing a condition or event ID, or changing which fields are active through replacement data requires explicit review of that form. Review also applies when initial values, required status, field availability, time zone, type or bounds change. A change to the available choices requires review when the selection remains valid. A new field can display its initial data or default during review. Accepting changes only enables a later valid submission. Change the document ID to reset the draft.
+Adding or removing a field, changing a condition or event ID, or changing which fields are active through replacement data requires explicit review of that form. Review also applies when initial values, required status, field availability, time zone, multiline mode, type, confirmation constraint or bounds change. A change to the available choices requires review when the selection remains valid. A new field can display its initial data or default during review. Accepting changes only enables a later valid submission. Change the document ID to reset the draft.
+
+When an ordinary checkbox becomes a confirmation or an optional confirmation becomes required, the new definition supplies its initial value. An earlier edit cannot confirm the new requirement. Accepting a review leaves a missing confirmation unchecked.
 
 The same state operations are available without React. Pass a validated document to `createDraft(document)`. Use `updateDraft(draft, { field, value })` for edits and `reconcileDraft(draft, replacement)` for new documents. Each returns the next draft. Inspect `getFormState(draft, formId)` for fields, the `changed` flag, and the optional submit `event`. After a user reviews changed fields, call `updateDraft(draft, { accept: formId })`. Use `resolveValue` and `matchesCondition` for display bindings and visibility.

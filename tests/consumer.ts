@@ -23,7 +23,7 @@ const render = (input: unknown) =>
     })
   );
 match(render(JSON.parse(readFileSync(0, "utf-8"))), /Signal matrix/u);
-const [example] = schema.examples;
+const [example, schedule, notes] = schema.examples;
 deepStrictEqual(example.schema, meta.examples[0]);
 const html = render(example);
 for (const { $ref } of meta.$defs.Property.oneOf) {
@@ -32,10 +32,12 @@ for (const { $ref } of meta.$defs.Property.oneOf) {
 }
 match(html, /value="bold" selected=""/u);
 
-const [, schedule] = schema.examples;
 deepStrictEqual(schedule.schema, meta.examples[1]);
 const form = render(schedule);
 match(form, /Start \(local time\)/u);
 match(form, /<input[^>]*disabled=""[^>]*type="datetime-local"[^>]*value=""/u);
 match(form, /type="reset"/u);
 match(form, /Reference \(UTC\)/u);
+
+deepStrictEqual(notes.schema, meta.examples[2]);
+match(render(notes), /<textarea[^>]*>First bloom\nTwo new leaves<\/textarea>/u);

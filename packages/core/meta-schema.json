@@ -92,7 +92,7 @@
       "required": ["title", "type"],
       "additionalProperties": false,
       "title": "Text input",
-      "description": "A single line of text. Length limits count Unicode code points."
+      "description": "Text with optional length limits measured in Unicode code points."
     },
     "Label": {
       "type": "string",
@@ -186,26 +186,58 @@
       "description": "A number or safe integer with optional inclusive bounds. Integers use a step of one."
     },
     "checkbox": {
-      "type": "object",
-      "properties": {
-        "title": {
-          "$ref": "#/$defs/Label"
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "description": {
+              "$ref": "#/$defs/Label"
+            },
+            "type": {
+              "type": "string",
+              "const": "boolean"
+            },
+            "const": {
+              "not": {}
+            },
+            "default": {
+              "type": "boolean"
+            }
+          },
+          "required": ["title", "type"],
+          "additionalProperties": false
         },
-        "description": {
-          "$ref": "#/$defs/Label"
-        },
-        "type": {
-          "type": "string",
-          "const": "boolean"
-        },
-        "default": {
-          "type": "boolean"
+        {
+          "type": "object",
+          "properties": {
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "description": {
+              "$ref": "#/$defs/Label"
+            },
+            "type": {
+              "type": "string",
+              "const": "boolean"
+            },
+            "const": {
+              "type": "boolean",
+              "const": true
+            },
+            "default": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": ["title", "type", "const"],
+          "additionalProperties": false
         }
-      },
-      "required": ["title", "type"],
-      "additionalProperties": false,
+      ],
       "title": "Checkbox",
-      "description": "Use an explicit false default for an initially unchecked value."
+      "description": "Use const: true to accept only an affirmative value. Const does not supply an initial value."
     },
     "select": {
       "oneOf": [
@@ -445,6 +477,35 @@
         }
       },
       "required": ["start"]
+    },
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "type": "string",
+          "title": "Subject"
+        },
+        "notes": {
+          "type": "string",
+          "title": "Notes",
+          "description": "Use a separate line for each observation.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "pinned": {
+          "type": "boolean",
+          "title": "Pin this note",
+          "default": false
+        },
+        "reviewed": {
+          "type": "boolean",
+          "title": "I have reviewed these notes",
+          "const": true
+        }
+      },
+      "required": ["notes", "pinned", "reviewed"]
     }
   ]
 }

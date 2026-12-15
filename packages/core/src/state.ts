@@ -21,6 +21,14 @@ export interface StageDraft {
   readonly changed: ReadonlySet<string>;
 }
 
+const parseBoolean = (
+  property: Extract<StageProperty, { type: "boolean" }>,
+  value: unknown
+) =>
+  value === true || (value === false && property.const !== true)
+    ? value
+    : undefined;
+
 export const parseFieldValue = (
   property: StageProperty,
   value: unknown
@@ -29,7 +37,7 @@ export const parseFieldValue = (
     return property.oneOf.find((option) => option.const === value)?.const;
   }
   if (property.type === "boolean") {
-    return typeof value === "boolean" ? value : undefined;
+    return parseBoolean(property, value);
   }
   if ("format" in property) {
     return timestamp.safeParse(value).data;
@@ -110,6 +118,7 @@ const constraintsChanged = (
     ("minLength" in property ? property.minLength : undefined) ||
   ("maxLength" in oldProperty ? oldProperty.maxLength : undefined) !==
     ("maxLength" in property ? property.maxLength : undefined) ||
+  "const" in oldProperty !== "const" in property ||
   "format" in oldProperty !== "format" in property ||
   "oneOf" in oldProperty !== "oneOf" in property;
 
@@ -154,6 +163,7 @@ const fieldsChanged = (draft: StageDraft, next: StageDraft, form: Form) => {
     return (
       !prior ||
       (prior.timeZone ?? "UTC") !== (field.timeZone ?? "UTC") ||
+      Boolean(prior.multiline) !== Boolean(field.multiline) ||
       Boolean(prior.disabled) !== Boolean(field.disabled) ||
       initial(draft.document, name) !== initial(next.document, name) ||
       constraintsChanged(oldProperty, property) ||
@@ -165,6 +175,22 @@ const fieldsChanged = (draft: StageDraft, next: StageDraft, form: Form) => {
       matchesCondition(draft, prior.when) !== matchesCondition(next, field.when)
     );
   });
+};
+
+const requiresFreshConfirmation = (
+  before: StageDocument["schema"],
+  after: StageDocument["schema"],
+  name: string
+) => {
+  const previous = before.properties[name];
+  const next = after.properties[name];
+  return (
+    next.type === "boolean" &&
+    next.const === true &&
+    (previous.type !== "boolean" ||
+      previous.const !== true ||
+      (after.required?.includes(name) && !before.required?.includes(name)))
+  );
 };
 
 export const reconcileDraft = (
@@ -189,13 +215,19 @@ export const reconcileDraft = (
         continue;
       }
       const name = propertyName(ref);
+      if (
+        requiresFreshConfirmation(draft.document.schema, document.schema, name)
+      ) {
+        continue;
+      }
+      const property = document.schema.properties[name];
+      const oldProperty = draft.document.schema.properties[name];
       if (draft.edited?.has(name)) {
         edited.add(name);
       }
-      const property = document.schema.properties[name];
       if (
         edited.has(name) ||
-        ("oneOf" in draft.document.schema.properties[name] &&
+        ("oneOf" in oldProperty &&
           "oneOf" in property &&
           draft.values[name] !== undefined &&
           (parseFieldValue(property, draft.values[name]) === undefined ||
@@ -294,6 +326,7 @@ export const getFormState = (draft: StageDraft, id: string) => {
         required: mandatory,
         invalid,
         timeZone: field.timeZone,
+        multiline: field.multiline,
         disabled: Boolean(form.disabled || field.disabled),
       };
     });
