@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import "@schema-stage/react/style.css";
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
+import steps from "../examples/steps.json" with { type: "json" };
 
 const Schedule = () => {
   const [disabled, setDisabled] = useState(false);
@@ -253,9 +254,55 @@ const Controlled = () => {
   );
 };
 
+const resources = {
+  ...steps,
+  events: [],
+  layout: [
+    {
+      id: "resources",
+      type: "group",
+      children: [
+        {
+          type: "link",
+          id: "guide",
+          destination: "help",
+          label: "Read the guide",
+        },
+        {
+          type: "link",
+          id: "more",
+          destination: "unknown",
+          label: "More",
+        },
+      ],
+    },
+  ],
+};
+
+const Links = () => {
+  const [href, setHref] = useState("https://example.test/guide");
+  return (
+    <>
+      <SchemaStage
+        document={resources}
+        links={href ? new Map([["help", href]]) : undefined}
+        onEvent={() => {
+          throw new Error("Links must not emit events.");
+        }}
+      />
+      <input
+        aria-label="Host destination"
+        value={href}
+        onChange={(event) => setHref(event.target.value)}
+      />
+    </>
+  );
+};
+
 const main = document.querySelector("main");
 if (main) {
   const pages = new Map([
+    ["?links", Links],
     ["?notes", Notes],
     ["?blank", Blank],
     ["?controlled", Controlled],

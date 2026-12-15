@@ -80,7 +80,7 @@
   opacity: 0.65;
 }
 
-.schema-stage :is(button, input, select, textarea):focus-visible,
+.schema-stage :is(a, button, input, select, textarea):focus-visible,
 .stage-theme label:has(:focus-visible) {
   outline: 3px solid var(--stage-accent);
   outline-offset: 2px;
@@ -201,6 +201,14 @@
 
 .stage-theme svg {
   flex-shrink: 0;
+}
+
+.stage-link {
+  justify-self: start;
+  align-self: center;
+  color: var(--stage-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 .stage-status {

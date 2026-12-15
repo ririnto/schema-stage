@@ -7,6 +7,39 @@ import steps from "../examples/steps.json" with { type: "json" };
 const root = "http://127.0.0.1:4174/";
 const form = `${root}notes/`;
 
+const statusDocument = (label: string) => ({
+  ...steps,
+  layout: [
+    { type: "link", id: "guide", destination: "help", label: "Guide" },
+    { type: "status", id: "note", label: "Details" },
+    { type: "status", id: "progress", label, live: "polite" },
+    { type: "button", id: "next", label: "Next", event: "inspect" },
+  ],
+});
+
+test("shows unbound links as text and updates one polite status in place", async ({
+  page,
+}) => {
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: statusDocument("Ready") })
+  );
+  await page.route(`${root}events`, (route) =>
+    route.fulfill({ json: statusDocument("Complete") })
+  );
+  await page.goto(root);
+  const view = page.locator(".schema-stage");
+  await expect(view.getByText("Guide")).toBeVisible();
+  await expect(view.getByRole("link")).toHaveCount(0);
+  await expect(view.getByText("Details")).toBeVisible();
+  const status = view.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const original = await status.elementHandle();
+  await view.getByRole("button", { name: "Next" }).click();
+  await expect(status).toHaveText("Complete");
+  expect(await original.textContent()).toBe("Complete");
+  await expect(view.locator("[aria-live]")).toHaveCount(0);
+});
+
 test("describes grid buttons by their current column across document updates", async ({
   page,
 }) => {

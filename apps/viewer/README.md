@@ -2,6 +2,8 @@
 
 Deploy one static build for any number of Stage documents. Each host supplies the layout, choices, data and allowed actions. The viewer validates the document and renders it with [SchemaStage](../../packages/react). It has no package to install on the server.
 
+The hosted and offline viewers have no destination map, so they display link labels as plain text. Both honor [polite status updates](../../docs/contract.md#links-and-status-updates).
+
 ## Try the viewer
 
 Use Node.js 24.15 or newer and pnpm 12.29. From the repository root, run the following commands.

@@ -124,13 +124,36 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 | `group` | Nonempty `children` in display order | `title`, `description`, `columns` from 1 to 4 |
 | `text` | Display `value` | `variant` of `title`, `body`, or `caption`, and `tone` |
 | `metric` | `label` and display `value` | `annotation`, `tone` |
-| `status` | `label` | `tone` |
+| `status` | `label` | `tone`, `live` set to `"polite"` |
+| `link` | `label`, `destination` identifier | Shared `when` condition |
 | `grid` | `title`, `columns` from 1 to 24, `event`, nonempty `cells` | `headers` with one label per column |
 | `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
 | `table` | `title`, nonempty `columns`, `rows` | `actionsLabel` for the action column, `empty` for a table with no rows |
 | `button` | `label`, `event` | `tone`, `disabled` |
 | `form` | `title`, nonempty `fields`, `submit` label, `event` | `reset`, `disabled`, `submitDisabled`. Each field has `ref` and optional `when`, `disabled`, `multiline`, `timeZone` |
 | `theme` | `label`, `oneOf`, `default` | At most one per document |
+
+### Links and status updates
+
+```json
+[
+  {
+    "type": "link",
+    "id": "guide",
+    "label": "Read the guide",
+    "destination": "help"
+  },
+  { "type": "status", "id": "progress", "label": "Ready", "live": "polite" }
+]
+```
+
+Discover both options in `documentSchema.$defs.Node.oneOf`. The field meta-schema only describes form data. Upgrade the parser, CLI and renderer together before sending these options. Version 0.7.0 rejects them.
+
+Use a nonblank label and a destination ID. The [React host](../packages/react/README.md#approve-links) maps the ID to an approved URL. The label names the [native anchor](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element). Navigation emits no Stage event. Without an approved destination the label appears as plain text.
+
+A status is static by default. Set `live` to `"polite"` to give the label the [status role](https://www.w3.org/TR/wai-aria-1.2/#status), which implies polite, atomic announcements. Keep the document and node IDs stable and update the label in place. Avoid repeating the message in another live region.
+
+### Grids, charts, tables and themes
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
 

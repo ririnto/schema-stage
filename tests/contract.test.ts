@@ -29,6 +29,13 @@ const base = {
   layout: [button],
 };
 const text = { id: "copy", type: "text", value: "Test" };
+const link = {
+  id: "help",
+  type: "link",
+  label: "Help",
+  destination: "guide.start",
+};
+const statusNode = { id: "state", type: "status", label: "Ready" };
 const grid = {
   type: "grid",
   id: "board",
@@ -58,6 +65,21 @@ describe("the shipped draft 2020-12 contract", () => {
       expect(parseStageDocument(document)).toEqual(document);
     }
   );
+
+  it("accepts links and optional polite status updates without events", () => {
+    const document = {
+      ...base,
+      events: [],
+      layout: [
+        link,
+        statusNode,
+        { ...statusNode, id: "update", live: "polite" },
+      ],
+    };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
   it("accepts nonblank context on grid cells", () => {
     const cells = [{ id: "a", label: "Open", labelContext: "午前" }];
     const document = { ...base, layout: [{ ...grid, cells }] };
@@ -112,6 +134,15 @@ describe("the shipped draft 2020-12 contract", () => {
     { layout: [{ ...text, value: { ref: "#/properties/options/0" } }] },
     { layout: [{ ...text, value: { ref: "https://example.invalid/data" } }] },
     { layout: [{ ...button, type: "custom" }] },
+    { layout: [{ type: "link", id: "help", label: "Help" }] },
+    { layout: [{ ...link, label: " " }] },
+    { layout: [{ ...link, destination: "https://example.invalid" }] },
+    { layout: [{ ...link, destination: "/path" }] },
+    { layout: [{ ...link, destination: "constructor" }] },
+    { layout: [{ ...link, href: "/path" }] },
+    { layout: [{ ...link, event: "send" }] },
+    { layout: [{ ...statusNode, live: "assertive" }] },
+    { layout: [{ ...statusNode, live: true }] },
     { layout: [{ ...grid, columns: 0 }] },
     {
       layout: [
@@ -258,7 +289,14 @@ describe("the standalone field meta-schema", () => {
     );
     expect(new Set(nodeTypes).size).toBe(nodeTypes.length);
     expect(nodeTypes).toEqual(
-      expect.arrayContaining(["group", "form", "chart", "table"])
+      expect.arrayContaining([
+        "group",
+        "form",
+        "chart",
+        "table",
+        "link",
+        "status",
+      ])
     );
     expect(meta.$defs).not.toHaveProperty("Node");
   });
