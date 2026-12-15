@@ -1,0 +1,170 @@
+import { expect, test } from "@playwright/test";
+import { SchemaStage } from "@schema-stage/react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import weather from "../examples/timeline.json" with { type: "json" };
+
+const [node] = weather.layout;
+const at = "2026-02-12T09:00:00Z";
+
+const render = (documentId: string, id: string, instant: string) =>
+  renderToStaticMarkup(
+    createElement(SchemaStage, {
+      document: weather,
+      timeline: {
+        documentId,
+        cursors: new Map([[id, { at: instant, pinned: true }]]),
+        onChange: () => {
+          throw new Error("Unexpected cursor change");
+        },
+      },
+      onEvent: () => {
+        throw new Error("Unexpected event");
+      },
+    })
+  );
+
+test("server rendering scopes a controlled instant to a document and timeline", () => {
+  expect(render(weather.id, node.id, at)).toContain('aria-pressed="true"');
+  for (const html of [
+    render("other", node.id, at),
+    render(weather.id, "other", at),
+    render(weather.id, node.id, "2026-02-12T09:01:00Z"),
+  ]) {
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("18:00:00 UTC");
+  }
+});
+
+test("a sibling selector and two plots share only their own inspection", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?weather");
+  const plots = page.getByRole("button", { name: /Pin reading/u });
+  const plot = plots.first();
+  const other = plots.last();
+  const output = page.locator("output");
+  const selector = page.getByLabel("Instant");
+  await selector.focus();
+  await selector.press("ArrowDown");
+  await expect(selector).toBeFocused();
+  await expect(plot).toHaveAccessibleName(/06:00:00 UTC/u);
+  await selector.selectOption(at);
+  await expect(plot).toHaveAccessibleName(
+    /09:00:00 UTC, Air temperature 0 °C, Wind speed Missing/u
+  );
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(other).toHaveAccessibleName(/18:00:00 UTC/u);
+  await expect(output).toHaveText(`${at} pin changes=0 events=`);
+  await plot.press("ArrowRight");
+  await expect(output).toHaveText(
+    "2026-02-12T09:30:00Z preview changes=1 events="
+  );
+  await plot.press("Enter");
+  await expect(output).toHaveText(
+    "2026-02-12T09:30:00Z pin changes=2 events=t0930"
+  );
+  await expect(plot).toBeFocused();
+  await other.press("Home");
+  await expect(other).toHaveAccessibleName(/06:00:00 UTC/u);
+  await expect(plot).toHaveAccessibleName(/09:30:00 UTC/u);
+  await plot.press("Escape");
+  await expect(output).toHaveText("clear changes=4 events=t0930");
+  await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+  const width = await plot.evaluate((el) => el.getBoundingClientRect().width);
+  await plot.hover({ position: { x: width * 0.75, y: 60 } });
+  await expect(plot).toHaveAccessibleName(/Resumed/u);
+  await expect(output).toContainText("15:00:00Z preview");
+  await page.mouse.move(0, 0);
+  await expect(output).toHaveText("clear changes=6 events=t0930");
+});
+
+test("a fractional pointer position pins the previewed instant", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tests/form.html?weather");
+  const plot = page.getByRole("button", { name: /Pin reading/u }).first();
+  const bounds = await plot.evaluate((el) => {
+    const { x, y, width } = el.getBoundingClientRect();
+    return { x, y, width };
+  });
+  await page.mouse.move(bounds.x + bounds.width / 24 + 0.4, bounds.y + 25);
+  const selector = page.getByLabel("Instant");
+  const preview = await selector.inputValue();
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(selector).toHaveValue(preview);
+  await expect(page.locator("output")).toContainText("pin changes=2 events=t");
+});
+
+for (const press of ["Space", "pointer"]) {
+  test(`refresh during ${press} cannot pin a replacement instant`, async ({
+    page,
+  }) => {
+    await page.goto("/tests/form.html?weather");
+    const selector = page.getByLabel("Instant");
+    await selector.selectOption(at);
+    const version = page.getByLabel("Document", { exact: true });
+    const plot = page
+      .getByRole("region", { name: node.title })
+      .getByRole("button", { name: /Pin reading/u });
+    await version.selectOption("reorder");
+    await expect(page.getByRole("region", { name: "Updated" })).toContainText(
+      "09:00:00 UTC"
+    );
+    await version.selectOption("initial");
+    await plot.focus();
+    if (press === "Space") {
+      await page.keyboard.down("Space");
+    } else {
+      const width = await plot.evaluate(
+        (el) => el.getBoundingClientRect().width
+      );
+      await plot.hover({ position: { x: width / 4, y: 60 } });
+      await page.mouse.down();
+    }
+    await version.selectOption("shift");
+    await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+    if (press === "Space") {
+      await expect(plot).toBeFocused();
+      await page.keyboard.up("Space");
+    } else {
+      await page.mouse.up();
+    }
+    await expect(plot).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("output")).toHaveText(
+      `${at} pin changes=0 events=`
+    );
+    await version.selectOption("replace");
+    await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+    await plot.press("Home");
+    await expect(plot).toHaveAccessibleName(/06:00:00 UTC/u);
+    await expect(page.locator("output")).toHaveText(
+      `${at} pin changes=0 events=`
+    );
+  });
+}
+
+test.describe("Touch selection", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("a repeat tap emits another event without echoing the cursor", async ({
+    page,
+  }) => {
+    await page.goto("/tests/form.html?weather");
+    const plot = page.getByRole("button", { name: /Pin reading/u }).first();
+    const width = await plot.evaluate((el) => el.getBoundingClientRect().width);
+    const position = { x: width * 0.75, y: 60 };
+    await plot.tap({ position });
+    await plot.tap({ position });
+    await expect(page.locator("output")).toHaveText(
+      "2026-02-12T15:00:00Z pin changes=1 events=t1500,t1500"
+    );
+    await page.getByRole("button", { name: "Unpin" }).tap();
+    await expect(page.locator("output")).toHaveText(
+      "clear changes=2 events=t1500,t1500"
+    );
+  });
+});

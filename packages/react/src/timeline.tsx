@@ -1,7 +1,7 @@
 import type { StageNode } from "@schema-stage/core";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
-import type { SchemaStageProps } from "./index.js";
+import type { SchemaStageProps, TimelineCursor } from "./index.js";
 
 type TimelineNode = Extract<StageNode, { type: "timeline" }>;
 
@@ -47,7 +47,9 @@ const prepare = ({ points, series }: TimelineNode) => {
 export const Timeline = ({
   node,
   onEvent,
+  timeline,
 }: {
+  timeline: SchemaStageProps["timeline"];
   node: TimelineNode;
   onEvent: SchemaStageProps["onEvent"];
 }) => {
@@ -55,18 +57,38 @@ export const Timeline = ({
   const hint = useId();
   const { x, plots } = useMemo(() => prepare(node), [node]);
   const { points, event } = node;
-  const [cursor, setCursor] = useState<{ at: string; pinned: boolean } | null>(
-    null
-  );
+  const [local, setLocal] = useState<TimelineCursor>(null);
+  const hover = useRef<string | null>(null);
+  const press = useRef<string | null | undefined>(undefined);
+  const supplied = timeline?.cursors.get(node.id);
+  const selected = supplied === undefined ? local : supplied;
   const last = points.length - 1;
-  const found = cursor
-    ? points.findIndex((point) => point.at === cursor.at)
+  const found = selected
+    ? points.findIndex((point) => point.at === selected.at)
     : last;
-  if (found < 0) {
-    setCursor(null);
+  if (local && (supplied !== undefined || found < 0)) {
+    setLocal(null);
   }
+  const cursor = found < 0 ? null : selected;
   const index = found < 0 ? last : found;
   const active = points[index];
+  const setCursor = (next: TimelineCursor) => {
+    if (next?.at === selected?.at && next?.pinned === selected?.pinned) {
+      return;
+    }
+    if (timeline && supplied !== undefined) {
+      timeline.onChange(node.id, next);
+    } else {
+      setLocal(next);
+    }
+  };
+  const clear = () => {
+    if (press.current !== undefined) {
+      press.current = null;
+    }
+    hover.current = null;
+    setCursor(null);
+  };
   const nearest = (element: HTMLElement, clientX: number) => {
     const bounds = element.getBoundingClientRect();
     const target = ((clientX - bounds.left) / bounds.width) * 100;
@@ -95,7 +117,7 @@ export const Timeline = ({
       <h2 id={title}>{node.title}</h2>
       <div className="stage-time-head">
         <time dateTime={active.at}>{timestamp(active.at)}</time>
-        <button type="button" onClick={() => setCursor(null)}>
+        <button type="button" onClick={clear}>
           {cursor?.pinned ? "Unpin" : "Reset"}
         </button>
       </div>
@@ -105,15 +127,33 @@ export const Timeline = ({
         aria-label={`Pin reading, ${summary}`}
         aria-describedby={hint}
         aria-pressed={Boolean(cursor?.pinned)}
+        onPointerDown={(e) => {
+          press.current = points[nearest(e.currentTarget, e.clientX)].at;
+        }}
+        onPointerUp={(e) => {
+          if (
+            press.current !== points[nearest(e.currentTarget, e.clientX)].at
+          ) {
+            press.current = null;
+          }
+        }}
+        onPointerCancel={() => {
+          press.current = undefined;
+        }}
         onPointerLeave={(e) => {
-          if (e.pointerType === "mouse" && !cursor?.pinned) {
-            setCursor(null);
+          if (
+            e.pointerType === "mouse" &&
+            !cursor?.pinned &&
+            hover.current === cursor?.at
+          ) {
+            clear();
           }
         }}
         onPointerMove={(e) => {
           if (e.pointerType === "mouse" && !cursor?.pinned) {
             const { at } = points[nearest(e.currentTarget, e.clientX)];
             if (at !== cursor?.at) {
+              hover.current = at;
               setCursor({ at, pinned: false });
             }
           }
@@ -123,8 +163,11 @@ export const Timeline = ({
             e.preventDefault();
             return;
           }
+          if (!e.repeat && (e.key === " " || e.key === "Enter")) {
+            press.current = active.at;
+          }
           if (e.key === "Escape") {
-            setCursor(null);
+            clear();
             return;
           }
           const keys: Record<string, number> = {
@@ -137,14 +180,19 @@ export const Timeline = ({
           };
           if (Object.hasOwn(keys, e.key)) {
             e.preventDefault();
+            hover.current = null;
             setCursor({ at: points[keys[e.key]].at, pinned: false });
           }
         }}
         onClick={(e) => {
+          const started = press.current;
+          press.current = undefined;
           const point =
-            e.detail === 0
-              ? active
-              : points[nearest(e.currentTarget, e.clientX)];
+            e.detail === 0 ? active : points.find(({ at }) => at === started);
+          if (!point || (started !== undefined && point.at !== started)) {
+            return;
+          }
+          hover.current = null;
           setCursor({ at: point.at, pinned: true });
           if (event) {
             onEvent({ type: "point", source: node.id, event, point: point.id });

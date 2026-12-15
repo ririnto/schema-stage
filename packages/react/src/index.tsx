@@ -12,7 +12,14 @@ import { StageForm } from "./form.js";
 import { ThemeControl, useTheme } from "./theme.js";
 import { Timeline } from "./timeline.js";
 
+export type TimelineCursor = { at: string; pinned: boolean } | null;
+
 export type SchemaStageProps = {
+  timeline?: {
+    documentId: string;
+    cursors: ReadonlyMap<string, TimelineCursor>;
+    onChange: (timelineId: string, cursor: TimelineCursor) => void;
+  };
   document: unknown;
   inline?: boolean;
   links?: ReadonlyMap<string, { href: string; newTab?: boolean }>;
@@ -25,6 +32,7 @@ export type SchemaStageProps = {
 );
 
 interface ViewProps {
+  timeline: SchemaStageProps["timeline"];
   links: SchemaStageProps["links"];
   draft: StageDraft;
   onChange: (draft: StageDraft) => void;
@@ -391,7 +399,9 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       return <Table node={node} draft={draft} onEvent={onEvent} />;
     }
     case "timeline": {
-      return <Timeline node={node} onEvent={onEvent} />;
+      return (
+        <Timeline node={node} onEvent={onEvent} timeline={view.timeline} />
+      );
     }
     case "chart": {
       return <Chart node={node} onEvent={onEvent} />;
@@ -469,6 +479,11 @@ export const SchemaStage = (props: SchemaStageProps) => {
           key={node.id}
           node={node}
           links={props.links}
+          timeline={
+            props.timeline?.documentId === parsed.id
+              ? props.timeline
+              : undefined
+          }
           draft={current}
           onChange={onChange}
           onEvent={props.onEvent}

@@ -53,6 +53,49 @@ When the document has exactly one top-level `link`, pass `inline` to render a `s
 
 [Native headings](https://html.spec.whatwg.org/multipage/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) require phrasing content. Inline mode rejects groups, mixed layouts and invalid documents with a plain error message. An unapproved destination still renders as plain text. Omit `inline` for the default grid layout.
 
+## Control a timeline
+
+[Share state](https://react.dev/learn/sharing-state-between-components) between the plot and a sibling selector. In the [weather example](https://github.com/ririnto/schema-stage/blob/main/examples/timeline.json), take `node` from the parsed document's layout after checking `node.type === "timeline"`. Import `TimelineCursor` from `@schema-stage/react`.
+
+```tsx
+const [cursor, setCursor] = useState<TimelineCursor>(null);
+const current = node.points.find((point) => point.at === cursor?.at);
+
+return (
+  <>
+    <select
+      aria-label="Time (UTC)"
+      value={current?.at ?? ""}
+      onChange={(event) => {
+        const at = event.target.value;
+        setCursor(at ? { at, pinned: true } : null);
+      }}
+    >
+      <option value="">Latest</option>
+      {node.points.map(({ id, at }) => (
+        <option key={id}>{at}</option>
+      ))}
+    </select>
+    <time>{current?.at ?? node.points.at(-1)?.at}</time>
+    <SchemaStage
+      document={document}
+      timeline={{
+        documentId: document.id,
+        cursors: new Map([[node.id, cursor]]),
+        onChange: (_, next) => setCursor(next),
+      }}
+      onEvent={onEvent}
+    />
+  </>
+);
+```
+
+Each map key controls one timeline in the matching document. Omit the prop or a key for local state. A mismatched document ID leaves all timelines local. For multiple timelines, store the map in state and update only the entry named by `onChange(timelineId, next)`.
+
+- `{ at, pinned: false }` previews an exact UTC timestamp. Leaving a mouse preview, resetting or pressing Escape requests `null`, which shows the latest reading unpinned.
+- `{ at, pinned: true }` pins the instant. Only explicit activation on the plot sends the declared `point` event, even for a repeat pin. Host changes and rendering call neither handler.
+- Pass changes back on the next render. An absent timestamp shows the latest reading unpinned. The host still owns its value. Drop removed instants on refresh to prevent reselection if they return. Reset host state when switching documents or timelines, for example by [keying the host](https://react.dev/learn/preserving-and-resetting-state) by their IDs.
+
 ## Control a draft
 
 By default, the renderer owns form edits. To read edits before submission, pass both `draft` and `onDraftChange`. Store the next draft synchronously. For example, this host can clear the subject of the [notes form](https://github.com/ririnto/schema-stage/blob/main/examples/notes.json) without disturbing the notes.
