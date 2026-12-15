@@ -1,7 +1,7 @@
 import "./jitless";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import matrix from "../../examples/matrix.json?raw";
@@ -125,6 +125,7 @@ const Viewer = () => {
   const file = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   const needsReload = useRef(false);
+  const visibleSubmit = useRef<HTMLButtonElement | null>(null);
   const [stage, setStage] = useState<StageDocument | null>(null);
   const [source, setSource] = useState<Source | null>(initial);
   const local = offline || source?.kind !== "host";
@@ -142,6 +143,21 @@ const Viewer = () => {
   ].includes(status);
   const paused = () =>
     active.current || pending || (!local && needsReload.current);
+
+  useLayoutEffect(() => {
+    if (status !== "unconfirmed") {
+      return;
+    }
+    const button = visibleSubmit.current;
+    visibleSubmit.current = null;
+    if (button && button === document.activeElement) {
+      button.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: "instant",
+      });
+    }
+  }, [status]);
 
   useEffect(() => {
     if (!source) {
@@ -197,6 +213,7 @@ const Viewer = () => {
     }
     const request = new AbortController();
     active.current = request;
+    const button = document.activeElement;
     setStatus("sending");
     try {
       const next = await requestStage(request.signal, event);
@@ -210,6 +227,16 @@ const Viewer = () => {
     } catch {
       if (request.signal.aborted) {
         return;
+      }
+      if (
+        button instanceof HTMLButtonElement &&
+        button.type === "submit" &&
+        button === document.activeElement
+      ) {
+        const { top, bottom } = button.getBoundingClientRect();
+        if (top >= 0 && bottom <= window.innerHeight) {
+          visibleSubmit.current = button;
+        }
       }
       needsReload.current = true;
       setStatus("unconfirmed");

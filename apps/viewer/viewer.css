@@ -120,6 +120,9 @@ main > [role="alert"] {
   color: light-dark(#902635, #ffb3bc);
   font-weight: 600;
 }
+main:has(> .uncertain) button[type="submit"] {
+  scroll-margin-block-end: 6px;
+}
 main > .uncertain {
   position: sticky;
   top: 0;

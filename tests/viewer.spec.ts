@@ -388,6 +388,9 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
         : route.fulfill({ contentType: "application/json", body: "{" });
     });
     await page.goto(form);
+    await page.addStyleTag({
+      content: '* { font-family: "DejaVu Sans", sans-serif !important; }',
+    });
     const subject = page.getByLabel("Subject");
     const save = page.getByRole("button", { name: "Save" });
     const reload = page.getByRole("button", { name: "Reload document" });
@@ -430,6 +433,34 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     await page.unroute(`${form}events`);
     await save.press("Enter");
     await expect(page.getByText("Received", { exact: true })).toBeVisible();
+  });
+}
+
+for (const movement of ["scroll", "focus"]) {
+  test(`keeps a deliberate ${movement} change while a save fails`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 360 });
+    const requests: Route[] = [];
+    await page.route(`${form}events`, (route) => {
+      requests.push(route);
+    });
+    await page.goto(form);
+    await page.getByLabel("I have reviewed").check();
+    const save = page.getByRole("button", { name: "Save" });
+    await save.press("Enter");
+    await expect.poll(() => requests.length).toBe(1);
+    const open = page.getByRole("button", { name: "Open file" });
+    if (movement === "focus") {
+      await open.focus();
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(save).not.toBeInViewport();
+    await requests[0].abort();
+    await expect(page.getByRole("alert")).toBeInViewport();
+    await expect(movement === "focus" ? open : save).toBeFocused();
+    await expect(save).not.toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 }
 
