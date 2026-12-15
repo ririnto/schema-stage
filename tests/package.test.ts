@@ -23,6 +23,7 @@ import {
 } from "../.github/scripts/archive.ts";
 import demo from "../apps/demo/package.json" with { type: "json" };
 import viewer from "../apps/viewer/package.json" with { type: "json" };
+import steps from "../examples/steps.json" with { type: "json" };
 import core from "../packages/core/package.json" with { type: "json" };
 
 beforeAll(() => {
@@ -114,11 +115,13 @@ it(
       );
       writeFileSync(
         path.join(cwd, "view.tsx"),
-        `import { createDraft, parseStageDocument, updateDraft } from "@schema-stage/core";
+        `import { createDraft, parseStageDocument, type StageNode, updateDraft } from "@schema-stage/core";
 import { SchemaStage, type SchemaStageProps } from "@schema-stage/react";
 import { useState } from "react";
 import "@schema-stage/react/style.css";
 
+type Cell = Extract<StageNode, { type: "grid" }>["cells"][number];
+const slot: Cell = { id: "slot", label: "Morning", current: "time", selected: false };
 type Handler = SchemaStageProps["onEvent"];
 const events: string[] = [];
 const record: Handler = event => events.push(event.type);
@@ -137,6 +140,7 @@ type Base = { document: unknown; onEvent: Handler };
 type MissingChange = Base & { draft: ReturnType<typeof createDraft> };
 type MissingDraft = Base & { onDraftChange: () => void };
 type ExpectNever<T extends never> = T;
+type InvalidCurrent = ExpectNever<Extract<"today" | boolean, Cell["current"]>>;
 type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaStageProps>>;
 `
       );
@@ -176,6 +180,16 @@ type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaSta
           input: readFileSync("examples/schedule.json"),
         }).status
       ).toBe(0);
+      expect(
+        spawnSync(command, ["check"], { cwd, input: JSON.stringify(steps) })
+          .status
+      ).toBe(0);
+      const duplicate = structuredClone(steps);
+      duplicate.layout[0].cells[0].current = "step";
+      expect(
+        spawnSync(command, ["check"], { cwd, input: JSON.stringify(duplicate) })
+          .status
+      ).toBe(1);
       const invalid = spawnSync(command, ["check"], {
         cwd,
         input: '{"value":"unrecognized"}',

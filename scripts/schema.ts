@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import controls from "../examples/controls.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
+import steps from "../examples/steps.json" with { type: "json" };
 import { stageDocument, stageSchema } from "../packages/core/src/contract.ts";
 
 await Promise.all(
@@ -12,7 +13,7 @@ await Promise.all(
       file: "schema.json",
       id: "document",
       source: stageDocument,
-      examples: [controls, schedule, notes],
+      examples: [controls, schedule, notes, steps],
     },
     {
       file: "meta-schema.json",

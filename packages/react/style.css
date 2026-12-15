@@ -331,6 +331,25 @@
   box-shadow: inset 0 0 0 2px var(--stage-ink);
 }
 
+.stage-grid-cells button[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 28%;
+  inset-block-end: 3px;
+  border-block-end: 3px solid currentColor;
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .stage-grid-cells button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid Highlight;
+    border-radius: inherit;
+  }
+}
+
 .stage-grid-cells button:enabled:hover {
   border-color: var(--stage-ink);
 }

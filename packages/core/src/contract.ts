@@ -238,7 +238,32 @@ const leaf = z.discriminatedUnion("type", [
       columns: z.int().min(1).max(24),
       headers: z.array(label).optional(),
       event: identifier,
-      cells: z.array(z.strictObject(selectable)).min(1),
+      cells: z
+        .array(
+          z.strictObject({
+            ...selectable,
+            current: z
+              .enum(["page", "step", "location", "date", "time", "true"])
+              .optional()
+              .describe(
+                "Identify the current item independently of selection."
+              ),
+          })
+        )
+        .min(1)
+        .refine(
+          (cells) => cells.filter((cell) => cell.current).length <= 1,
+          "Only one cell per grid can be current."
+        )
+        .meta({
+          contains: {
+            type: "object",
+            properties: { current: true },
+            required: ["current"],
+          },
+          minContains: 0,
+          maxContains: 1,
+        }),
     })
     .describe("Select a cell in a grid."),
   z

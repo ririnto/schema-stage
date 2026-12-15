@@ -134,6 +134,10 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
 
+A grid cell can also declare `current` with one of the strings `"page"`, `"step"`, `"location"`, `"date"`, `"time"` or `"true"`. Use `"true"` for a generic current item. Omit the key on all other cells. Each grid allows at most one current cell, including disabled cells. Booleans and `"false"` are invalid.
+
+The host supplies [the current position](https://www.w3.org/TR/wai-aria-1.2/#aria-current) in each document. The renderer adds a short line and `aria-current` to that cell. Selection controls `aria-pressed` independently. The [steps example](../examples/steps.json) selects Start while Review is current. A cell can be both selected and current. Changing the marker leaves keyboard focus and the `select` event unchanged. Chart points do not accept `current`.
+
 A table column has `id` and `label`. A row has `id`, one `{ value, tone? }` cell per column in order, and optional `actions`. Each action has `event` and `label`, with optional `disabled` and `tone`. Action IDs must be distinct within the row. Supply `actionsLabel` when any row has an action. See the [filtered view](../examples/filtered.json).
 
 The theme control uses native radios. Supply `oneOf` with one `{ const, title }` for each of `system`, `light`, and `dark` in display order. The saved mode takes precedence over the schema default. Without either, the renderer follows the operating system. A choice is stored under `schema-stage-theme` in local storage. When storage is unavailable the mounted view retains the choice. Appearance changes preserve the draft and emit no host event.
