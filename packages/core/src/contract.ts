@@ -22,6 +22,7 @@ const reference = z
     description: "A local JSON Pointer to one property.",
   });
 const label = z.string().regex(/\S/u).meta({ id: "Label" });
+const maxReadingLength = 64;
 const scalar = z
   .xor([z.string(), z.number(), z.boolean()])
   .meta({ id: "Value" });
@@ -348,6 +349,13 @@ const leaf = z.discriminatedUnion("type", [
                   z.strictObject({
                     point: identifier,
                     value: z.number(),
+                    display: label
+                      .refine((text) => [...text].length <= maxReadingLength)
+                      .meta({ maxLength: maxReadingLength })
+                      .optional()
+                      .describe(
+                        "Plain text for this reading without the series unit. The plot uses value."
+                      ),
                     breakBefore: z
                       .literal(true)
                       .optional()

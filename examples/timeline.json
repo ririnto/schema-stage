@@ -105,7 +105,8 @@
             },
             {
               "point": "t1100",
-              "value": 4
+              "value": 4.126,
+              "display": "4.13"
             },
             {
               "point": "t1200",
@@ -185,11 +186,12 @@
             },
             {
               "point": "t1600",
-              "value": 5
+              "value": 7.5,
+              "display": "≤ 7.5"
             },
             {
               "point": "t1700",
-              "value": 2
+              "value": 7.5
             },
             {
               "point": "t1800",

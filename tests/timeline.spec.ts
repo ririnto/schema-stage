@@ -135,6 +135,86 @@ test("keeps both ends of a one-second pause selectable without a connecting stro
   await expect(page.locator("pre")).toHaveText("No events yet.");
 });
 
+test("a pinned sample can change its readout without moving the plot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const [air, wind] = timeline.series;
+  const points = timeline.points.slice(-3);
+  const [first, second, last] = points;
+  const input = (formatted: boolean) => ({
+    ...weather,
+    layout: [
+      {
+        ...timeline,
+        points,
+        series: [
+          {
+            ...air,
+            samples: [
+              {
+                point: first.id,
+                value: 0,
+                ...(formatted && { display: "0.0" }),
+              },
+              { point: second.id, value: 10 },
+              {
+                point: last.id,
+                value: 12.34567,
+                ...(formatted && { display: "12.35" }),
+              },
+            ],
+          },
+          {
+            ...wind,
+            samples: [
+              { point: first.id, value: null },
+              { point: second.id, value: 7.5 },
+              {
+                point: last.id,
+                value: 7.5,
+                breakBefore: true,
+                ...(formatted && { display: "≤ 7.5" }),
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: input(false) })
+  );
+  await page.route(`${root}events`, (route) =>
+    route.fulfill({ json: input(true) })
+  );
+  await page.goto(root);
+  const plot = page.getByRole("button", { name: /Pin reading/u });
+  const geometry = () =>
+    plot
+      .locator("path")
+      .evaluateAll((paths) => paths.map((path) => path.getAttribute("d")));
+  await expect(plot).toHaveAccessibleName(
+    /12\.34567 °C, Wind speed 7\.5 m\/s · Resumed/u
+  );
+  const before = await geometry();
+  await plot.press("Enter");
+  await expect(plot).toHaveAccessibleName(
+    /12\.35 °C, Wind speed ≤ 7\.5 m\/s · Resumed$/u
+  );
+  await expect(plot).toContainText("12.35 °C");
+  await expect(plot).toContainText("≤ 7.5 m/s · Resumed");
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(plot).toBeFocused();
+  expect(await geometry()).toEqual(before);
+  await plot.press("ArrowLeft");
+  await expect(plot).toHaveAccessibleName(/Wind speed 7\.5 m\/s$/u);
+  await plot.press("Home");
+  await expect(plot).toHaveAccessibleName(
+    /0\.0 °C, Wind speed Missing \(m\/s\)/u
+  );
+});
+
 test("keeps a first reading selectable as more observations arrive", async ({
   page,
 }) => {
@@ -289,6 +369,39 @@ test("the viewer rejects an unknown point before rendering", async ({
 
 test.describe("touch exploration", () => {
   test.use({ hasTouch: true, offline: true, reducedMotion: "reduce" });
+  test("shows a long reading as text without overflowing the plot", async ({
+    page,
+  }) => {
+    const [node] = firstReading.layout;
+    const [air] = node.series;
+    const [sample] = air.samples;
+    const display = `<b>${"1".repeat(57)}</b>`;
+    const series = [{ ...air, samples: [{ ...sample, display }] }];
+    const layout = [{ ...node, series }];
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto(preview);
+    await page.getByLabel("Local document").setInputFiles({
+      name: "reading.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ ...firstReading, layout })),
+    });
+    const plot = page.getByRole("button", { name: /Pin reading/u });
+    const checkTheme = async (colorScheme: "light" | "dark") => {
+      await page.emulateMedia({ colorScheme });
+      await expect(
+        plot.getByText(`${display} °C`, { exact: true })
+      ).toBeVisible();
+      await expect(plot.locator("b")).toHaveCount(0);
+      await expect(plot).toHaveAccessibleName(
+        `Pin reading, 2026-02-12 · 09:00:00 UTC, Air temperature ${display} °C`
+      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBe(320);
+    };
+    await checkTheme("light");
+    await checkTheme("dark");
+  });
   for (const width of [320, 390, 1280]) {
     test(`reads both charts offline at ${width}px`, async ({ page }) => {
       const requests: string[] = [];

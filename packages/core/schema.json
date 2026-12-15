@@ -917,6 +917,13 @@
                             "value": {
                               "type": "number"
                             },
+                            "display": {
+                              "description": "Plain text for this reading without the series unit. The plot uses value.",
+                              "type": "string",
+                              "pattern": "\\S",
+                              "maxLength": 64,
+                              "$ref": "#/$defs/Label"
+                            },
                             "breakBefore": {
                               "description": "Start a new line here. The preceding timeline point must have a measurement in this series.",
                               "type": "boolean",
@@ -1507,7 +1514,8 @@
                 },
                 {
                   "point": "t1100",
-                  "value": 4
+                  "value": 4.126,
+                  "display": "4.13"
                 },
                 {
                   "point": "t1200",
@@ -1587,11 +1595,12 @@
                 },
                 {
                   "point": "t1600",
-                  "value": 5
+                  "value": 7.5,
+                  "display": "≤ 7.5"
                 },
                 {
                   "point": "t1700",
-                  "value": 2
+                  "value": 7.5
                 },
                 {
                   "point": "t1800",
