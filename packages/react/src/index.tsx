@@ -159,6 +159,7 @@ const Grid = ({
   onEvent: SchemaStageProps["onEvent"];
 }) => {
   const title = useId();
+  const columnId = (index: number) => `${title}-column-${index % node.columns}`;
   return (
     <section className="stage-grid" aria-labelledby={title}>
       <h2 id={title}>{node.title}</h2>
@@ -169,15 +170,20 @@ const Grid = ({
         }}
       >
         {node.headers?.map((header, index) => (
-          <span key={`header-${index}-${header}`} className="stage-grid-header">
+          <span
+            key={columnId(index)}
+            id={columnId(index)}
+            className="stage-grid-header"
+          >
             {header}
           </span>
         ))}
-        {node.cells.map((cell) => (
+        {node.cells.map((cell, index) => (
           <button
             type="button"
             key={`cell-${cell.id}`}
             disabled={cell.disabled}
+            aria-describedby={node.headers ? columnId(index) : undefined}
             aria-pressed={Boolean(cell.selected)}
             data-tone={cell.tone}
             onClick={() =>
