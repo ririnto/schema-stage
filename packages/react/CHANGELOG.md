@@ -1,5 +1,13 @@
 # @schema-stage/react
 
+## 0.8.1
+
+### Patch Changes
+
+- f828ff3: Release the coordinated package updates after the unpublished 0.8.0 build failed viewer checks. The viewer now keeps the focused submit button visible when a request cannot be confirmed.
+- Updated dependencies [f828ff3]
+  - @schema-stage/core@0.8.1
+
 ## 0.8.0
 
 ### Minor Changes
