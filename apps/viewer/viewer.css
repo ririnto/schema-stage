@@ -202,3 +202,51 @@ main
   cursor: progress;
   opacity: 0.6;
 }
+
+.stage-grid {
+  overflow-x: auto;
+  grid-template-columns: minmax(0, 1fr);
+  scroll-padding-inline: 8px;
+}
+.stage-grid h2 {
+  position: sticky;
+  inset-inline-start: 0;
+}
+.stage-grid-cells {
+  width: max-content;
+  min-width: calc(100% + 16px);
+  padding: 8px;
+  margin: -8px;
+  overflow: visible;
+}
+.stage-grid-cells :is(.stage-grid-header, button > span, small) {
+  display: block;
+  min-width: 100%;
+  max-width: 8rem;
+}
+.stage-grid-cells button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-inline: 4px;
+  gap: 3px;
+}
+.stage-grid-cells small {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.stage-grid:focus-visible {
+  outline: 3px solid var(--stage-accent);
+  outline-offset: 2px;
+}
+.stage-grid[tabindex] h2::after {
+  content: "Scroll ↔" / "";
+  font-size: 0.8rem;
+  font-weight: 550;
+  letter-spacing: normal;
+  line-height: 1.8;
+  float: right;
+  color: var(--stage-muted);
+}
