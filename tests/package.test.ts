@@ -22,6 +22,7 @@ import {
   packed,
 } from "../.github/scripts/archive.ts";
 import demo from "../apps/demo/package.json" with { type: "json" };
+import viewer from "../apps/viewer/package.json" with { type: "json" };
 import core from "../packages/core/package.json" with { type: "json" };
 
 beforeAll(() => {
@@ -34,11 +35,14 @@ beforeAll(() => {
   checkPackages();
 }, 60_000);
 
-it("keeps the demo private and outside the release", () => {
-  expect(demo.private).toBe(true);
-  expect(demo).not.toHaveProperty("version");
-  expect(packages.map(({ name }) => name)).not.toContain(demo.name);
-});
+it.each([demo, viewer])(
+  "keeps $name private and outside the release",
+  (app) => {
+    expect(app.private).toBe(true);
+    expect(app).not.toHaveProperty("version");
+    expect(packages.map(({ name }) => name)).not.toContain(app.name);
+  }
+);
 
 it(
   "checks archive paths and integrity with npm in an offline dry run",

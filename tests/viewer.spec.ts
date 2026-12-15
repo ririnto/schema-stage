@@ -1,0 +1,250 @@
+import type { Route } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import notes from "../examples/notes.json" with { type: "json" };
+
+const root = "http://127.0.0.1:4174/";
+const form = `${root}notes/`;
+
+test("one build renders two hosts and applies only explicit events", async ({
+  page,
+}) => {
+  await page.goto(root);
+  const script = await page.locator("script[src]").getAttribute("src");
+  const cell = page.getByRole("button", { name: "B1 71" });
+  await cell.press("Enter");
+  await expect(cell).toHaveAttribute("aria-pressed", "true");
+  await expect(cell).toBeFocused();
+  await page.getByRole("button", { name: "82 A" }).press("Space");
+  await expect(page.getByRole("button", { name: "A3 82" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await page.getByRole("button", { name: "Reset selection" }).click();
+  await expect(page.getByRole("button", { name: "D2 96" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await page.goto(form);
+  expect(await page.locator("script[src]").getAttribute("src")).toBe(script);
+  await page.getByLabel("Subject").fill("Meadow");
+  await page.getByLabel("I have reviewed").check();
+  const post = page.waitForRequest(`${form}events`);
+  await page.getByRole("button", { name: "Save" }).press("Enter");
+  const request = await post;
+  expect(request.postDataJSON()).toEqual({
+    type: "submit",
+    event: "save",
+    source: "entry",
+    values: {
+      subject: "Meadow",
+      notes: notes.data.notes,
+      pinned: false,
+      reviewed: true,
+    },
+  });
+  await expect(page.getByText("Received", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeFocused();
+  await expect(page.getByLabel("Subject")).toHaveValue("Meadow");
+});
+
+for (const width of [320, 1280]) {
+  test(`follows system and keyboard appearance choices at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(root);
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+    await page.getByRole("radio", { name: "System" }).press("ArrowRight");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeFocused();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  });
+}
+
+test("blocks duplicate submits, keeps focus and draft through failure and refresh", async ({
+  page,
+}) => {
+  const requests: Route[] = [];
+  await page.route(`${form}events`, (route) => {
+    requests.push(route);
+  });
+  await page.goto(form);
+  const subject = page.getByLabel("Subject");
+  await subject.fill("Unsaved");
+  await page.getByLabel("I have reviewed").check();
+  const save = page.getByRole("button", { name: "Save" });
+  await save.press("Enter");
+  await expect(page.getByText("Sending…")).toBeVisible();
+  await expect(subject).toBeDisabled();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  await page.evaluate(() => document.forms[0].requestSubmit());
+  await expect(save).toBeFocused();
+  await expect.poll(() => requests.length).toBe(1);
+  await requests[0].fulfill({ json: { ...notes, events: [] } });
+  await expect(page.getByText(/Could not confirm/u)).toBeVisible();
+  await expect(save).toBeFocused();
+  await expect(subject).toHaveValue("Unsaved");
+  await page.getByRole("button", { name: "Reload document" }).click();
+  await expect(page.getByText("Loading document…")).toHaveCount(0);
+  await expect(page.getByText(/Could not confirm/u)).toHaveCount(0);
+  await expect(subject).toHaveValue("Unsaved");
+  await save.press("Enter");
+  await expect.poll(() => requests.length).toBe(2);
+  await requests[1].fulfill({
+    json: { ...notes, data: { ...notes.data, notes: "Updated notes" } },
+  });
+  await expect(page.getByLabel("Notes *", { exact: true })).toHaveValue(
+    "Updated notes"
+  );
+  await expect(subject).toHaveValue("Unsaved");
+  await expect(save).toBeDisabled();
+  await page.getByRole("button", { name: "Accept changes" }).click();
+  await expect(save).toBeEnabled();
+  expect(requests).toHaveLength(2);
+});
+
+test("recovers from empty, invalid and failed requests without following redirects or replaying", async ({
+  page,
+  browserName,
+}) => {
+  const visited: string[] = [];
+  page.on("request", (request) => visited.push(request.url()));
+  const url = `${root}stage.json`;
+  await page.route(url, (route) => route.fulfill({ status: 204 }), {
+    times: 1,
+  });
+  await page.goto(root);
+  await expect(
+    page.getByRole("heading", { name: "No document available" })
+  ).toBeVisible();
+  const reload = page.getByRole("button", { name: "Reload document" });
+  await page.route(
+    url,
+    (route) => route.fulfill({ json: { ...notes, url: "/other" } }),
+    { times: 1 }
+  );
+  await reload.click();
+  await expect(page.getByRole("alert")).toHaveText("Invalid Stage document.");
+  await page.route(
+    url,
+    (route) =>
+      route.fulfill({
+        status: browserName === "webkit" ? 503 : 302,
+        headers: { location: "/other" },
+      }),
+    { times: 1 }
+  );
+  await reload.click();
+  await expect(page.getByRole("alert")).toContainText("Could not load");
+  await reload.click();
+  await page.route(`${root}events`, (route) =>
+    route.fulfill({
+      status: browserName === "webkit" ? 503 : 307,
+      headers: { location: "/other" },
+    })
+  );
+  const cell = page.getByRole("button", { name: "B1 71" });
+  await cell.click();
+  await expect(page.getByRole("alert")).toContainText("Could not confirm");
+  await expect(cell).toHaveAttribute("aria-pressed", "false");
+  expect(visited.filter((address) => address.endsWith("/events"))).toHaveLength(
+    1
+  );
+  expect(visited).not.toContain(`${root}other`);
+});
+
+test("a local preview never sends or stores input and renders events as text", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page.goto(`${root}#local`);
+  await expect(
+    page.getByRole("heading", { name: "Preview a document" })
+  ).toBeVisible();
+  expect(requests.some((url) => url.endsWith("stage.json"))).toBe(false);
+  requests.length = 0;
+  const picker = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Choose JSON file" }).press("Enter");
+  const chooser = await picker;
+  await chooser.setFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(page.getByRole("alert")).toContainText("Invalid Stage");
+  const input = page.getByLabel("Local document");
+  await input.setInputFiles("examples/notes.json");
+  const subject = page.getByLabel("Subject");
+  await subject.fill('<img src="/other">');
+  await page.getByLabel("I have reviewed").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("pre")).toContainText("img src=");
+  await expect(page.getByRole("img")).toHaveCount(0);
+  await input.setInputFiles("examples/notes.json");
+  await expect(subject).toHaveValue("Garden");
+  await expect(page.locator("pre")).toHaveText("No events yet.");
+  expect(
+    await page.evaluate(() => [localStorage.length, sessionStorage.length])
+  ).toEqual([0, 0]);
+  expect(requests).toEqual([]);
+});
+
+test("a late host result cannot replace a local document or route its edits", async ({
+  page,
+}) => {
+  const requests: Route[] = [];
+  await page.route(`${form}events`, (route) => {
+    requests.push(route);
+  });
+  await page.goto(form);
+  await page.getByLabel("Subject").fill("Host draft");
+  await page.getByLabel("I have reviewed").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  await page.getByLabel("Local document").setInputFiles("examples/notes.json");
+  await expect(page.getByLabel("Subject")).toHaveValue("Garden");
+  await requests[0].fulfill({ json: { ...notes, data: { subject: "Late" } } });
+  await page.getByLabel("Subject").fill("Local draft");
+  await page.getByLabel("I have reviewed").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("pre")).toContainText("Local draft");
+  await page.getByRole("button", { name: "Return to host" }).click();
+  await expect(page.getByLabel("Subject")).toHaveValue("Garden");
+  expect(requests).toHaveLength(1);
+});
+
+test("pauses competing actions until the host responds without moving keyboard focus", async ({
+  page,
+}) => {
+  const requests: Route[] = [];
+  await page.route(`${root}events`, (route) => {
+    requests.push(route);
+  });
+  await page.goto(root);
+  const first = page.getByRole("button", { name: "B1 71" });
+  const second = page.getByRole("button", { name: "A3 82" });
+  await first.press("Enter");
+  await expect(page.getByText(/Other actions are paused/u)).toBeVisible();
+  await expect(first).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Reload document" })
+  ).toBeDisabled();
+  await second.click();
+  await second.press("Space");
+  await expect.poll(() => requests.length).toBe(1);
+  await requests[0].continue();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toBeFocused();
+  await second.press("Enter");
+  await expect.poll(() => requests.length).toBe(2);
+  await requests[1].continue();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+});

@@ -8,6 +8,12 @@ Render an interactive view from a JSON document. The backend supplies the layout
 | [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React 18.2 or 19 |
 | [`schema-stage`](apps/cli) | Print the schemas or validate files and standard input without React |
 
+## Run the standalone viewer
+
+Serve [the viewer](apps/viewer) from a static directory. Supply a document at `./stage.json` and receive events at `./events`. The same build works under different paths. Open a local file to preview a document without sending its contents or events.
+
+After `pnpm install --frozen-lockfile` and `pnpm build`, run `pnpm viewer` to try the two [example mounts](apps/viewer/README.md#try-the-viewer).
+
 ## Install
 
 In a React 18.2 or 19 project, install both libraries from npm. The CLI is optional and also works on its own.

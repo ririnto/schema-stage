@@ -1,59 +1,16 @@
 import { parseStageDocument } from "@schema-stage/core";
-import type { StageEvent, StageNode } from "@schema-stage/core";
+import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import "@schema-stage/react/style.css";
 import "./demo.css";
+import { atlas, selectReading } from "../../examples/atlas.ts";
 import filtered from "../../examples/filtered.json" with { type: "json" };
-import matrix from "../../examples/matrix.json" with { type: "json" };
 import renderer from "../../packages/react/package.json" with { type: "json" };
 
-const atlas = parseStageDocument(matrix);
 const records = parseStageDocument(filtered);
-
-const selectReading = (id: string) => {
-  const signals = atlas.layout.find(
-    (node) => node.type === "group" && node.id === "signals"
-  );
-  if (signals?.type !== "group") {
-    return atlas;
-  }
-  const grid = signals.children.find((node) => node.type === "grid");
-  const cell = grid?.cells.find((item) => item.id === id);
-  if (!cell?.annotation || cell.disabled) {
-    return atlas;
-  }
-  const children = signals.children.map((node): StageNode => {
-    if (node.type === "grid") {
-      return {
-        ...node,
-        cells: node.cells.map((item) => ({
-          ...item,
-          selected: item.id === id,
-        })),
-      };
-    }
-    if (node.type === "chart") {
-      return {
-        ...node,
-        points: node.points.map((point) => ({
-          ...point,
-          selected: point.id === id,
-        })),
-      };
-    }
-    return node;
-  });
-  return {
-    ...atlas,
-    data: { selection: cell.label, reading: cell.annotation },
-    layout: atlas.layout.map((node) =>
-      node === signals ? { ...signals, children } : node
-    ),
-  };
-};
 
 const filterRecords = ({ values }: Extract<StageEvent, { type: "submit" }>) => {
   const { category, query, limited, count } = values;
