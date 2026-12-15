@@ -62,6 +62,76 @@ test("describes grid buttons by their current column across document updates", a
   await expect(disabled).toHaveCount(0);
 });
 
+test("distinguishes repeated grid labels without resizing cells", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const context = "午前の測定".repeat(24);
+  const slots = (includeContext: boolean) => ({
+    ...steps,
+    layout: [
+      {
+        ...steps.layout[0],
+        columns: 2,
+        headers: ["East", "West"],
+        cells: [
+          {
+            id: "a",
+            label: "Open",
+            annotation: "10:00",
+            current: "time",
+            labelContext: includeContext ? context : undefined,
+          },
+          {
+            id: "b",
+            label: "Open",
+            disabled: true,
+            selected: true,
+            labelContext: includeContext ? "Afternoon" : undefined,
+          },
+        ],
+      },
+    ],
+  });
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: slots(true) })
+  );
+  await page.route(`${root}events`, (route) =>
+    route.fulfill({ json: slots(false) })
+  );
+  await page.goto(root);
+  const cells = page.getByRole("region", { name: "Steps" }).getByRole("button");
+  const first = cells.first();
+  const second = cells.last();
+  await expect(first).toHaveAccessibleName(`Open 10:00 ${context}`);
+  await expect(first).toHaveAccessibleDescription("East");
+  await expect(first).toHaveAttribute("aria-current", "time");
+  await expect(second).toHaveAccessibleName("Open Afternoon");
+  await expect(second).toBeDisabled();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(first.getByText("10:00")).toBeVisible();
+  await expect(cells).toHaveText(["Open10:00", "Open"]);
+  const bounds = () =>
+    cells.evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect().toJSON())
+    );
+  await first.focus();
+  const before = await bounds();
+  const sent = page.waitForRequest(`${root}events`);
+  await page.keyboard.press("Enter");
+  const request = await sent;
+  expect(request.postDataJSON()).toEqual({
+    type: "select",
+    event: "inspect",
+    source: "progress",
+    cell: "a",
+  });
+  await expect(first).toHaveAccessibleName("Open 10:00");
+  await expect(second).toHaveAccessibleName("Open");
+  await expect(first).toBeFocused();
+  expect(await bounds()).toEqual(before);
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`keeps current and selected grid cells independent in ${colorScheme}`, async ({
     page,

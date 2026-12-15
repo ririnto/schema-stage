@@ -58,6 +58,21 @@ describe("the shipped draft 2020-12 contract", () => {
       expect(parseStageDocument(document)).toEqual(document);
     }
   );
+  it("accepts nonblank context on grid cells", () => {
+    const cells = [{ id: "a", label: "Open", labelContext: "午前" }];
+    const document = { ...base, layout: [{ ...grid, cells }] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+  it.each(["", " \t\n", null, false, 1, { text: "Morning" }])(
+    "rejects invalid grid label context %j",
+    (labelContext) => {
+      const cells = [{ id: "a", label: "Open", labelContext }];
+      const document = { ...base, layout: [{ ...grid, cells }] };
+      expect(validate(document)).toBe(false);
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
+    }
+  );
   it.each(["page", "step", "location", "date", "time", "true"])(
     "allows one current cell per grid for %s",
     (current) => {
@@ -116,6 +131,16 @@ describe("the shipped draft 2020-12 contract", () => {
           id: "chart",
           title: "Chart",
           points: [{ id: "a", label: "A", value: 1, current: "step" }],
+        },
+      ],
+    },
+    {
+      layout: [
+        {
+          type: "chart",
+          id: "chart",
+          title: "Chart",
+          points: [{ id: "a", label: "A", value: 1, labelContext: "Morning" }],
         },
       ],
     },

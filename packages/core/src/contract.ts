@@ -242,6 +242,7 @@ const leaf = z.discriminatedUnion("type", [
         .array(
           z.strictObject({
             ...selectable,
+            labelContext: label.optional(),
             current: z
               .enum(["page", "step", "location", "date", "time", "true"])
               .optional()
