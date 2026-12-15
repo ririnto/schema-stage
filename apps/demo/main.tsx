@@ -121,7 +121,7 @@ const App = () => {
                 strokeLinejoin="round"
               />
             </svg>
-            schema-stage
+            Schema Stage
           </div>
           <nav aria-label="Examples">
             <button
