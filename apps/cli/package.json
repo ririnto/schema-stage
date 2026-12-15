@@ -1,6 +1,6 @@
 {
   "name": "schema-stage",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Check schema-stage JSON documents from files or standard input.",
   "repository": {
     "type": "git",
