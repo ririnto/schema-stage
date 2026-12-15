@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import controls from "../examples/controls.json" with { type: "json" };
 import filtered from "../examples/filtered.json" with { type: "json" };
+import firstReading from "../examples/first-reading.json" with { type: "json" };
 import matrix from "../examples/matrix.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
@@ -54,18 +55,25 @@ const table = {
 };
 
 describe("the shipped draft 2020-12 contract", () => {
-  it.each([matrix, filtered, controls, schedule, notes, steps, timeline, base])(
-    "accepts $id with both validators",
-    (document) => {
-      expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
-      expect(
-        validateMeta(document.schema),
-        JSON.stringify(validateMeta.errors)
-      ).toBe(true);
-      expect(ajv.validateSchema(document.schema)).toBe(true);
-      expect(parseStageDocument(document)).toEqual(document);
-    }
-  );
+  it.each([
+    matrix,
+    filtered,
+    controls,
+    schedule,
+    notes,
+    steps,
+    timeline,
+    firstReading,
+    base,
+  ])("accepts $id with both validators", (document) => {
+    expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
+    expect(
+      validateMeta(document.schema),
+      JSON.stringify(validateMeta.errors)
+    ).toBe(true);
+    expect(ajv.validateSchema(document.schema)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
 
   it("accepts links and optional polite status updates without events", () => {
     const document = {
@@ -342,7 +350,7 @@ describe("timeline measurements", () => {
   });
 
   it.each([
-    { points: [first] },
+    { points: [] },
     { points: Array.from({ length: 2049 }, () => first) },
     ...[
       "2023-02-29T00:00:00Z",
@@ -369,6 +377,7 @@ describe("timeline measurements", () => {
   });
 
   it.each([
+    { points: [first] },
     { points: [last, first] },
     { points: [first, { ...last, at: first.at }] },
     { points: [first, { ...last, id: first.id }] },

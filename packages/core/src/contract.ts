@@ -331,7 +331,7 @@ const leaf = z.discriminatedUnion("type", [
             at: z.string().regex(z.regexes.datetime({ precision: 0 })),
           })
         )
-        .min(2)
+        .min(1)
         .max(2048)
         .describe(
           "Unique point IDs in strictly increasing UTC order, with whole seconds."
