@@ -220,3 +220,31 @@ test("a late host result cannot replace a local document or route its edits", as
   await expect(page.getByLabel("Subject")).toHaveValue("Garden");
   expect(requests).toHaveLength(1);
 });
+
+test("pauses competing actions until the host responds without moving keyboard focus", async ({
+  page,
+}) => {
+  const requests: Route[] = [];
+  await page.route(`${root}events`, (route) => {
+    requests.push(route);
+  });
+  await page.goto(root);
+  const first = page.getByRole("button", { name: "B1 71" });
+  const second = page.getByRole("button", { name: "A3 82" });
+  await first.press("Enter");
+  await expect(page.getByText(/Other actions are paused/u)).toBeVisible();
+  await expect(first).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Reload document" })
+  ).toBeDisabled();
+  await second.click();
+  await second.press("Space");
+  await expect.poll(() => requests.length).toBe(1);
+  await requests[0].continue();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toBeFocused();
+  await second.press("Enter");
+  await expect.poll(() => requests.length).toBe(2);
+  await requests[1].continue();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+});

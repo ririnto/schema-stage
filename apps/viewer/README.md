@@ -40,6 +40,6 @@ The POST body is a single [StageEvent](../../packages/core/src/contract.ts) enco
 
 The server must authenticate the caller, check the request origin and content type, and authorize the exact event, source and values against current server state. Treat every request as untrusted. A document cannot supply request destinations, methods, headers, credentials or executable code.
 
-The viewer handles one event at a time. It never retries an event automatically. If a response fails validation or the connection fails, the last valid view remains available. The server may already have acted. Use **Reload document** to read current state before repeating an action. Switching sources or reloading cancels the previous request in the browser and ignores late results. This cannot undo a server operation.
+While an event is pending, the viewer pauses other actions and reloads. It never queues or retries an event automatically. If a response fails validation or the connection fails, the last valid view remains available. The server may already have acted. Use **Reload document** to read current state before repeating an action. Switching sources cancels the previous request in the browser and ignores late results. This cannot undo a server operation.
 
 Keep the document ID stable to reconcile compatible edits. Changed fields can require review before submission. Use a new ID for a fresh draft. Include a `theme` node to offer explicit appearance choices.

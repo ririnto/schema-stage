@@ -16,7 +16,7 @@ const localStart = location.hash === "#local";
 const messages = {
   idle: "",
   loading: "Loading document…",
-  sending: "Sending…",
+  sending: "Sending… Other actions are paused.",
   updated: "Updated",
   received: "Received",
   invalid: "Invalid Stage document.",
@@ -152,8 +152,12 @@ const Viewer = () => {
           <button
             type="button"
             aria-label={local ? "Return to host" : "Reload document"}
+            aria-disabled={status === "sending" || undefined}
             title={local ? "Return to host" : "Reload document"}
             onClick={() => {
+              if (status === "sending") {
+                return;
+              }
               if (location.hash === "#local") {
                 history.replaceState(
                   null,
@@ -186,6 +190,18 @@ const Viewer = () => {
         {stage ? (
           <div
             aria-busy={pending}
+            onClickCapture={(click) => {
+              if (
+                active.current &&
+                click.target instanceof Element &&
+                click.target.closest(
+                  "button:not(form button[type=button], button[type=reset])"
+                )
+              ) {
+                click.preventDefault();
+                click.stopPropagation();
+              }
+            }}
             onSubmitCapture={(submission) => {
               if (active.current) {
                 submission.preventDefault();
