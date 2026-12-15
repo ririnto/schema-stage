@@ -1,5 +1,16 @@
 # schema-stage
 
+## 0.6.0
+
+### Minor Changes
+
+- 903af6b: Mark one grid cell as current independently of selection. Set `current` to a positive ARIA token such as `"step"` or `"date"`. Omit it when no cell is current.
+
+### Patch Changes
+
+- Updated dependencies [903af6b]
+  - @schema-stage/core@0.6.0
+
 ## 0.5.2
 
 ### Patch Changes
