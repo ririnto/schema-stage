@@ -61,6 +61,10 @@ for (const width of [320, 1280]) {
     await page.keyboard.press("ArrowRight");
     await expect(page.getByRole("radio", { name: "Dark" })).toBeFocused();
     await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+    const matrix = page.getByRole("region", { name: "Signal matrix" });
+    expect(
+      await matrix.evaluate((grid) => grid.scrollWidth > grid.clientWidth)
+    ).toBe(false);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
@@ -395,3 +399,192 @@ for (const [width, title] of [
     await expect(checkbox).toBeFocused();
   });
 }
+
+const annotations = [
+  "この測定値は安定しています。次の観測では光の強さと室温を記録してから比較してください。",
+  "Repeat the reading after the sensor has cooled. Keep the sample in shade.",
+  "측정값이 안정될 때까지 기다린 다음 같은 조건에서 다시 측정하여 두 결과를 비교하세요.",
+];
+
+const headers = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta"];
+const measurements = {
+  version: 1,
+  id: "readings",
+  events: ["choose"],
+  schema: { ...notes.schema, properties: {}, required: [] },
+  data: {},
+  layout: [
+    {
+      type: "grid",
+      id: "samples",
+      title: "Measurements",
+      event: "choose",
+      columns: headers.length,
+      headers,
+      cells: Array.from({ length: 21 }, (_, index) => ({
+        id: `sample-${index}`,
+        label: `S${index + 1}`,
+        annotation: annotations[index % annotations.length],
+        selected: index === 6,
+        disabled: index === 4,
+      })),
+    },
+  ],
+};
+
+for (const width of [320, 390, 1280]) {
+  test(`keeps long annotations readable inside their grid at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.route(`${root}stage.json`, (route) =>
+      route.fulfill({ json: measurements })
+    );
+    await page.goto(root);
+    const grid = page.getByRole("region", { name: "Measurements" });
+    const cells = grid.getByRole("button");
+    await expect(cells).toHaveCount(21);
+    const first = cells.first();
+    await expect(first).toHaveAccessibleName(`S1 ${annotations[0]}`);
+    const bounds = await first.evaluate((cell) => ({
+      width: cell.clientWidth,
+      height: cell.clientHeight,
+    }));
+    expect(bounds.width).toBeGreaterThan(100);
+    expect(bounds.height).toBeLessThan(180);
+    expect(
+      await grid.evaluate((region) => region.scrollWidth > region.clientWidth)
+    ).toBe(width < 1280);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    await expect(cells.nth(6)).toHaveAttribute("aria-pressed", "true");
+    await expect(cells.nth(6)).toBeInViewport({ ratio: 0.99 });
+    await first.focus();
+    await expect(first).toBeInViewport({ ratio: 0.99 });
+    await expect(cells.nth(4)).toBeDisabled();
+    await cells.last().focus();
+    await expect(cells.last()).toBeInViewport({ ratio: 0.99 });
+    await expect(cells.last()).toBeFocused();
+    const sent = page.waitForRequest(`${root}events`);
+    await page.route(`${root}events`, (route) =>
+      route.fulfill({ status: 204 })
+    );
+    await page.keyboard.press("Enter");
+    const request = await sent;
+    expect(request.postDataJSON()).toEqual({
+      type: "select",
+      event: "choose",
+      source: "samples",
+      cell: "sample-20",
+    });
+  });
+}
+
+test.describe("Touch navigation", () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+
+  test("shows the selected last column without activating it", async ({
+    page,
+  }) => {
+    await page.route(`${root}stage.json`, (route) =>
+      route.fulfill({ json: measurements })
+    );
+    const events: unknown[] = [];
+    await page.route(`${root}events`, (route) => {
+      events.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto(root);
+    const selected = page.getByRole("button", { pressed: true, name: /^S7 /u });
+    await expect(selected).toBeInViewport({ ratio: 0.99 });
+    expect(events).toEqual([]);
+    await selected.tap();
+    await expect
+      .poll(() => events)
+      .toEqual([
+        {
+          type: "select",
+          source: "samples",
+          event: "choose",
+          cell: "sample-6",
+        },
+      ]);
+  });
+});
+
+test("reveals a replacement selection and respects keyboard focus through resize and updates", async ({
+  browserName,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const [grid] = measurements.layout;
+  const start = {
+    ...measurements,
+    layout: [
+      {
+        ...grid,
+        cells: grid.cells.map((cell, index) => ({
+          ...cell,
+          selected: index === 0,
+        })),
+      },
+    ],
+  };
+  const documents = [
+    {
+      ...measurements,
+      layout: [
+        { ...grid, cells: [...grid.cells.slice(6), ...grid.cells.slice(0, 6)] },
+      ],
+    },
+    measurements,
+    {
+      ...measurements,
+      layout: [
+        {
+          ...grid,
+          cells: grid.cells.map((cell, index) =>
+            index === 0 ? { ...cell, label: "Revised" } : cell
+          ),
+        },
+      ],
+    },
+  ];
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: documents.shift() })
+  );
+  await page.goto(root);
+  const region = page.getByRole("region", { name: "Measurements" });
+  const cells = region.getByRole("button");
+  const reload = page.getByRole("button", { name: "Reload document" });
+  await expect(region).toHaveAccessibleDescription(
+    "Scroll horizontally for more columns."
+  );
+  await expect(cells.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(cells.first()).toBeInViewport({ ratio: 0.99 });
+  await reload.press("Enter");
+  await expect(cells.nth(6)).toHaveAttribute("aria-pressed", "true");
+  await expect(cells.nth(6)).toBeInViewport({ ratio: 0.99 });
+  await expect(reload).toBeFocused();
+  await region.evaluate((element) => element.scrollTo({ left: 0 }));
+  await reload.press("Enter");
+  await expect(cells.first()).toContainText("Revised");
+  await expect(cells.first()).toBeInViewport({ ratio: 0.99 });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(region).toHaveAccessibleDescription("");
+  const requests: Route[] = [];
+  await page.route(`${root}events`, (route) => {
+    requests.push(route);
+  });
+  await cells.nth(2).press("Enter");
+  await expect.poll(() => requests.length).toBe(1);
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(cells.nth(3)).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(cells.nth(3)).toBeInViewport({ ratio: 0.99 });
+  await requests[0].fulfill({ json: start });
+  await expect(cells.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(cells.nth(3)).toBeFocused();
+  await expect(cells.nth(3)).toBeInViewport({ ratio: 0.99 });
+});

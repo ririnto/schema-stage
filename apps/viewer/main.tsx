@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
 
+import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 
 import "@schema-stage/react/style.css";
@@ -189,6 +190,7 @@ const Viewer = () => {
         )}
         {stage ? (
           <div
+            ref={observeGrids}
             aria-busy={pending}
             onClickCapture={(click) => {
               if (
