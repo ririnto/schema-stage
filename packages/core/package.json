@@ -8,6 +8,7 @@
     "directory": "packages/core"
   },
   "files": [
+    "CHANGELOG.md",
     "dist",
     "meta-schema.json",
     "schema.json"

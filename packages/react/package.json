@@ -8,6 +8,7 @@
     "directory": "packages/react"
   },
   "files": [
+    "CHANGELOG.md",
     "dist",
     "style.css",
     "style.css.d.ts"

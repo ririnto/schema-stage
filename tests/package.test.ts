@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -187,6 +188,27 @@ type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaSta
         ],
         { cwd, input }
       );
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }
+);
+
+it.each(["pending.md", "pre.json", "pre/note.md"])(
+  "blocks release with .changeset/%s before checking the tag",
+  (file) => {
+    const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-release-"));
+    try {
+      const entry = path.join(cwd, ".changeset", file);
+      mkdirSync(path.dirname(entry), { recursive: true });
+      writeFileSync(entry, "pending");
+      const result = spawnSync(
+        process.execPath,
+        [path.resolve(".github/scripts/release.ts"), "check"],
+        { cwd, encoding: "utf-8" }
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Consume pending changesets");
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

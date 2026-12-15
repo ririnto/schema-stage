@@ -11,6 +11,7 @@
     "schema-stage": "./dist/index.js"
   },
   "files": [
+    "CHANGELOG.md",
     "dist/index.js"
   ],
   "type": "module",
