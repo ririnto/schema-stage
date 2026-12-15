@@ -9,7 +9,7 @@ import { provenance, registry } from "./provenance.ts";
 
 interface Manifest extends Omit<Archive, "bytes"> {
   dist: {
-    attestations?: { provenance: { predicateType: string }; url: string };
+    attestations: { provenance: { predicateType: string }; url: string };
     integrity: string;
     tarball: string;
   };
@@ -154,6 +154,47 @@ const consistent = (
   return true;
 };
 
+const artifactsReady = async (
+  { name, dist, version }: Manifest,
+  bytes: Buffer
+) => {
+  const response = await request(dist.tarball, "application/octet-stream");
+  if (!response) {
+    return false;
+  }
+  ok(
+    bytes.equals(new Uint8Array(await response.arrayBuffer())),
+    `Published bytes differ for ${name}@${version}`
+  );
+  const evidence = await readJSON<{
+    attestations: {
+      predicateType: string;
+      bundle: { dsseEnvelope: { payload: string } };
+    }[];
+  }>(dist.attestations.url);
+  if (!evidence) {
+    return false;
+  }
+  const { attestations } = evidence;
+  ok(Array.isArray(attestations), `Invalid attestations for ${name}`);
+  for (const item of attestations) {
+    const payload = item?.bundle?.dsseEnvelope?.payload;
+    ok(
+      typeof item?.predicateType === "string" &&
+        item.predicateType &&
+        typeof payload === "string" &&
+        payload,
+      `Malformed attestation for ${name}`
+    );
+  }
+  strictEqual(
+    attestations.filter((item) => item.predicateType === provenance).length,
+    1,
+    `Expected one provenance bundle for ${name}`
+  );
+  return true;
+};
+
 const status = async (pkg: Archive, holding: string) => {
   const { name, version, bytes } = pkg;
   const url = `${registry}/${name.replace("/", "%2f")}`;
@@ -195,14 +236,9 @@ const status = async (pkg: Archive, holding: string) => {
   deepStrictEqual(manifest.repository, pkg.repository);
   deepStrictEqual(details.repository, pkg.repository);
   ok(tags[holding] || latest === version, `Unowned version ${name}@${version}`);
-  const response = await request(tarball, "application/octet-stream");
-  if (!response) {
+  if (!(await artifactsReady(manifest, bytes))) {
     return;
   }
-  ok(
-    bytes.equals(new Uint8Array(await response.arrayBuffer())),
-    `Published bytes differ for ${name}@${version}`
-  );
   if (latest !== version) {
     return { state: "held", latest } as const;
   }
