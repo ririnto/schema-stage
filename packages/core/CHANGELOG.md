@@ -1,5 +1,14 @@
 # @schema-stage/core
 
+## 0.10.0
+
+### Minor Changes
+
+- 54b73c2: Set previewWhilePinned to true on a timeline to inspect another reading and return to the pinned instant without sending an event.
+- 2b82059: Set compact.showLatest to true to keep the latest readings visible while inspecting another time. Use an empty sparklines array for a shared time track without trends.
+- 7415389: Set display on a numeric timeline sample to show precision or measurement limits while retaining the raw value for plotting.
+- ab97a46: Set compact.sparklines on a timeline to compare readings on a shared time axis. List the series IDs that should show a trend alongside their values.
+
 ## 0.9.0
 
 ### Minor Changes

@@ -1,5 +1,25 @@
 # @schema-stage/react
 
+## 0.10.0
+
+### Minor Changes
+
+- 54b73c2: Set previewWhilePinned to true on a timeline to inspect another reading and return to the pinned instant without sending an event.
+- 2b82059: Set compact.showLatest to true to keep the latest readings visible while inspecting another time. Use an empty sparklines array for a shared time track without trends.
+- 7415389: Set display on a numeric timeline sample to show precision or measurement limits while retaining the raw value for plotting.
+- ab97a46: Set compact.sparklines on a timeline to compare readings on a shared time axis. List the series IDs that should show a trend alongside their values.
+
+### Patch Changes
+
+- 1ac014b: Report rejected event handlers through the browser error channel so they no longer cause unhandled promise rejections.
+- 057a210: Align compact timelines by time, distinguish pinned readings from previews and make value-only rows explicit. Refresh the shared controls and charts in both themes.
+- 778fe51: Keep words together and balance lines in compact timeline labels containing Hangul.
+- Updated dependencies [54b73c2]
+- Updated dependencies [2b82059]
+- Updated dependencies [7415389]
+- Updated dependencies [ab97a46]
+  - @schema-stage/core@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
