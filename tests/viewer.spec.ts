@@ -347,3 +347,51 @@ test("aligns five short fields even when the first has help text", async ({
     expect(field.top).toBeGreaterThan(narrow[index].bottom);
   }
 });
+
+for (const [width, title] of [
+  [
+    320,
+    "I confirm that I have read and understood the instructions for this activity.",
+  ],
+  [
+    390,
+    "この作業に関する説明と注意事項をすべて読み、内容を理解したことを確認します。",
+  ],
+] as const) {
+  test(`keeps the required marker inside a wrapping label at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
+    const confirmed = { type: "boolean", const: true, title };
+    const fields = [{ ref: "#/properties/confirmed" }];
+    await page.route(`${form}stage.json`, (route) =>
+      route.fulfill({
+        json: {
+          ...notes,
+          data: {},
+          schema: {
+            ...notes.schema,
+            properties: { confirmed },
+            required: ["confirmed"],
+          },
+          layout: [{ ...notes.layout[0], fields }],
+        },
+      })
+    );
+    await page.goto(form);
+    const checkbox = page.getByRole("checkbox", { name: `${title} *` });
+    await expect(checkbox).toBeVisible();
+    const bounds = await page.getByText(title).evaluate((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return {
+        content: range.getBoundingClientRect().right,
+        edge: label.getBoundingClientRect().right,
+      };
+    });
+    expect(bounds.content).toBeLessThanOrEqual(bounds.edge);
+    await checkbox.press("Space");
+    await expect(checkbox).toBeChecked();
+    await expect(checkbox).toBeFocused();
+  });
+}
