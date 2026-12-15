@@ -33,7 +33,7 @@ const render = (input: unknown) =>
     })
   );
 match(render(JSON.parse(readFileSync(0, "utf-8"))), /Signal matrix/u);
-const [example, schedule, notes, steps] = schema.examples;
+const [example, schedule, notes, steps, weather] = schema.examples;
 match(
   render(steps),
   /<button[^>]*aria-current="step"[^>]*aria-pressed="false"/u
@@ -159,3 +159,19 @@ const controlled = (document: unknown) =>
 match(controlled(notes), /<textarea[^>]*>Water the seedlings<\/textarea>/u);
 match(controlled({ ...notes, id: "other" }), /First bloom/u);
 match(controlled({ ...notes, extra: true }), /role="alert"/u);
+
+const limited = renderToStaticMarkup(
+  createElement(SchemaStage, {
+    document: weather,
+    timeline: {
+      documentId: "weather",
+      cursors: new Map([
+        ["harbor", { at: "2026-02-12T16:00:00Z", pinned: true }],
+      ]),
+      onChange: unexpected,
+    },
+    onEvent: unexpected,
+  })
+);
+match(limited, /Wind speed ≤ 7\.5 m\/s/u);
+match(limited, /<strong>≤ 7\.5 m\/s<\/strong>/u);

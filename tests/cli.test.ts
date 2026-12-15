@@ -27,6 +27,8 @@ describe("schema-stage CLI", () => {
     const resumed = { ...next, breakBefore: true };
     for (const samples of [
       [sample, sample],
+      [{ ...sample, display: " " }],
+      [{ ...sample, display: "0", value: null }],
       [sample, next, resumed],
       [sample, { ...resumed, point: "unknown" }],
       [sample, { ...resumed, value: null }],

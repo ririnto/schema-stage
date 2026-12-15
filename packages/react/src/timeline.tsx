@@ -17,13 +17,13 @@ const prepare = ({ points, series }: TimelineNode) => {
       ? [50]
       : points.map(({ at }) => ((Date.parse(at) - start) / duration) * 100);
   const plots = series.map(({ id, label, unit, samples }) => {
-    const byPoint = new Map(samples.map(({ point, value }) => [point, value]));
-    const resumes = new Set(
+    const byPoint = new Map(
       samples
-        .filter((sample) => sample.value !== null && sample.breakBefore)
-        .map((sample) => sample.point)
+        .filter((sample) => sample.value !== null)
+        .map((sample) => [sample.point, sample])
     );
-    const values = points.map((point) => byPoint.get(point.id) ?? null);
+    const readings = points.map(({ id: point }) => byPoint.get(point));
+    const values = readings.map((sample) => sample?.value ?? null);
     const measured = values.filter((value) => value !== null);
     const scale = Math.max(...measured.map(Math.abs)) || 1;
     const low = Math.min(0, ...measured) / scale;
@@ -38,11 +38,11 @@ const prepare = ({ points, series }: TimelineNode) => {
         if (v === null) {
           return "";
         }
-        const move = i === 0 || y[i - 1] === null || resumes.has(points[i].id);
+        const move = i === 0 || y[i - 1] === null || readings[i]?.breakBefore;
         return `${move ? "M" : "L"}${x[i]},${v}${move ? "h0" : ""}`;
       })
       .join("");
-    return { id, label, unit, values, resumes, path, y, zero: height(0) };
+    return { id, label, unit, readings, path, y, zero: height(0) };
   });
   return { x, plots };
 };
@@ -104,11 +104,11 @@ export const Timeline = ({
     return best;
   };
   const reading = plots.map((plot) => {
-    const value = plot.values[index];
-    if (value === null) {
+    const sample = plot.readings[index];
+    if (!sample) {
       return `Missing (${plot.unit})`;
     }
-    return `${value} ${plot.unit}${plot.resumes.has(active.id) ? " · Resumed" : ""}`;
+    return `${sample.display ?? sample.value} ${plot.unit}${sample.breakBefore ? " · Resumed" : ""}`;
   });
   const hasRange = last > 0;
   const sameDay = points[0].at.slice(0, 10) === points[last].at.slice(0, 10);

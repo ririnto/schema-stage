@@ -398,6 +398,35 @@ describe("timeline measurements", () => {
     layout: [{ ...node, series: [{ ...row, samples }] }],
   });
 
+  it("preserves the raw measurement alongside a bounded readout", () => {
+    const input = withSamples([
+      before,
+      { ...resumed, value: 12.34567, display: "𝟙".repeat(64) },
+    ]);
+    expect(validate(input)).toBe(true);
+    expect(parseStageDocument(input)).toEqual(input);
+  });
+
+  it.each([
+    "",
+    "  \t",
+    "1".repeat(65),
+    null,
+    0,
+    false,
+    { ref: "#/properties/value" },
+  ])("rejects invalid sample display %j", (display) => {
+    const input = withSamples([{ ...reading, display }]);
+    expect(validate(input)).toBe(false);
+    expect(() => parseStageDocument(input)).toThrow(TypeError);
+  });
+
+  it("rejects a readout on a missing sample", () => {
+    const input = withSamples([{ ...reading, value: null, display: "0" }]);
+    expect(validate(input)).toBe(false);
+    expect(() => parseStageDocument(input)).toThrow(TypeError);
+  });
+
   it("allows a break before the final zero even with reversed samples one second apart", () => {
     const input = withSamples([resumed, before]);
     expect(validate(input)).toBe(true);
