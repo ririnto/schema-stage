@@ -5,23 +5,10 @@ import { isDeepStrictEqual } from "node:util";
 
 import { stable } from "./archive.ts";
 import type { Archive } from "./archive.ts";
+import { object, objects, text } from "./json.ts";
 import { provenance, registry } from "./provenance.ts";
 
-interface Manifest extends Omit<Archive, "bytes"> {
-  dist: {
-    attestations: { provenance: { predicateType: string }; url: string };
-    integrity: string;
-    tarball: string;
-  };
-}
-
-type Tags = Record<string, string>;
-
-interface Listing {
-  "dist-tags": Tags;
-  name: string;
-  versions: Record<string, Manifest>;
-}
+type Metadata = Record<string, unknown>;
 
 const install =
   "application/vnd.npm.install-v1+json, application/json; q=0.8, */*";
@@ -34,7 +21,7 @@ const request = async (url: string, accept = "application/json") => {
     signal: AbortSignal.timeout(10_000)
   });
   if (response.status === 404) {
-    return;
+    return null;
   }
   if (response.status !== 200) {
     throw new Error(`Registry returned HTTP ${response.status} for ${url}`);
@@ -42,24 +29,13 @@ const request = async (url: string, accept = "application/json") => {
   return response;
 };
 
-const readJSON = async <T>(
-  url: string,
-  accept?: string
-): Promise<T | undefined> => {
+const readJSON = async (url: string, accept?: string) => {
   const response = await request(url, accept);
-  if (!response) {
-    return;
-  }
-  const data = await response.json();
-  ok(
-    data && typeof data === "object" && !Array.isArray(data),
-    `Invalid metadata at ${url}`
-  );
-  return data;
+  return response ? object(await response.json()) : null;
 };
 
-const readTags = (name: string) =>
-  readJSON<Tags>(`${registry}/-/package/${name.replace("/", "%2f")}/dist-tags`);
+const readTags = async (name: string) =>
+  await readJSON(`${registry}/-/package/${name.replace("/", "%2f")}/dist-tags`);
 
 export const confirmTags = async ({ name }: Archive, latest: string) => {
   deepStrictEqual(
@@ -69,72 +45,80 @@ export const confirmTags = async ({ name }: Archive, latest: string) => {
   );
 };
 
-const checkTags = (tags: Tags, { name, version }: Archive) => {
+const checkTags = (tags: Metadata, { name, version }: Archive) => {
   deepStrictEqual(
     Object.keys(tags),
     ["latest"],
     `Unexpected dist-tag for ${name}`
   );
-  if (tags.latest !== staged) {
-    ok(stable.test(tags.latest), `Unknown latest for ${name}`);
+  const latest = text(tags.latest);
+  if (latest !== staged) {
+    ok(stable.test(latest), `Unknown latest for ${name}`);
     ok(
-      tags.latest.localeCompare(version, "en", { numeric: true }) <= 0,
-      `Refusing to replace ${name}@${tags.latest} with ${version}`
+      latest.localeCompare(version, "en", { numeric: true }) <= 0,
+      `Refusing to replace ${name}@${latest} with ${version}`
     );
   }
 };
 
 const checkManifest = (
-  item: Manifest,
+  item: Metadata,
   pkg: Archive,
   tarball: string,
   integrity: string
 ) => {
   strictEqual(item.name, pkg.name);
   strictEqual(item.version, pkg.version);
-  strictEqual(item.dist.tarball, tarball);
+  const dist = object(item.dist);
+  strictEqual(dist.tarball, tarball);
   strictEqual(
-    item.dist.integrity,
+    dist.integrity,
     integrity,
     `Conflicting ${pkg.name}@${pkg.version}`
   );
   deepStrictEqual(item.dependencies, pkg.dependencies);
   deepStrictEqual(item.peerDependencies, pkg.peerDependencies);
-  if (item.dist.attestations === undefined) {
+  if (dist.attestations === undefined) {
     return false;
   }
-  strictEqual(item.dist.attestations.provenance.predicateType, provenance);
   strictEqual(
-    item.dist.attestations.url,
+    object(object(dist.attestations).provenance).predicateType,
+    provenance
+  );
+  strictEqual(
+    object(dist.attestations).url,
     `${registry}/-/npm/v1/attestations/${pkg.name.replace("/", "%2f")}@${pkg.version}`
   );
   return true;
 };
 
 const consistent = (
-  listing: Listing,
-  metadata: Listing,
-  tags: Tags,
+  listing: Metadata,
+  metadata: Metadata,
+  tags: Metadata,
   pkg: Archive
 ) => {
   const { name, version } = pkg;
   checkTags(tags, pkg);
-  const { latest } = tags;
+  const latest = text(tags.latest);
   for (const info of [listing, metadata]) {
     strictEqual(info.name, name);
-    checkTags(info["dist-tags"], pkg);
+    checkTags(object(info["dist-tags"]), pkg);
+    const versions = object(info.versions);
+    const current = versions[latest];
+    const candidate = versions[version];
     if (
       !isDeepStrictEqual(tags, info["dist-tags"]) ||
       latest === staged ||
-      !info.versions[latest] ||
-      info.versions[version]?.version === staged ||
-      Object.hasOwn(info.versions, staged)
+      current === undefined ||
+      (candidate !== undefined && object(candidate).version === staged) ||
+      Object.hasOwn(versions, staged)
     ) {
       return false;
     }
-    strictEqual(info.versions[latest].name, name);
-    strictEqual(info.versions[latest].version, latest);
-    for (const release of Object.keys(info.versions)) {
+    strictEqual(object(current).name, name);
+    strictEqual(object(current).version, latest);
+    for (const release of Object.keys(versions)) {
       ok(
         release === version ||
           (stable.test(release) &&
@@ -147,10 +131,11 @@ const consistent = (
 };
 
 const artifactsReady = async (
-  { name, dist, version }: Manifest,
-  bytes: Buffer
+  { name, version, bytes }: Archive,
+  tarball: string,
+  attestationUrl: string
 ) => {
-  const response = await request(dist.tarball, "application/octet-stream");
+  const response = await request(tarball, "application/octet-stream");
   if (!response) {
     return false;
   }
@@ -158,21 +143,15 @@ const artifactsReady = async (
     bytes.equals(new Uint8Array(await response.arrayBuffer())),
     `Published bytes differ for ${name}@${version}`
   );
-  const evidence = await readJSON<{
-    attestations: {
-      predicateType: string;
-      bundle: { dsseEnvelope: { payload: string } };
-    }[];
-  }>(dist.attestations.url);
+  const evidence = await readJSON(attestationUrl);
   if (!evidence) {
     return false;
   }
-  const { attestations } = evidence;
-  ok(Array.isArray(attestations), `Invalid attestations for ${name}`);
+  const attestations = objects(evidence.attestations);
   for (const item of attestations) {
-    const payload = item?.bundle?.dsseEnvelope?.payload;
+    const { payload } = object(object(item.bundle).dsseEnvelope);
     ok(
-      typeof item?.predicateType === "string" &&
+      typeof item.predicateType === "string" &&
         item.predicateType &&
         typeof payload === "string" &&
         payload,
@@ -188,62 +167,68 @@ const artifactsReady = async (
 };
 
 const status = async (pkg: Archive, previous?: string) => {
-  const { name, version, bytes } = pkg;
+  const { name, version } = pkg;
   const url = `${registry}/${name.replace("/", "%2f")}`;
   const [manifest, listing, metadata, tags] = await Promise.all([
-    readJSON<Manifest>(`${url}/${version}`),
-    readJSON<Listing>(url, install),
-    readJSON<Listing>(url),
+    readJSON(`${url}/${version}`),
+    readJSON(url, install),
+    readJSON(url),
     readTags(name)
   ]);
   if (!(tags && listing && metadata)) {
-    return;
+    return null;
   }
   if (
     manifest?.version === staged ||
     !consistent(listing, metadata, tags, pkg)
   ) {
-    return;
+    return null;
   }
-  const { latest } = tags;
-  if (previous && latest !== version) {
+  const latest = text(tags.latest);
+  if (previous !== undefined && latest !== version) {
     strictEqual(latest, previous, `Unexpected latest for ${name}`);
   }
-  const entry = listing.versions[version];
-  const details = metadata.versions[version];
+  const listed = object(listing.versions);
+  const entry = listed[version];
+  const all = object(metadata.versions);
+  const details = all[version];
   if (
     !manifest &&
-    !Object.hasOwn(listing.versions, version) &&
-    !Object.hasOwn(metadata.versions, version) &&
+    !Object.hasOwn(listed, version) &&
+    !Object.hasOwn(all, version) &&
     latest !== version
   ) {
-    return previous ? undefined : latest;
+    return previous === undefined ? latest : null;
   }
-  if (!(manifest && entry && details)) {
-    return;
+  if (!manifest || entry === undefined || details === undefined) {
+    return null;
   }
   const tarball = `${registry}/${name}/-/${name.split("/").at(-1)}-${version}.tgz`;
-  const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
-  const ready = [manifest, entry, details].map((item) =>
+  const integrity = `sha512-${createHash("sha512").update(pkg.bytes).digest("base64")}`;
+  const ready = [manifest, object(entry), object(details)].map((item) =>
     checkManifest(item, pkg, tarball, integrity)
   );
   deepStrictEqual(manifest.repository, pkg.repository);
-  deepStrictEqual(details.repository, pkg.repository);
+  deepStrictEqual(object(details).repository, pkg.repository);
   if (
     latest !== version ||
     ready.includes(false) ||
-    !(await artifactsReady(manifest, bytes))
+    !(await artifactsReady(
+      pkg,
+      tarball,
+      text(object(object(manifest.dist).attestations).url)
+    ))
   ) {
-    return;
+    return null;
   }
   return latest;
 };
 
-export const publication = (pkg: Archive, previous?: string) => {
+export const publication = async (pkg: Archive, previous?: string) => {
   const retries = 48;
   const poll = async (remaining: number): Promise<string> => {
     const latest = await status(pkg, previous);
-    if (latest) {
+    if (latest !== null) {
       ok(
         remaining === retries || latest === pkg.version,
         `Inconsistent absence for ${pkg.name}@${pkg.version}`
@@ -257,7 +242,7 @@ export const publication = (pkg: Archive, previous?: string) => {
       );
     }
     await setTimeout(10_000);
-    return poll(remaining - 1);
+    return await poll(remaining - 1);
   };
-  return poll(retries);
+  return await poll(retries);
 };

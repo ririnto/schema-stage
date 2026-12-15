@@ -17,9 +17,9 @@ const filterRecords = ({ values }: Extract<StageEvent, { type: "submit" }>) => {
   if (
     typeof category !== "string" ||
     typeof query !== "string" ||
-    (limited && typeof count !== "number")
+    (limited === true && typeof count !== "number")
   ) {
-    return;
+    return null;
   }
   return {
     ...records,
@@ -30,11 +30,15 @@ const filterRecords = ({ values }: Extract<StageEvent, { type: "submit" }>) => {
       const rows = node.rows.filter(
         (row) =>
           (category === "all" || row.cells[1].value === category) &&
-          String(row.cells[0].value).toLowerCase().includes(query.toLowerCase())
+          typeof row.cells[0].value === "string" &&
+          row.cells[0].value.toLowerCase().includes(query.toLowerCase())
       );
       return {
         ...node,
-        rows: limited && typeof count === "number" ? rows.slice(0, count) : rows
+        rows:
+          limited === true && typeof count === "number"
+            ? rows.slice(0, count)
+            : rows
       };
     })
   };
@@ -76,7 +80,11 @@ const App = () => {
               node.type === "text" && node.id === "detail"
                 ? {
                     ...node,
-                    value: row.cells.map((cell) => cell.value).join("  ·  "),
+                    value: row.cells
+                      .map(({ value }) =>
+                        typeof value === "object" ? "" : value
+                      )
+                      .join("  ·  "),
                     tone: "accent"
                   }
                 : node
@@ -119,14 +127,18 @@ const App = () => {
             <button
               type="button"
               aria-current={view.id === atlas.id ? "page" : undefined}
-              onClick={() => setView(atlas)}
+              onClick={() => {
+                setView(atlas);
+              }}
             >
               Signal atlas
             </button>
             <button
               type="button"
               aria-current={view.id === records.id ? "page" : undefined}
-              onClick={() => setView(records)}
+              onClick={() => {
+                setView(records);
+              }}
             >
               Records
             </button>

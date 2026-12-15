@@ -6,7 +6,7 @@ import { packages, version } from "../.github/scripts/archive.ts";
 import { confirmTags, publication } from "../.github/scripts/registry.ts";
 
 vi.mock("node:timers/promises", () => ({
-  setTimeout: () => Promise.resolve()
+  setTimeout: async () => {}
 }));
 
 const pkg = {
@@ -48,7 +48,7 @@ const listing = (tags: Record<string, string | undefined>, published = true) =>
     }
   });
 const missing = () => new Response(null, { status: 404 });
-const registry = vi.fn<typeof fetch>();
+const registry = vi.fn<(url: string) => Response | Promise<Response>>();
 
 beforeEach(() => {
   vi.stubGlobal("fetch", registry);
@@ -115,25 +115,23 @@ it("waits through stale 404s, staging metadata, missing bytes and tag propagatio
 const published = (readAttestations: () => Response) => {
   registry.mockImplementation((url) => {
     if (url === manifest.dist.attestations.url) {
-      return Promise.resolve(readAttestations());
+      return readAttestations();
     }
     if (url === manifest.dist.tarball) {
-      return Promise.resolve(new Response(pkg.bytes));
+      return new Response(pkg.bytes);
     }
-    if (String(url).endsWith("/dist-tags")) {
-      return Promise.resolve(Response.json(current));
+    if (url.endsWith("/dist-tags")) {
+      return Response.json(current);
     }
-    return Promise.resolve(
-      String(url).endsWith(`/${version}`)
-        ? Response.json(manifest)
-        : listing(current)
-    );
+    return url.endsWith(`/${version}`)
+      ? Response.json(manifest)
+      : listing(current);
   });
 };
 
 it("waits for the exact version's attestations after the archive is available", async () => {
   const read = vi
-    .fn(() => Response.json(attestations))
+    .fn<() => Response>(() => Response.json(attestations))
     .mockImplementationOnce(missing);
   published(read);
   await expect(publication(pkg, prior)).resolves.toBe(version);
@@ -157,9 +155,9 @@ it.each([
 ])(
   "fails immediately on an invalid attestation response %#",
   async (response) => {
-    const read = vi.fn(() => response);
+    const read = vi.fn<() => Response>(() => response);
     published(read);
-    await expect(publication(pkg)).rejects.toThrow();
+    await expect(publication(pkg)).rejects.toThrow(Error);
     expect(read).toHaveBeenCalledOnce();
   }
 );
@@ -167,7 +165,7 @@ it.each([
 it("does not infer absence from a timeout or a failed read", async () => {
   registry
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockImplementation(() => Promise.resolve(missing()));
+    .mockResolvedValue(missing());
   await expect(publication(pkg)).rejects.toThrow("HTTP 503");
   await expect(publication(pkg)).rejects.toThrow("Timed out");
 });
@@ -231,12 +229,10 @@ it("stops when a tag moves during verification", async () => {
 it("does not infer a missing release when only the alias lags", async () => {
   const tags = { latest: prior };
   registry.mockImplementation((url) => {
-    if (String(url).endsWith("/dist-tags")) {
-      return Promise.resolve(Response.json(tags));
+    if (url.endsWith("/dist-tags")) {
+      return Response.json(tags);
     }
-    return Promise.resolve(
-      String(url).endsWith(version) ? Response.json(manifest) : listing(tags)
-    );
+    return url.endsWith(version) ? Response.json(manifest) : listing(tags);
   });
   await expect(publication(pkg)).rejects.toThrow("Timed out");
 });

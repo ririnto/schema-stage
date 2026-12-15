@@ -65,10 +65,12 @@ it(
         ],
         { encoding: "utf-8", env: { ...process.env, GIT_ALLOW_PROTOCOL: "" } }
       );
-      expect(JSON.parse(result)[name]).toMatchObject({
-        name,
-        version,
-        integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}`
+      expect(JSON.parse(result)).toMatchObject({
+        [name]: {
+          name,
+          version,
+          integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}`
+        }
       });
     }
   }
@@ -76,7 +78,9 @@ it(
 
 const archiveFixture = () => {
   const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-"));
-  onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+  onTestFinished(() => {
+    rmSync(cwd, { recursive: true, force: true });
+  });
   const directory = path.join(cwd, "artifacts");
   mkdirSync(directory);
   for (const { name, version } of packages) {

@@ -1,7 +1,15 @@
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
+
+const clickDisabled = async (page: Page, button: Locator) => {
+  await expect(button).toBeDisabled();
+  await button.hover();
+  await page.mouse.down();
+  await page.mouse.up();
+};
 
 test.use({
   timezoneId: "America/New_York",
@@ -55,7 +63,7 @@ test("keeps exact instants, resets by keyboard and blocks busy or disabled submi
   page
 }) => {
   await page.goto("/tests/form.html");
-  const requests: import("@playwright/test").Route[] = [];
+  const requests: Route[] = [];
   await page.route(
     "**/schedule.json?refresh",
     (route) => {
@@ -138,9 +146,15 @@ test("reviews replacement data and keeps the exact occurrence after reset", asyn
 });
 
 test("unlocks the form after a failed submission", async ({ page }) => {
-  await page.route("**/schedule.json?refresh", (route) => route.abort(), {
-    times: 1
-  });
+  await page.route(
+    "**/schedule.json?refresh",
+    async (route) => {
+      await route.abort();
+    },
+    {
+      times: 1
+    }
+  );
   await page.goto("/tests/form.html");
   const save = page.getByRole("button", { name: "Save" });
   await save.click();
@@ -275,18 +289,34 @@ test("requires a fresh check when an optional confirmation becomes required", as
   await expect(events).not.toContainText("reviewed");
 });
 
-for (const outcome of ["success", "failure"] as const) {
+for (const { outcome, colorScheme, height, width, settle } of [
+  {
+    outcome: "success",
+    colorScheme: "light",
+    width: 320,
+    height: 820,
+    settle: async (route: Route) => {
+      await route.fulfill({ json: {} });
+    }
+  },
+  {
+    outcome: "failure",
+    colorScheme: "dark",
+    width: 1280,
+    height: 800,
+    settle: async (route: Route, page: Page) => {
+      await route.abort();
+      await expect(page.getByRole("alert")).toContainText("Submission failed");
+    }
+  }
+] as const) {
   test(`keeps keyboard focus during a pending submission through ${outcome}`, async ({
     page,
     browserName
   }) => {
-    await page.emulateMedia({
-      colorScheme: outcome === "success" ? "light" : "dark"
-    });
-    if (outcome === "failure") {
-      await page.setViewportSize({ width: 1280, height: 800 });
-    }
-    const requests: import("@playwright/test").Route[] = [];
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height });
+    const requests: Route[] = [];
     await page.route("**/schedule.json?refresh", (route) => {
       requests.push(route);
     });
@@ -304,14 +334,11 @@ for (const outcome of ["success", "failure"] as const) {
     await expect(save).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Space");
-    await page.evaluate(() => document.forms[0].requestSubmit());
+    await page.evaluate(() => {
+      document.forms[0].requestSubmit();
+    });
     await expect(page.locator("button:focus-visible")).toHaveText("Save");
-    if (outcome === "failure") {
-      await requests[0].abort();
-      await expect(page.getByRole("alert")).toContainText("Submission failed");
-    } else {
-      await requests[0].fulfill({ json: {} });
-    }
+    await settle(requests[0], page);
     await expect(save).toBeEnabled();
     await expect(page.locator("button:focus-visible")).toHaveText("Save");
     expect(
@@ -340,24 +367,34 @@ test("preserves focus through a submission-only hold and respects reset", async 
   await note.fill("Later");
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(save).toBeFocused();
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(save).toBeDisabled();
   await expect(note).toBeEnabled();
   await expect(page.locator("button:focus-visible")).toHaveText("Save");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Space");
-  await page.evaluate(() => document.forms[0].requestSubmit());
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await page.evaluate(() => {
+    document.forms[0].requestSubmit();
+  });
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(save).toBeEnabled();
   await expect(page.locator("button:focus-visible")).toHaveText("Save");
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(save).toBeDisabled();
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(reset).toBeFocused();
   await expect(save).toHaveJSProperty("disabled", true);
   await page.keyboard.press("Space");
   await expect(note).toHaveValue("Morning");
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(save).toBeEnabled();
   await expect(reset).toBeFocused();
   await expect(page.locator("output")).toHaveText("[]");
@@ -366,7 +403,7 @@ test("preserves focus through a submission-only hold and respects reset", async 
 test("keeps a pointer submission locked across overlapping holds", async ({
   page
 }) => {
-  const requests: import("@playwright/test").Route[] = [];
+  const requests: Route[] = [];
   await page.route("**/schedule.json?refresh", (route) => {
     requests.push(route);
   });
@@ -375,15 +412,21 @@ test("keeps a pointer submission locked across overlapping holds", async ({
   const toggle = page.getByText("Toggle submission");
   await save.click();
   await expect.poll(() => requests.length).toBe(1);
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
-  await save.click({ force: true });
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
+  await clickDisabled(page, save);
   await requests[0].fulfill({ json: {} });
   await expect(page.getByLabel("Note")).toBeEnabled();
   await expect(save).toBeDisabled();
-  await save.click({ force: true });
-  await page.evaluate(() => document.forms[0].requestSubmit());
+  await clickDisabled(page, save);
+  await page.evaluate(() => {
+    document.forms[0].requestSubmit();
+  });
   await page.getByLabel("Note").focus();
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(save).toBeEnabled();
   await expect(page.getByLabel("Note")).toBeFocused();
   expect(
@@ -401,16 +444,22 @@ test("requires native disabling when a changed definition interrupts a hold", as
   await page.getByLabel("Note").focus();
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(save).toBeFocused();
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(save).toBeDisabled();
   await page
     .getByText("Refresh schedule")
-    .evaluate((button: HTMLButtonElement) => button.click());
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+    });
   await expect(save).toHaveJSProperty("disabled", true);
   await expect(save).not.toBeFocused();
   const review = page.getByText("Accept changes");
   await review.focus();
-  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await toggle.evaluate((button: HTMLButtonElement) => {
+    button.click();
+  });
   await expect(review).toBeFocused();
   await expect(save).toBeDisabled();
   await review.press("Enter");
@@ -432,13 +481,17 @@ test("controlled parent observes edits and replaces or clears one value", async 
   await expect(events).toHaveText("[]");
   await page
     .getByText("Replace category")
-    .evaluate((button: HTMLButtonElement) => button.click());
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+    });
   await expect(editor).toBeFocused();
   await expect(editor).toHaveValue("Draft notes");
   await expect(category).toHaveValue("request");
   await page
     .getByText("Clear category")
-    .evaluate((button: HTMLButtonElement) => button.click());
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+    });
   await expect(editor).toBeFocused();
   await expect(editor).toHaveValue("Draft notes");
   await expect(category).toHaveValue("");
@@ -473,7 +526,9 @@ test("controlled drafts review changed definitions and do not route stale submis
   await expect(send).toBeDisabled();
   await expect(events).toHaveText("[]");
   await editor.focus();
-  await page.evaluate(() => document.forms[0].requestSubmit());
+  await page.evaluate(() => {
+    document.forms[0].requestSubmit();
+  });
   await expect(editor).toBeFocused();
   await page.getByText("Accept changes").click();
   await send.click();
@@ -502,7 +557,7 @@ test("controlled drafts review changed definitions and do not route stale submis
 test("controlled forms block edits and duplicate submissions while disabled or pending", async ({
   page
 }) => {
-  const requests: import("@playwright/test").Route[] = [];
+  const requests: Route[] = [];
   await page.route("**/notes.json?controlled", (route) => {
     requests.push(route);
   });
@@ -513,15 +568,19 @@ test("controlled forms block edits and duplicate submissions while disabled or p
   await page.getByText("Toggle controlled form").click();
   await expect(editor).toBeDisabled();
   await expect(send).toBeDisabled();
-  await page.evaluate(() => document.forms[0].requestSubmit());
+  await page.evaluate(() => {
+    document.forms[0].requestSubmit();
+  });
   await expect(events).toHaveText("[]");
   await page.getByText("Toggle controlled form").click();
   await editor.fill("Pending");
   await send.click();
   await expect.poll(() => requests.length).toBe(1);
   await expect(editor).toBeDisabled();
-  await page.evaluate(() => document.forms[0].requestSubmit());
-  await send.click({ force: true });
+  await page.evaluate(() => {
+    document.forms[0].requestSubmit();
+  });
+  await clickDisabled(page, send);
   expect(JSON.parse((await events.textContent()) ?? "")).toHaveLength(1);
   await requests[0].fulfill({ json: {} });
   await expect(editor).toBeEnabled();
@@ -540,10 +599,12 @@ test.describe("invalid submissions", () => {
     const confirm = page.getByRole("checkbox", { name: /reviewed/u });
     await expect(page.getByLabel("Subject")).toBeDisabled();
     await expect(text).not.toBeFocused();
+    await expect(text).not.toHaveAttribute("aria-errormessage");
     await save.scrollIntoViewIfNeeded();
     await expect(text).not.toBeInViewport();
     await save.tap();
     await expect(text).toHaveAttribute("aria-invalid", "true");
+    await expect(text).toHaveAccessibleErrorMessage("This field is required.");
     await expect(text).toBeFocused();
     await expect(text).toBeInViewport({ ratio: 1 });
     const hidden = await page.addStyleTag({
@@ -555,6 +616,7 @@ test.describe("invalid submissions", () => {
       style.textContent = "";
     });
     await text.fill("New notes");
+    await expect(text).not.toHaveAttribute("aria-errormessage");
     await expect(text).toBeFocused();
     await save.press("Enter");
     await expect(confirm).toBeFocused();
@@ -565,9 +627,15 @@ test.describe("invalid submissions", () => {
   test("keeps failed edits and clears validation after a successful retry", async ({
     page
   }) => {
-    await page.route("**/notes.json?save", (route) => route.abort(), {
-      times: 1
-    });
+    await page.route(
+      "**/notes.json?save",
+      async (route) => {
+        await route.abort();
+      },
+      {
+        times: 1
+      }
+    );
     await page.goto("/tests/form.html?blank");
     const text = page.getByRole("textbox", { name: "Notes" });
     const save = page.getByRole("button", { name: "Save" });

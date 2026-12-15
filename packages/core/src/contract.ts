@@ -372,7 +372,10 @@ const leaf = z.discriminatedUnion("type", [
                     point: identifier,
                     value: z.number(),
                     display: label
-                      .refine((text) => [...text].length <= maxReadingLength)
+                      .refine(
+                        (text) =>
+                          (text.match(/./gsu)?.length ?? 0) <= maxReadingLength
+                      )
                       .meta({ maxLength: maxReadingLength })
                       .optional()
                       .describe(

@@ -45,7 +45,7 @@ const Chart = ({
   onEvent
 }: {
   node: Extract<StageNode, { type: "chart" }>;
-  onEvent: SchemaStageProps["onEvent"];
+  onEvent: (event: StageEvent) => void;
 }) => {
   const { event } = node;
   let max = 0;
@@ -67,31 +67,33 @@ const Chart = ({
                 />
               </span>
               <span>{point.label}</span>
-              {point.annotation && <small>{point.annotation}</small>}
+              {point.annotation !== undefined && (
+                <small>{point.annotation}</small>
+              )}
             </>
           );
-          return event ? (
+          return event === undefined ? (
+            <div key={point.id} data-tone={point.tone}>
+              {content}
+            </div>
+          ) : (
             <button
               type="button"
               key={point.id}
               disabled={point.disabled}
               aria-pressed={Boolean(point.selected)}
               data-tone={point.tone}
-              onClick={() =>
+              onClick={() => {
                 onEvent({
                   type: "point",
                   event,
                   source: node.id,
                   point: point.id
-                })
-              }
+                });
+              }}
             >
               {content}
             </button>
-          ) : (
-            <div key={point.id} data-tone={point.tone}>
-              {content}
-            </div>
           );
         })}
       </div>
@@ -105,7 +107,7 @@ const Table = ({
   draft
 }: {
   node: Extract<StageNode, { type: "table" }>;
-  onEvent: SchemaStageProps["onEvent"];
+  onEvent: (event: StageEvent) => void;
   draft: StageDraft;
 }) => (
   <section className="stage-table">
@@ -118,7 +120,9 @@ const Table = ({
               {column.label}
             </th>
           ))}
-          {node.actionsLabel && <th scope="col">{node.actionsLabel}</th>}
+          {node.actionsLabel !== undefined && (
+            <th scope="col">{node.actionsLabel}</th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -133,7 +137,7 @@ const Table = ({
                 <span>{String(resolveValue(draft, cell.value) ?? "")}</span>
               </td>
             ))}
-            {node.actionsLabel && (
+            {node.actionsLabel !== undefined && (
               <td data-label={node.actionsLabel}>
                 {row.actions?.map((action) => (
                   <button
@@ -141,14 +145,14 @@ const Table = ({
                     type="button"
                     disabled={action.disabled}
                     data-tone={action.tone}
-                    onClick={() =>
+                    onClick={() => {
                       onEvent({
                         type: "row",
                         event: action.event,
                         source: node.id,
                         row: row.id
-                      })
-                    }
+                      });
+                    }}
                   >
                     {action.label}
                   </button>
@@ -159,7 +163,9 @@ const Table = ({
         ))}
       </tbody>
     </table>
-    {!node.rows.length && node.empty && <output>{node.empty}</output>}
+    {!node.rows.length && node.empty !== undefined && (
+      <output>{node.empty}</output>
+    )}
   </section>
 );
 
@@ -168,7 +174,7 @@ const Grid = ({
   onEvent
 }: {
   node: Extract<StageNode, { type: "grid" }>;
-  onEvent: SchemaStageProps["onEvent"];
+  onEvent: (event: StageEvent) => void;
 }) => {
   const title = useId();
   const columnId = (index: number) => `${title}-column-${index % node.columns}`;
@@ -198,25 +204,25 @@ const Grid = ({
             aria-current={cell.current}
             aria-describedby={node.headers ? columnId(index) : undefined}
             aria-label={
-              cell.labelContext
-                ? [cell.label, cell.annotation, cell.labelContext]
+              cell.labelContext === undefined
+                ? undefined
+                : [cell.label, cell.annotation, cell.labelContext]
                     .filter(Boolean)
                     .join(" ")
-                : undefined
             }
             aria-pressed={Boolean(cell.selected)}
             data-tone={cell.tone}
-            onClick={() =>
+            onClick={() => {
               onEvent({
                 type: "select",
                 event: node.event,
                 source: node.id,
                 cell: cell.id
-              })
-            }
+              });
+            }}
           >
             <span>{cell.label}</span>
-            {cell.annotation && <small>{cell.annotation}</small>}
+            {cell.annotation !== undefined && <small>{cell.annotation}</small>}
           </button>
         ))}
       </div>
@@ -230,7 +236,7 @@ const serverOrigin = () => null;
 
 const parseDestination = (href: string, origin: string | null) => {
   if (href.startsWith("/")) {
-    if (!origin || href.startsWith("//")) {
+    if (origin === null || origin.length === 0 || href.startsWith("//")) {
       return null;
     }
     const url = new URL(href, origin);
@@ -332,7 +338,10 @@ const Status = ({ node }: { node: Extract<StageNode, { type: "status" }> }) => (
 );
 
 const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
-  const { draft, onChange, onEvent, theme } = view;
+  const { draft, onChange, theme, onEvent } = view;
+  const handleEvent = (event: StageEvent) => {
+    Promise.resolve(onEvent(event)).catch(reportError);
+  };
   if (!matchesCondition(draft, node.when)) {
     return null;
   }
@@ -340,8 +349,8 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
     case "group": {
       return (
         <section className="stage-group">
-          {node.title && <h2>{node.title}</h2>}
-          {node.description && <p>{node.description}</p>}
+          {node.title !== undefined && <h2>{node.title}</h2>}
+          {node.description !== undefined && <p>{node.description}</p>}
           <div className="stage-group-content" data-columns={node.columns ?? 1}>
             {node.children.map((child) => (
               <Node key={child.id} node={child} {...view} />
@@ -358,7 +367,7 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
         <div className="stage-metric" data-tone={node.tone}>
           <span>{node.label}</span>
           <strong>{String(resolveValue(draft, node.value) ?? "")}</strong>
-          {node.annotation && <small>{node.annotation}</small>}
+          {node.annotation !== undefined && <small>{node.annotation}</small>}
         </div>
       );
     }
@@ -384,27 +393,27 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
           className="stage-button"
           data-tone={node.tone}
           disabled={node.disabled}
-          onClick={() =>
-            onEvent({ type: "action", event: node.event, source: node.id })
-          }
+          onClick={() => {
+            handleEvent({ type: "action", event: node.event, source: node.id });
+          }}
         >
           {node.label}
         </button>
       );
     }
     case "grid": {
-      return <Grid node={node} onEvent={onEvent} />;
+      return <Grid node={node} onEvent={handleEvent} />;
     }
     case "table": {
-      return <Table node={node} draft={draft} onEvent={onEvent} />;
+      return <Table node={node} draft={draft} onEvent={handleEvent} />;
     }
     case "timeline": {
       return (
-        <Timeline node={node} onEvent={onEvent} timeline={view.timeline} />
+        <Timeline node={node} onEvent={handleEvent} timeline={view.timeline} />
       );
     }
     case "chart": {
-      return <Chart node={node} onEvent={onEvent} />;
+      return <Chart node={node} onEvent={handleEvent} />;
     }
     case "form": {
       return (
@@ -427,7 +436,7 @@ export const SchemaStage = (props: SchemaStageProps) => {
     try {
       const document = parseStageDocument(props.document);
       if (
-        props.inline &&
+        props.inline === true &&
         (document.layout.length !== 1 || document.layout[0].type !== "link")
       ) {
         return null;
@@ -437,7 +446,7 @@ export const SchemaStage = (props: SchemaStageProps) => {
       return null;
     }
   }, [props.document, props.inline]);
-  const Root = props.inline ? "span" : "div";
+  const Root = props.inline === true ? "span" : "div";
   const theme = useTheme(parsed?.layout ?? []);
   const [snapshot, setSnapshot] = useState(() => ({
     source: props.draft,
@@ -448,10 +457,12 @@ export const SchemaStage = (props: SchemaStageProps) => {
   if (
     !parsed ||
     (!uncontrolled &&
-      (!props.draft || typeof props.onDraftChange !== "function"))
+      (props.draft === undefined ||
+        props.draft === null ||
+        typeof props.onDraftChange !== "function"))
   ) {
     return (
-      <Root role={props.inline ? undefined : "alert"}>
+      <Root role={props.inline === true ? undefined : "alert"}>
         Unable to display this document.
       </Root>
     );
@@ -466,7 +477,9 @@ export const SchemaStage = (props: SchemaStageProps) => {
   }
   const onChange =
     props.onDraftChange ??
-    ((next: StageDraft) => setSnapshot({ source: undefined, current: next }));
+    ((next: StageDraft) => {
+      setSnapshot({ source: undefined, current: next });
+    });
   return (
     <Root
       key={parsed.id}

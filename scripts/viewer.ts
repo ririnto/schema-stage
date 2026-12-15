@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import type { IncomingMessage } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 
 import { parseStageDocument } from "@schema-stage/core";
@@ -23,10 +23,12 @@ if (!grid || !chart) {
   throw new Error("Missing signal controls.");
 }
 const cells = new Set(
-  grid.cells.filter((cell) => !cell.disabled).map((cell) => cell.id)
+  grid.cells.filter((cell) => cell.disabled !== true).map((cell) => cell.id)
 );
 const points = new Set(
-  chart.points.filter((point) => !point.disabled).map((point) => point.id)
+  chart.points
+    .filter((point) => point.disabled !== true)
+    .map((point) => point.id)
 );
 const contentTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -42,7 +44,7 @@ const submission = z.strictObject({
   values: z.strictObject({
     subject: z.string().optional(),
     notes: z.string().refine((text) => {
-      const { length } = [...text];
+      const { length } = text.match(/./gsu) ?? [];
       return length >= 3 && length <= 120;
     }),
     pinned: z.boolean(),
@@ -116,7 +118,7 @@ const handleEvent = async (
   }
 };
 
-createServer(async (request, response) => {
+const serve = async (request: IncomingMessage, response: ServerResponse) => {
   const [pathname] = (request.url ?? "/").split("?");
   const nested = pathname.startsWith("/notes/");
   const route = nested ? pathname.slice("/notes".length) : pathname;
@@ -168,6 +170,10 @@ createServer(async (request, response) => {
     }
   }
   reply(404, "Not found.");
+};
+
+createServer((request, response) => {
+  serve(request, response).catch(response.destroy.bind(response));
 }).listen(4174, "127.0.0.1", () => {
   process.stdout.write(`Viewer host: ${origin}/ and ${origin}/notes/\n`);
 });

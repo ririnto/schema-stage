@@ -10,9 +10,11 @@ catalog:
   "@types/react": ^19.2.0
   "@types/react-dom": ^19.2.0
   ajv: ^8.17.1
+  eslint-plugin-playwright: ^2.12.2
   npm-run-all2: ^8.0.4
   oxfmt: ^0.80.0
   oxlint: ^1.95.0
+  oxlint-tsgolint: ^7.0.2009
   react: ^19.2.0
   react-dom: ^19.2.0
   typescript: ^5.9.3

@@ -56,14 +56,18 @@ export const Links = ({
         <input
           type="checkbox"
           checked={newTab}
-          onChange={(event) => setNewTab(event.target.checked)}
+          onChange={(event) => {
+            setNewTab(event.target.checked);
+          }}
         />
         New tab
       </label>
       <input
         aria-label="Host destination"
         value={href}
-        onChange={(event) => setHref(event.target.value)}
+        onChange={(event) => {
+          setHref(event.target.value);
+        }}
       />
     </>
   );

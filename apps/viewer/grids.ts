@@ -11,9 +11,11 @@ const reveal = (grid: HTMLElement, target: Element | null) => {
   }
 };
 
-export const observeGrids = (root: HTMLDivElement | null) => {
+export const observeGrids = (
+  root: HTMLDivElement | null
+): (() => void) | undefined => {
   if (!root) {
-    return;
+    return undefined;
   }
   const grids = new Map<
     HTMLElement,

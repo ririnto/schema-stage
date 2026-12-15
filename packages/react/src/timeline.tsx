@@ -1,4 +1,4 @@
-import type { StageNode } from "@schema-stage/core";
+import type { StageEvent, StageNode } from "@schema-stage/core";
 import { useId, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
@@ -93,7 +93,7 @@ const useCursor = (
     setLocal(null);
   }
   const cursor = found < 0 ? null : selected;
-  const pin = cursor?.pinned ? cursor.at : undefined;
+  const pin = cursor?.pinned === true ? cursor.at : undefined;
   const selectedIndex = found < 0 ? last : found;
   const setCursor = (next: TimelineCursor) => {
     if (next?.at === selected?.at && next?.pinned === selected?.pinned) {
@@ -117,7 +117,7 @@ const readingState = (
     return "Preview";
   }
   if (!compact) {
-    return;
+    return null;
   }
   if (!cursor) {
     return "Latest";
@@ -127,15 +127,9 @@ const readingState = (
 
 type Plot = ReturnType<typeof prepare>["plots"][number];
 
-const TimeLabel = ({
-  at,
-  state
-}: {
-  at: string;
-  state: string | undefined;
-}) => (
+const TimeLabel = ({ at, state }: { at: string; state: string | null }) => (
   <time dateTime={at}>
-    {state && (
+    {state !== null && (
       <>
         <strong>{state}</strong>
         <br />
@@ -156,7 +150,7 @@ const readout = (
   const active = node.points[index].at;
   const latest = node.points[last].at;
   const state = readingState(node.compact, cursor, preview);
-  const compare = node.compact?.showLatest && last > 0;
+  const compare = node.compact?.showLatest === true && last > 0;
   const different = compare && index !== last;
   const values = plots.map((plot) => plot.reading(index));
   const primary = different ? plots.map((plot) => plot.reading(last)) : values;
@@ -215,7 +209,7 @@ export const Timeline = ({
 }: {
   timeline: SchemaStageProps["timeline"];
   node: TimelineNode;
-  onEvent: SchemaStageProps["onEvent"];
+  onEvent: (event: StageEvent) => void;
 }) => {
   const title = useId();
   const hint = useId();
@@ -243,16 +237,16 @@ export const Timeline = ({
   ) {
     setPress(null);
   }
-  const pinned = Boolean(pin && !preview);
+  const pinned = pin !== undefined && !preview;
   const index = previewIndex < 0 ? selectedIndex : previewIndex;
 
   const active = points[index];
   const inspect = (at: string, source: Preview["source"]) => {
-    if (previewPin) {
-      setPreview(at === previewPin ? null : { pin: previewPin, at, source });
-    } else {
+    if (previewPin === undefined) {
       hover.current = source === "mouse" ? at : null;
       setCursor({ at, pinned: false });
+    } else {
+      setPreview(at === previewPin ? null : { pin: previewPin, at, source });
     }
   };
   const dismiss = () => {
@@ -270,7 +264,7 @@ export const Timeline = ({
     if (preview?.source === "mouse") {
       dismiss();
     }
-    if (!cursor?.pinned && hover.current === cursor?.at) {
+    if (cursor?.pinned !== true && hover.current === cursor?.at) {
       clear();
     }
   };
@@ -283,8 +277,8 @@ export const Timeline = ({
       ? source instanceof Element &&
         source.closest(".stage-time-row > svg, .stage-time-track")
       : currentTarget;
-    if (!plot) {
-      return;
+    if (!(plot instanceof Element)) {
+      return null;
     }
     const bounds = plot.getBoundingClientRect();
     const target = ((clientX - bounds.left) / bounds.width) * 100;
@@ -334,7 +328,7 @@ export const Timeline = ({
       <div className="stage-time-head">
         {header}
         <button type="button" onClick={clear}>
-          {pin ? "Unpin" : "Reset"}
+          {pin === undefined ? "Reset" : "Unpin"}
         </button>
       </div>
       <button
@@ -366,11 +360,14 @@ export const Timeline = ({
           }
         }}
         onPointerMove={(e) => {
-          if (e.pointerType !== "mouse" || (pin && !previewPin)) {
+          if (
+            e.pointerType !== "mouse" ||
+            (pin !== undefined && previewPin === undefined)
+          ) {
             return;
           }
           const at = nearest(e);
-          if (!at) {
+          if (at === null) {
             leave();
           } else if (at !== (preview?.at ?? cursor?.at)) {
             inspect(at, "mouse");
@@ -415,7 +412,7 @@ export const Timeline = ({
           hover.current = null;
           setPreview(null);
           setCursor({ at: point.at, pinned: true });
-          if (event) {
+          if (event !== undefined) {
             onEvent({ type: "point", source: node.id, event, point: point.id });
           }
         }}

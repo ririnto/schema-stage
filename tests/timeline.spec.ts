@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { z } from "zod";
 
 import compact from "../examples/compact.json" with { type: "json" };
 import firstReading from "../examples/first-reading.json" with { type: "json" };
@@ -19,9 +20,9 @@ for (const [width, size] of [
     const label = "해상 10미터 높이의 10분 평균 풍속";
     const station = structuredClone(compact);
     station.layout[0].series[1].label = label;
-    await page.route(`${root}stage.json`, (route) =>
-      route.fulfill({ json: station })
-    );
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: station });
+    });
     await page.goto(root);
     const heading = page.getByText(label, { exact: true });
     await page.setViewportSize({ width, height: 844 });
@@ -51,12 +52,12 @@ test("compact lines share one reading, focus target and point event", async ({
   page
 }) => {
   const events: unknown[] = [];
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: compact })
-  );
-  await page.route(`${root}events`, (route) => {
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: compact });
+  });
+  await page.route(`${root}events`, async (route) => {
     events.push(route.request().postDataJSON());
-    return route.fulfill({ status: 204 });
+    await route.fulfill({ status: 204 });
   });
   await page.setViewportSize({ width: 768, height: 860 });
   await page.goto(root);
@@ -125,12 +126,12 @@ for (const sparklines of [[], ["air", "wind", "humidity"]]) {
       ...node,
       points: [...node.points, { id: "h13", at: "2026-02-12T13:00:00Z" }]
     };
-    await page.route(`${root}stage.json`, (route) =>
-      route.fulfill({ json: { ...compact, layout: [node] } })
-    );
-    await page.route(`${root}events`, (route) => {
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: { ...compact, layout: [node] } });
+    });
+    await page.route(`${root}events`, async (route) => {
       events.push(route.request().postDataJSON());
-      return route.fulfill({ json: { ...compact, layout: [next] } });
+      await route.fulfill({ json: { ...compact, layout: [next] } });
     });
     await page.setViewportSize({ width: 320, height: 2000 });
     await page.goto(root);
@@ -187,12 +188,12 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
     }
   ];
   const posts: unknown[] = [];
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: { ...weather, layout } })
-  );
-  await page.route(`${root}events`, (route) => {
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: { ...weather, layout } });
+  });
+  await page.route(`${root}events`, async (route) => {
     posts.push(route.request().postDataJSON());
-    return route.fulfill({ status: 204 });
+    await route.fulfill({ status: 204 });
   });
   await page.goto(root);
   const first = page.getByRole("region", { name: timeline.title });
@@ -295,7 +296,7 @@ test("a pinned sample can change its readout without moving the plot", async ({
   const [air, wind] = timeline.series;
   const points = timeline.points.slice(-3);
   const [first, second, last] = points;
-  const input = (formatted: boolean) => ({
+  const input = (display: string[]) => ({
     ...weather,
     layout: [
       {
@@ -308,13 +309,13 @@ test("a pinned sample can change its readout without moving the plot", async ({
               {
                 point: first.id,
                 value: 0,
-                ...(formatted && { display: "0.0" })
+                display: display[0]
               },
               { point: second.id, value: 10 },
               {
                 point: last.id,
                 value: 12.34567,
-                ...(formatted && { display: "12.35" })
+                display: display[1]
               }
             ]
           },
@@ -327,7 +328,7 @@ test("a pinned sample can change its readout without moving the plot", async ({
                 point: last.id,
                 value: 7.5,
                 breakBefore: true,
-                ...(formatted && { display: "≤ 7.5" })
+                display: display[2]
               }
             ]
           }
@@ -335,16 +336,16 @@ test("a pinned sample can change its readout without moving the plot", async ({
       }
     ]
   });
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: input(false) })
-  );
-  await page.route(`${root}events`, (route) =>
-    route.fulfill({ json: input(true) })
-  );
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: input([]) });
+  });
+  await page.route(`${root}events`, async (route) => {
+    await route.fulfill({ json: input(["0.0", "12.35", "≤ 7.5"]) });
+  });
   await page.goto(root);
   const plot = page.getByRole("button", { name: /Pin reading/u });
-  const geometry = () =>
-    plot
+  const geometry = async () =>
+    await plot
       .locator("path")
       .evaluateAll((paths) => paths.map((path) => path.getAttribute("d")));
   await expect(plot).toHaveAccessibleName(
@@ -390,12 +391,17 @@ test("keeps a first reading selectable as more observations arrive", async ({
   };
   const posts: string[] = [];
   let document: typeof waiting | typeof firstReading = waiting;
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: document })
-  );
-  await page.route(`${root}events`, (route) => {
-    posts.push(route.request().postDataJSON().point);
-    return route.fulfill({ json: posts.length === 1 ? many : firstReading });
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: document });
+  });
+  await page.route(`${root}events`, async (route) => {
+    posts.push(
+      z.object({ point: z.string() }).parse(route.request().postDataJSON())
+        .point
+    );
+    await route.fulfill({
+      json: posts.length === 1 ? many : firstReading
+    });
   });
   await page.goto(root);
   await expect(page.getByText("Waiting for readings")).toBeVisible();
@@ -435,13 +441,16 @@ test("pins by keyboard across a refresh and forgets a removed instant", async ({
       samples: row.samples.slice(1)
     }))
   };
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: weather })
-  );
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: weather });
+  });
   const posts: string[] = [];
-  await page.route(`${root}events`, (route) => {
-    posts.push(route.request().postDataJSON().point);
-    return route.fulfill({
+  await page.route(`${root}events`, async (route) => {
+    posts.push(
+      z.object({ point: z.string() }).parse(route.request().postDataJSON())
+        .point
+    );
+    await route.fulfill({
       json: {
         ...weather,
         layout: [
@@ -520,9 +529,11 @@ test("the viewer rejects an unknown point before rendering", async ({
   const series = [
     { ...timeline.series[0], samples: [{ point: "unknown", value: null }] }
   ];
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: { ...weather, layout: [{ ...timeline, series }] } })
-  );
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({
+      json: { ...weather, layout: [{ ...timeline, series }] }
+    });
+  });
   await page.goto(root);
   await expect(page.getByRole("alert")).toHaveText("Invalid Stage document.");
   await expect(page.getByRole("button", { name: /Pin reading/u })).toHaveCount(
@@ -532,6 +543,7 @@ test("the viewer rejects an unknown point before rendering", async ({
 
 test.describe("touch exploration", () => {
   test.use({ hasTouch: true, offline: true, reducedMotion: "reduce" });
+
   test("shows a long reading as text without overflowing the plot", async ({
     page
   }) => {
@@ -565,6 +577,7 @@ test.describe("touch exploration", () => {
     await checkTheme("light");
     await checkTheme("dark");
   });
+
   for (const width of [320, 390, 1280]) {
     test(`reads both charts offline at ${width}px`, async ({ page }) => {
       const requests: string[] = [];

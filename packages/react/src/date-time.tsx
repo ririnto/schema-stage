@@ -27,7 +27,9 @@ const offsetLabel = (instant: number) => {
 
 const subscribe = (refresh: () => void) => {
   document.addEventListener("visibilitychange", refresh);
-  return () => document.removeEventListener("visibilitychange", refresh);
+  return () => {
+    document.removeEventListener("visibilitychange", refresh);
+  };
 };
 
 const editTime = (target: HTMLInputElement, local: boolean) => {
@@ -68,7 +70,7 @@ export const DateTime = ({
     : "";
   const options = local && time ? instants(wall) : [];
   const ambiguous = options.length > 1;
-  const gap = local && time && options.length === 0;
+  const gap = local && time !== "" && options.length === 0;
   const notice = `${input.id}-zone`;
   return (
     <>
@@ -76,14 +78,16 @@ export const DateTime = ({
         {...input}
         type="datetime-local"
         step="any"
-        disabled={input.disabled || !zone}
+        disabled={input.disabled === true || !zone}
         aria-describedby={
           [input["aria-describedby"], local && notice]
             .filter(Boolean)
             .join(" ") || undefined
         }
         value={zone ? time : ""}
-        onChange={({ currentTarget }) => update(editTime(currentTarget, local))}
+        onChange={({ currentTarget }) => {
+          update(editTime(currentTarget, local));
+        }}
       />
       {local && Boolean(zone) && (
         <small id={notice} aria-live="polite">
@@ -97,9 +101,9 @@ export const DateTime = ({
           aria-labelledby={`${input.id}-label ${notice}`}
           disabled={input.disabled}
           value={qualified ? String(instant) : ""}
-          onChange={({ currentTarget }) =>
-            update(new Date(Number(currentTarget.value)).toISOString())
-          }
+          onChange={({ currentTarget }) => {
+            update(new Date(Number(currentTarget.value)).toISOString());
+          }}
         >
           <option value="" disabled>
             Choose an offset

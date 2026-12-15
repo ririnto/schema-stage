@@ -21,7 +21,7 @@ ok(
 );
 const script = result.output.find((file) => file.type === "chunk");
 const style = result.output.find((file) => file.type === "asset");
-ok(script?.isEntry && style && style.fileName.endsWith(".css"));
+ok(script?.isEntry === true && style?.fileName.endsWith(".css") === true);
 ok(typeof style.source === "string" && !/<\/style/iu.test(style.source));
 const code = script.code.replaceAll(/<\/script/giu, (tag) =>
   tag.replace("/", "\\/")

@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 import cli from "../../apps/cli/package.json" with { type: "json" };
 import core from "../../packages/core/package.json" with { type: "json" };
 import react from "../../packages/react/package.json" with { type: "json" };
+import { object, text } from "./json.ts";
 
 export const packages = [core, react, cli];
 export const { version } = core;
@@ -88,16 +89,18 @@ const inspect = (pkg: Package, archive: string): Archive => {
       .every((entry) => entry.startsWith("-")),
     `Expected regular files for ${name}`
   );
-  const manifest = JSON.parse(
-    execFileSync("tar", ["-xOzf", "-", "package/package.json"], options)
+  const manifest = object(
+    JSON.parse(
+      execFileSync("tar", ["-xOzf", "-", "package/package.json"], options)
+    )
   );
-  const dependencies =
+  const dependencies: Record<string, string> =
     name === core.name
-      ? { zod: manifest.dependencies.zod }
+      ? { zod: text(object(manifest.dependencies).zod) }
       : { [core.name]: version };
   if (name === core.name) {
     const catalog = readFileSync("pnpm-workspace.yaml", "utf-8").split("\n");
-    const { zod } = manifest.dependencies;
+    const { zod } = dependencies;
     ok(
       typeof zod === "string" &&
         zod.startsWith("^") &&
@@ -114,8 +117,9 @@ const inspect = (pkg: Package, archive: string): Archive => {
     name,
     version,
     bytes,
-    dependencies: manifest.dependencies,
-    peerDependencies: manifest.peerDependencies,
+    dependencies,
+    peerDependencies:
+      "peerDependencies" in pkg ? pkg.peerDependencies : undefined,
     repository
   };
 };
