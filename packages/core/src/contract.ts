@@ -321,6 +321,50 @@ const leaf = z.discriminatedUnion("type", [
   z
     .strictObject({
       ...common,
+      type: z.literal("timeline"),
+      title: label,
+      event: identifier.optional(),
+      points: z
+        .array(
+          z.strictObject({
+            id: identifier,
+            at: z.string().regex(z.regexes.datetime({ precision: 0 })),
+          })
+        )
+        .min(2)
+        .max(2048)
+        .describe(
+          "Unique point IDs in strictly increasing UTC order, with whole seconds."
+        ),
+      series: z
+        .array(
+          z.strictObject({
+            id: identifier,
+            label,
+            unit: label,
+            samples: z
+              .array(
+                z.strictObject({
+                  point: identifier,
+                  value: z.number().nullable(),
+                })
+              )
+              .min(1)
+              .max(2048)
+              .describe(
+                "Reference each timeline point at most once. Omitted points and null values leave gaps."
+              ),
+          })
+        )
+        .min(1)
+        .max(8),
+    })
+    .describe(
+      "Compare series on one time axis and optionally emit a point event."
+    ),
+  z
+    .strictObject({
+      ...common,
       type: z.literal("form"),
       title: label,
       fields: z.array(field).min(1),

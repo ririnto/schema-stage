@@ -1,0 +1,224 @@
+import { expect, test } from "@playwright/test";
+
+import weather from "../examples/timeline.json" with { type: "json" };
+
+const root = "http://127.0.0.1:4174/";
+const [timeline] = weather.layout;
+const preview = new URL("../dist/preview.html", import.meta.url).href;
+
+test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
+  page,
+}) => {
+  const series = timeline.series.map((row) => ({
+    ...row,
+    samples: [...row.samples.slice(3), ...row.samples.slice(0, 3)],
+  }));
+  const second = { ...timeline, id: "other", title: "Other", series };
+  const layout = [
+    { ...timeline, series },
+    { type: "group", id: "nested", columns: 1, children: [second] },
+    {
+      type: "chart",
+      id: "bars",
+      title: "Bars",
+      points: [{ id: "t0900", label: "A", value: 4 }],
+    },
+  ];
+  const posts: unknown[] = [];
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: { ...weather, layout } })
+  );
+  await page.route(`${root}events`, (route) => {
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto(root);
+  const first = page.getByRole("region", { name: timeline.title });
+  const plot = first.getByRole("button", { name: /Pin reading/u });
+  await expect(plot).toBeVisible();
+  const width = await plot.evaluate((el) => el.getBoundingClientRect().width);
+  await plot.hover({ position: { x: width / 3, y: 220 } });
+  await expect(plot).toHaveAccessibleName(
+    /10:00:00 UTC, Air temperature 2 °C, Wind speed 0 m\/s/u
+  );
+  const position = { x: width / 4, y: 60 };
+  await plot.hover({ position });
+  await expect(plot).toHaveAccessibleName(
+    /09:00:00 UTC, Air temperature 0 °C, Wind speed Missing/u
+  );
+  await expect(plot.locator("path")).toHaveCount(2);
+  const segments = await plot
+    .locator("path")
+    .evaluateAll((paths) =>
+      paths.map((path) => path.getAttribute("d")?.match(/M/gu)?.length)
+    );
+  expect(segments).toEqual([2, 2]);
+  expect(posts).toEqual([]);
+  await plot.click({ position });
+  await expect(first.getByRole("button", { name: "Unpin" })).toBeVisible();
+  await plot.hover({ position: { x: width * 0.8, y: 220 } });
+  await expect(plot).toHaveAccessibleName(/09:00:00 UTC/u);
+  await expect(
+    page
+      .getByRole("region", { name: "Other" })
+      .getByRole("button", { name: /Pin reading/u })
+  ).toHaveAccessibleName(/18:00:00 UTC/u);
+  await expect(page.getByRole("region", { name: "Bars" })).toContainText("4");
+  await first.getByRole("button", { name: "Unpin" }).click();
+  await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+  await plot.hover({ position: { x: (width * 7) / 12, y: 220 } });
+  await expect(plot).toHaveAccessibleName(
+    /13:00:00 UTC, Air temperature Missing .*Wind speed 8 m\/s/u
+  );
+  expect(posts).toEqual([
+    { type: "point", event: "inspect", source: "harbor", point: "t0900" },
+  ]);
+});
+
+test("pins by keyboard across a refresh and forgets a removed instant", async ({
+  page,
+}) => {
+  const [air, wind] = timeline.series;
+  const replacement = {
+    ...timeline,
+    points: timeline.points.slice(1),
+    series: [wind, air].map((row) => ({
+      ...row,
+      samples: row.samples.slice(1),
+    })),
+  };
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: weather })
+  );
+  const posts: string[] = [];
+  await page.route(`${root}events`, (route) => {
+    posts.push(route.request().postDataJSON().point);
+    return route.fulfill({
+      json: {
+        ...weather,
+        layout: [
+          posts.length === 1
+            ? replacement
+            : {
+                ...timeline,
+                points: timeline.points.slice(0, 3),
+                series: [{ ...air, samples: air.samples.slice(0, 3) }],
+              },
+        ],
+      },
+    });
+  });
+  await page.goto(root);
+  const plot = page.getByRole("button", { name: /Pin reading/u });
+  await plot.press("Home");
+  await expect(plot).toHaveCSS("outline-style", "solid");
+  await plot.press("ArrowRight");
+  await plot.press("ArrowRight");
+  await plot.press("ArrowRight");
+  await plot.press("ArrowRight");
+  await expect(plot).toHaveAccessibleName(/09:30:00 UTC/u);
+  expect(posts).toEqual([]);
+  await plot.press("Enter");
+  await expect(plot).toHaveAccessibleName(
+    /09:30:00 UTC, Wind speed 2 m\/s, Air temperature 1 °C/u
+  );
+  await expect(plot).toBeFocused();
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await plot.press("Escape");
+  await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+  await plot.press("ArrowLeft");
+  await plot.press("Space");
+  await expect(plot).toHaveAccessibleName(/08:00:00 UTC/u);
+  await expect(plot).toHaveAttribute("aria-pressed", "false");
+  expect(posts).toEqual(["t0930", "t1700"]);
+});
+
+test("keeps dense and isolated readings reachable without a host event", async ({
+  page,
+}) => {
+  const points = Array.from({ length: 2048 }, (_, i) => ({
+    id: `p${i}`,
+    at: new Date(i * 1000).toISOString().replace(".000Z", "Z"),
+  }));
+  const series = [
+    { ...timeline.series[0], samples: [{ point: "p1", value: -5 }] },
+    {
+      ...timeline.series[1],
+      samples: points.map(({ id }, i) => ({ point: id, value: i })),
+    },
+  ];
+  const layout = [{ ...timeline, event: undefined, points, series }];
+  await page.goto(`${root}#local`);
+  await page.getByLabel("Local document").setInputFiles({
+    name: "dense.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ ...weather, events: [], layout })),
+  });
+  const plot = page.getByRole("button", { name: /Pin reading/u });
+  await plot.press("Home");
+  await plot.press("ArrowRight");
+  await plot.press("Enter");
+  await expect(plot).toHaveAccessibleName(
+    /00:00:01 UTC, Air temperature -5 °C, Wind speed 1 m\/s/u
+  );
+  await expect(page.locator("pre")).toHaveText("No events yet.");
+  await plot.press("End");
+  await expect(plot).toHaveAccessibleName(/2047 m\/s/u);
+});
+
+test("the viewer rejects an unknown point before rendering", async ({
+  page,
+}) => {
+  const series = [
+    { ...timeline.series[0], samples: [{ point: "unknown", value: null }] },
+  ];
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: { ...weather, layout: [{ ...timeline, series }] } })
+  );
+  await page.goto(root);
+  await expect(page.getByRole("alert")).toHaveText("Invalid Stage document.");
+  await expect(page.getByRole("button", { name: /Pin reading/u })).toHaveCount(
+    0
+  );
+});
+
+test.describe("touch exploration", () => {
+  test.use({ hasTouch: true, offline: true, reducedMotion: "reduce" });
+  for (const width of [320, 390, 1280]) {
+    test(`reads both charts offline at ${width}px`, async ({ page }) => {
+      const requests: string[] = [];
+      page.on("request", (request) => {
+        if (request.url() !== preview) {
+          requests.push(request.url());
+        }
+      });
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(preview);
+      await page.getByRole("button", { name: "Timeline" }).tap();
+      const plot = page.getByRole("button", { name: /Pin reading/u });
+      const x = await plot.evaluate(
+        (el) => el.getBoundingClientRect().width / 4
+      );
+      await plot.tap({ position: { x, y: 220 } });
+      const checkTheme = async (colorScheme: "light" | "dark") => {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator(".schema-stage")).toHaveAttribute(
+          "data-theme",
+          colorScheme
+        );
+        await expect(plot).toHaveAccessibleName(
+          /09:00:00 UTC, Air temperature 0 °C, Wind speed Missing/u
+        );
+        await expect(page.locator("pre")).toContainText('"point": "t0900"');
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth)
+        ).toBeLessThanOrEqual(width);
+      };
+      await checkTheme("light");
+      await checkTheme("dark");
+      await page.getByRole("button", { name: "Unpin" }).tap();
+      await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+      expect(requests).toEqual([]);
+    });
+  }
+});

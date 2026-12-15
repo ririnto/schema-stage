@@ -5,6 +5,7 @@ import controls from "../examples/controls.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 import steps from "../examples/steps.json" with { type: "json" };
+import timeline from "../examples/timeline.json" with { type: "json" };
 import { stageDocument, stageSchema } from "../packages/core/src/contract.ts";
 
 await Promise.all(
@@ -13,7 +14,7 @@ await Promise.all(
       file: "schema.json",
       id: "document",
       source: stageDocument,
-      examples: [controls, schedule, notes, steps],
+      examples: [controls, schedule, notes, steps, timeline],
     },
     {
       file: "meta-schema.json",

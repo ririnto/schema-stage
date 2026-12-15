@@ -25,10 +25,11 @@ For a local preview, [start with the file picker](http://127.0.0.1:4174/#local) 
 
 ## Offline preview
 
-Run `pnpm build` from the repository root after installing dependencies. Copy just `dist/preview.html` and open it directly in a browser. The file includes the viewer, its styles and two examples. It needs no server or network connection.
+Run `pnpm build` from the repository root after installing dependencies. Copy just `dist/preview.html` and open it directly in a browser. The file includes the viewer, its styles and three examples. It needs no server or network connection.
 
 - **Matrix** opens the [signal atlas](../../examples/matrix.json). Select a cell or chart peak to see the event below the document.
 - **Notes** opens the [observation form](../../examples/notes.json). Edit the text, confirm the review and choose **Save** to inspect the submitted values.
+- **Timeline** compares [synthetic weather readings](../../examples/timeline.json). Pin 09:00 UTC to see a temperature of 0 °C and a missing wind reading. The event below identifies the instant.
 - **Open file** replaces the example with a Stage JSON document. Picking a file or switching examples clears the previous draft and event, even if the new document is invalid.
 
 **Latest event** shows what a host would receive. The offline viewer never sends that event or applies a host response. Its content security policy allows only the bundled script by hash, permits inline styles for layout and blocks network connections. The hosted files remain separate in `apps/viewer/dist/`.

@@ -128,6 +128,7 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 | `link` | `label`, `destination` identifier | Shared `when` condition |
 | `grid` | `title`, `columns` from 1 to 24, `event`, nonempty `cells` | `headers` with one label per column |
 | `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
+| `timeline` | `title`, `points`, `series` | `event` reports an explicit pin |
 | `table` | `title`, nonempty `columns`, `rows` | `actionsLabel` for the action column, `empty` for a table with no rows |
 | `button` | `label`, `event` | `tone`, `disabled` |
 | `form` | `title`, nonempty `fields`, `submit` label, `event` | `reset`, `disabled`, `submitDisabled`. Each field has `ref` and optional `when`, `disabled`, `multiline`, `timeZone` |
@@ -158,6 +159,17 @@ Use a nonblank label and a destination ID. The [React host](../packages/react/RE
 
 A status is static by default. Set `live.mode` to `"polite"` for the [status role](https://www.w3.org/TR/wai-aria-1.2/#status) or `"assertive"` for an urgent [alert](https://www.w3.org/TR/wai-aria-1.2/#alert). Each role implies an atomic live region. Use `live.name` for a stable, nonblank accessible name such as “Progress”. The visible `label` carries the changing message. Keep the document and node IDs stable and update the label in place. Avoid repeating the message in another live region.
 
+### Timelines
+
+Use one `timeline` per set of related plots. In the [weather example](../examples/timeline.json), the air temperature reaches 0 °C at 09:00 UTC while the wind reading is missing. Run `schema-stage check examples/timeline.json` to check the document.
+
+- Declare 2 to 2,048 points in strictly increasing time order. Each has a unique `id` and an `at` timestamp such as `2026-02-12T09:00:00Z` in UTC with whole seconds. The first and last points bound the shared axis. Spacing follows elapsed time.
+- Supply 1 to 8 series in display order. Each has a unique `id`, a `label`, a `unit` and 1 to 2,048 samples. Each sample references one point by ID, such as `{"point":"t0900","value":0}`. Each series can reference a point once, in any order. Values may be negative. Each plot has its own vertical scale including zero.
+- To show a gap, keep the instant in `points` and either omit that series' sample or set its value to `null`. A measured zero stays on the line. The renderer connects adjacent measured points even when their times are far apart. It cannot infer an observation schedule.
+- The document schema describes the node shape. The field meta-schema covers only `document.schema`. The parser and CLI also check time order, unique IDs, sample references and declared events.
+
+The cursor starts at the last instant. Hover over either plot or focus the plots and use arrow keys, Home or End to explore. Click, tap, press Enter or press Space to pin. Only pinning sends the optional `point` event. Unpin or press Escape to return to the latest time. Moving with the keyboard starts a new preview. Each timeline keeps its own selection while mounted. A replacement document can update values or reorder series at the pinned timestamp. Removing that timestamp clears the pin.
+
 ### Grids, charts, tables and themes
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
@@ -179,7 +191,7 @@ The theme control uses native radios. Supply `oneOf` with one `{ const, title }`
 | Type     | Additional payload                                 |
 | -------- | -------------------------------------------------- |
 | `select` | `cell`, the grid cell ID                           |
-| `point`  | `point`, the chart point ID                        |
+| `point`  | `point`, the chart or timeline point ID            |
 | `row`    | `row`, the table row ID                            |
 | `action` | No extra fields                                    |
 | `submit` | `values`, the active fields of the submitting form |
