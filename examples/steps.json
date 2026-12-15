@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "steps",
+  "events": ["inspect"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "data": {},
+  "layout": [
+    {
+      "type": "grid",
+      "id": "progress",
+      "title": "Steps",
+      "columns": 3,
+      "event": "inspect",
+      "cells": [
+        { "id": "start", "label": "Start", "selected": true },
+        { "id": "review", "label": "Review", "current": "step" },
+        { "id": "finish", "label": "Finish", "disabled": true }
+      ]
+    }
+  ]
+}

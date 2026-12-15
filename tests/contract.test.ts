@@ -9,6 +9,7 @@ import filtered from "../examples/filtered.json" with { type: "json" };
 import matrix from "../examples/matrix.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
+import steps from "../examples/steps.json" with { type: "json" };
 
 const ajv = new Ajv2020({ strict: true });
 const validate = ajv.compile(schema);
@@ -45,7 +46,7 @@ const table = {
 };
 
 describe("the shipped draft 2020-12 contract", () => {
-  it.each([matrix, filtered, controls, schedule, notes, base])(
+  it.each([matrix, filtered, controls, schedule, notes, steps, base])(
     "accepts $id with both validators",
     (document) => {
       expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
@@ -55,6 +56,32 @@ describe("the shipped draft 2020-12 contract", () => {
       ).toBe(true);
       expect(ajv.validateSchema(document.schema)).toBe(true);
       expect(parseStageDocument(document)).toEqual(document);
+    }
+  );
+  it.each(["page", "step", "location", "date", "time", "true"])(
+    "allows one current cell per grid for %s",
+    (current) => {
+      const cells = [{ id: "a", label: "A", current, selected: true }];
+      const document = {
+        ...base,
+        layout: [
+          { ...grid, cells },
+          { ...grid, id: "other", cells },
+        ],
+      };
+      expect(validate(document)).toBe(true);
+      expect(parseStageDocument(document)).toEqual(document);
+    }
+  );
+  it.each(["", "false", "today", "DATE", true, false, null, 1])(
+    "rejects an invalid current token %j",
+    (current) => {
+      const document = {
+        ...base,
+        layout: [{ ...grid, cells: [{ id: "a", label: "A", current }] }],
+      };
+      expect(validate(document)).toBe(false);
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
     }
   );
   it.each([
@@ -71,6 +98,27 @@ describe("the shipped draft 2020-12 contract", () => {
     { layout: [{ ...text, value: { ref: "https://example.invalid/data" } }] },
     { layout: [{ ...button, type: "custom" }] },
     { layout: [{ ...grid, columns: 0 }] },
+    {
+      layout: [
+        {
+          ...grid,
+          cells: [
+            { id: "a", label: "A", current: "date" },
+            { id: "b", label: "B", current: "step", disabled: true },
+          ],
+        },
+      ],
+    },
+    {
+      layout: [
+        {
+          type: "chart",
+          id: "chart",
+          title: "Chart",
+          points: [{ id: "a", label: "A", value: 1, current: "step" }],
+        },
+      ],
+    },
     { schema: { ...base.schema, additionalProperties: true } },
     {
       schema: {

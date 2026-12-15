@@ -2,6 +2,7 @@ import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import notes from "../examples/notes.json" with { type: "json" };
+import steps from "../examples/steps.json" with { type: "json" };
 
 const root = "http://127.0.0.1:4174/";
 const form = `${root}notes/`;
@@ -60,6 +61,87 @@ test("describes grid buttons by their current column across document updates", a
   await expect(stable).toHaveAccessibleDescription("West");
   await expect(disabled).toHaveCount(0);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`keeps current and selected grid cells independent in ${colorScheme}`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    const [grid] = steps.layout;
+    const [start, review, finish] = grid.cells;
+    const update = (current?: "step" | "date") => ({
+      ...steps,
+      layout: [
+        {
+          ...grid,
+          cells: [
+            { ...start, selected: false },
+            {
+              ...review,
+              selected: true,
+              current: current === "step" ? current : undefined,
+            },
+            { ...finish, current: current === "date" ? current : undefined },
+          ],
+        },
+      ],
+    });
+    const documents = [steps, update("date"), update()];
+    await page.route(`${root}stage.json`, (route) =>
+      route.fulfill({ json: documents.shift() })
+    );
+    await page.route(`${root}events`, (route) =>
+      route.fulfill({ json: update("step") })
+    );
+    await page.goto(root);
+    const first = page.getByRole("button", { name: "Start" });
+    const second = page.getByRole("button", { name: "Review" });
+    const third = page.getByRole("button", { name: "Finish" });
+    await expect(second).toHaveAttribute("aria-current", "step");
+    await expect(second).toHaveAttribute("aria-pressed", "false");
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(first).not.toHaveAttribute("aria-current");
+    await first.focus();
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(second).toBeFocused();
+    const sent = page.waitForRequest(`${root}events`);
+    await page.keyboard.press("Enter");
+    const request = await sent;
+    expect(request.postDataJSON()).toEqual({
+      type: "select",
+      event: "inspect",
+      source: "progress",
+      cell: "review",
+    });
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await expect(second).toHaveAttribute("aria-current", "step");
+    await expect(second).toBeFocused();
+    await expect(first).toHaveAttribute("aria-pressed", "false");
+    if (browserName === "chromium") {
+      await page.emulateMedia({ colorScheme, forcedColors: "active" });
+      expect(
+        await second.evaluate((cell) => {
+          const marker = getComputedStyle(cell, "::after");
+          return (
+            marker.content !== "none" && marker.borderBlockEndWidth !== "0px"
+          );
+        })
+      ).toBe(true);
+    }
+    const reload = page.getByRole("button", { name: "Reload document" });
+    await reload.press("Enter");
+    await expect(second).not.toHaveAttribute("aria-current");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await expect(third).toHaveAttribute("aria-current", "date");
+    await expect(third).toBeDisabled();
+    await reload.press("Enter");
+    await expect(third).not.toHaveAttribute("aria-current");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await expect(reload).toBeFocused();
+  });
+}
 
 test("one build renders two hosts and applies only explicit events", async ({
   page,

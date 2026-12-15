@@ -183,6 +183,7 @@ const Grid = ({
             type="button"
             key={`cell-${cell.id}`}
             disabled={cell.disabled}
+            aria-current={cell.current}
             aria-describedby={node.headers ? columnId(index) : undefined}
             aria-pressed={Boolean(cell.selected)}
             data-tone={cell.tone}

@@ -27,7 +27,11 @@ const render = (input: unknown) =>
     })
   );
 match(render(JSON.parse(readFileSync(0, "utf-8"))), /Signal matrix/u);
-const [example, schedule, notes] = schema.examples;
+const [example, schedule, notes, steps] = schema.examples;
+match(
+  render(steps),
+  /<button[^>]*aria-current="step"[^>]*aria-pressed="false"/u
+);
 deepStrictEqual(example.schema, meta.examples[0]);
 const html = render(example);
 for (const { $ref } of meta.$defs.Property.oneOf) {
