@@ -226,6 +226,8 @@ main
   max-width: 8rem;
 }
 .stage-grid-cells button {
+  white-space: pre-line;
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
   align-items: center;

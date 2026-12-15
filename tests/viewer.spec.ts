@@ -630,7 +630,7 @@ const measurements = {
       headers,
       cells: Array.from({ length: 21 }, (_, index) => ({
         id: `sample-${index}`,
-        label: `S${index + 1}`,
+        label: index === 2 ? "S3\nNorth" : `S${index + 1}`,
         annotation: annotations[index % annotations.length],
         selected: index === 6,
         disabled: index === 4,
@@ -653,6 +653,22 @@ for (const width of [320, 390, 1280]) {
     await expect(cells).toHaveCount(21);
     const first = cells.first();
     await expect(first).toHaveAccessibleName(`S1 ${annotations[0]}`);
+    const third = cells.nth(2);
+    await expect(third).toHaveAccessibleName(`S3 North ${annotations[2]}`);
+    await expect.soft(third.locator("span")).toHaveText(/S3\nNorth/u, {
+      useInnerText: true,
+    });
+    const splitWords = await third.locator("small").evaluate((annotation) => {
+      const range = document.createRange();
+      let offset = 0;
+      return annotation.textContent.split(" ").filter((word) => {
+        range.setStart(annotation.childNodes[0], offset);
+        range.setEnd(annotation.childNodes[0], offset + word.length);
+        offset += word.length + 1;
+        return range.getClientRects().length > 1;
+      });
+    });
+    expect(splitWords).toEqual([]);
     const bounds = await first.evaluate((cell) => ({
       width: cell.clientWidth,
       height: cell.clientHeight,
