@@ -351,6 +351,7 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     await expect(alert).toContainText("Reload document");
     await expect(alert).toBeInViewport();
     await expect(save).toBeFocused();
+    await expect(save).toBeInViewport({ ratio: 0.99 });
     await page.keyboard.press("Enter");
     await page.keyboard.press("Space");
     await save.click();
@@ -365,7 +366,15 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     await save.press("Enter");
     await page.evaluate(() => document.forms[0].requestSubmit());
     await page.unroute(`${form}stage.json`);
+    const reads: Route[] = [];
+    await page.route(`${form}stage.json`, (route) => {
+      reads.push(route);
+    });
     await reload.press("Enter");
+    await expect.poll(() => reads.length).toBe(1);
+    await save.press("Enter");
+    await page.evaluate(() => document.forms[0].requestSubmit());
+    await reads[0].continue();
     await expect(alert).toHaveCount(0);
     await expect(page.getByText("Loading document…")).toHaveCount(0);
     await expect(subject).toHaveValue("Draft");
@@ -375,6 +384,33 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     await expect(page.getByText("Received", { exact: true })).toBeVisible();
   });
 }
+
+test("a local file stays independent of an unconfirmed host event", async ({
+  page,
+}) => {
+  const posts: string[] = [];
+  await page.route(`${form}events`, (route) => {
+    posts.push(route.request().method());
+    return route.abort();
+  });
+  await page.goto(form);
+  const save = page.getByRole("button", { name: "Save" });
+  await page.getByLabel("I have reviewed").check();
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("Could not confirm");
+  await page.getByLabel("Local document").setInputFiles("examples/notes.json");
+  await page.getByLabel("Subject").fill("Local observation");
+  await page.getByLabel("I have reviewed").check();
+  await save.click();
+  await expect(page.locator("pre")).toContainText("Local observation");
+  await page.route(`${form}stage.json`, (route) =>
+    route.fulfill({ status: 204 })
+  );
+  await page.getByRole("button", { name: "Return to host" }).click();
+  await expect(page.getByText("No document available")).toBeVisible();
+  await expect(save).toHaveCount(0);
+  expect(posts).toEqual(["POST"]);
+});
 
 test("recovers from empty, invalid and failed requests without following redirects or replaying", async ({
   page,

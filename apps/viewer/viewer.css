@@ -120,6 +120,15 @@ main > [role="alert"] {
   color: light-dark(#902635, #ffb3bc);
   font-weight: 600;
 }
+main > .uncertain {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-block: -16px 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: light-dark(#fff0f1, #3b222e);
+}
 .empty,
 .events {
   border: 1px solid var(--line);
@@ -201,6 +210,15 @@ main
   .schema-stage
   button:enabled:not(form button[type="button"], button[type="reset"]) {
   cursor: progress;
+  opacity: 0.6;
+}
+
+main
+  > .uncertain
+  + div
+  .schema-stage
+  button:enabled:not(form button[type="button"], button[type="reset"]) {
+  cursor: not-allowed;
   opacity: 0.6;
 }
 
