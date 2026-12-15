@@ -2,15 +2,17 @@ import { createHash } from "node:crypto";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { packages, version } from "../.github/scripts/archive.ts";
+import { packages } from "../.github/scripts/archive.ts";
 import { confirmTags, publication } from "../.github/scripts/registry.ts";
 
 vi.mock("node:timers/promises", () => ({
   setTimeout: async () => {}
 }));
 
+const version = "0.9.0";
 const pkg = {
   ...packages[0],
+  version,
   dependencies: { zod: "^4.0.0" },
   bytes: Buffer.from("archive")
 };
