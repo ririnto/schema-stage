@@ -21,6 +21,16 @@ For a local preview, [start with the file picker](http://127.0.0.1:4174/#local) 
 
 **Open file** starts a fresh preview. **Return to host** discards the preview and requests the host document. Switching sources discards edits even if the documents have the same ID.
 
+## Offline preview
+
+Run `pnpm build` from the repository root after installing dependencies. Copy just `dist/preview.html` and open it directly in a browser. The file includes the viewer, its styles and two examples. It needs no server or network connection.
+
+- **Matrix** opens the [signal atlas](../../examples/matrix.json). Select a cell or chart peak to see the event below the document.
+- **Notes** opens the [observation form](../../examples/notes.json). Edit the text, confirm the review and choose **Save** to inspect the submitted values.
+- **Open file** replaces the example with a Stage JSON document. Picking a file or switching examples clears the previous draft and event, even if the new document is invalid.
+
+**Latest event** shows what a host would receive. The offline viewer never sends that event or applies a host response. Its content security policy allows only the bundled script by hash, permits inline styles for layout and blocks network connections. The hosted files remain separate in `apps/viewer/dist/`.
+
 ## Mount the build
 
 Copy the contents of `apps/viewer/dist/` to a directory on an HTTP server. Serve `index.html` at the directory URL and keep the relative `assets/` paths intact. Redirect a bare directory name to its trailing-slash URL before serving the page. For example, a page at `/views/current/` reads `/views/current/stage.json` and posts to `/views/current/events`. No rebuild is needed when the mount or document changes.

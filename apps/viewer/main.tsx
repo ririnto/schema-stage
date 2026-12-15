@@ -1,18 +1,40 @@
+import "./jitless";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { z } from "zod";
 
+import matrix from "../../examples/matrix.json?raw";
+import notes from "../../examples/notes.json?raw";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 
 import "@schema-stage/react/style.css";
 import "./viewer.css";
 
-z.config({ jitless: true });
+type Source =
+  | { kind: "host" }
+  | { kind: "file"; file: File }
+  | { kind: "example"; label: string; text: string };
 
-const localStart = location.hash === "#local";
+const offline = import.meta.env.MODE === "offline";
+const examples = offline
+  ? ([
+      { kind: "example", label: "Matrix", text: matrix },
+      { kind: "example", label: "Notes", text: notes },
+    ] as const)
+  : null;
+const initial: Source | null =
+  examples?.[0] ?? (location.hash === "#local" ? null : { kind: "host" });
+
+const readSource = async (source: Source, signal: AbortSignal) => {
+  if (source.kind === "host") {
+    return offline ? null : requestStage(signal);
+  }
+  return parseDocument(
+    source.kind === "file" ? await source.file.text() : source.text
+  );
+};
 
 const messages = {
   idle: "",
@@ -26,17 +48,79 @@ const messages = {
     "Could not confirm the result. Reload to check before trying again.",
 };
 
+const Examples = ({
+  source,
+  load,
+}: {
+  source: Source | null;
+  load: (next: Source) => void;
+}) => (
+  <div className="examples">
+    <fieldset aria-label="Examples">
+      {examples?.map((example) => (
+        <button
+          key={example.label}
+          type="button"
+          aria-pressed={source === example}
+          onClick={() => load(example)}
+        >
+          {example.label}
+        </button>
+      ))}
+    </fieldset>
+    <p>Files stay in this tab. See events below.</p>
+  </div>
+);
+
+const HostButton = ({
+  local,
+  sending,
+  load,
+}: {
+  local: boolean;
+  sending: boolean;
+  load: (next: Source) => void;
+}) => {
+  const label = local ? "Return to host" : "Reload document";
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={sending || undefined}
+      title={label}
+      onClick={() => {
+        if (sending) {
+          return;
+        }
+        if (location.hash === "#local") {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+        load({ kind: "host" });
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d={
+            local
+              ? "M9 5 3 11l6 6M3 11h12a5 5 0 0 1 0 10h-3"
+              : "M20 10a8 8 0 1 0-1 7M20 4v6h-6"
+          }
+        />
+      </svg>
+    </button>
+  );
+};
+
 const Viewer = () => {
   const file = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   const [stage, setStage] = useState<StageDocument | null>(null);
-  const [source, setSource] = useState<{ file?: File } | null>(
-    localStart ? null : {}
-  );
-  const local = source === null || Boolean(source.file);
+  const [source, setSource] = useState<Source | null>(initial);
+  const local = offline || source?.kind !== "host";
+  const sourceLabel = local ? "Local file" : "Host";
   const [last, setLast] = useState<StageEvent>();
   const [status, setStatus] = useState<keyof typeof messages>(
-    localStart ? "idle" : "loading"
+    initial ? "loading" : "idle"
   );
   const pending = ["loading", "sending"].includes(status);
   const failed = ["invalid", "unavailable", "unconfirmed"].includes(status);
@@ -49,9 +133,7 @@ const Viewer = () => {
     active.current = request;
     const read = async () => {
       try {
-        const next = source.file
-          ? parseDocument(await source.file.text())
-          : await requestStage(request.signal);
+        const next = await readSource(source, request.signal);
         if (!request.signal.aborted) {
           setStage(next);
           setStatus("idle");
@@ -71,12 +153,15 @@ const Viewer = () => {
     return () => active.current?.abort();
   }, [source]);
 
-  const load = (picked?: File) => {
+  const load = (next: Source) => {
+    if (next === source) {
+      return;
+    }
     active.current?.abort();
-    setSource({ file: picked });
+    setSource(next);
     setLast(undefined);
     setStatus("loading");
-    if (picked || local) {
+    if (next.kind !== "host" || local) {
       setStage(null);
     }
   };
@@ -129,7 +214,9 @@ const Viewer = () => {
             </svg>
             Schema Stage
           </div>
-          <span className="source">{local ? "Local file" : "Host"}</span>
+          <span className="source">
+            {offline ? "Offline preview" : sourceLabel}
+          </span>
           <button type="button" onClick={() => file.current?.click()}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 17V5h7l2 3h9v3M3 19l3-8h16l-3 8Z" />
@@ -146,44 +233,23 @@ const Viewer = () => {
               const picked = change.target.files?.[0];
               change.target.value = "";
               if (picked) {
-                load(picked);
+                load({ kind: "file", file: picked });
               }
             }}
           />
-          <button
-            type="button"
-            aria-label={local ? "Return to host" : "Reload document"}
-            aria-disabled={status === "sending" || undefined}
-            title={local ? "Return to host" : "Reload document"}
-            onClick={() => {
-              if (status === "sending") {
-                return;
-              }
-              if (location.hash === "#local") {
-                history.replaceState(
-                  null,
-                  "",
-                  location.pathname + location.search
-                );
-              }
-              load();
-            }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d={
-                  local
-                    ? "M9 5 3 11l6 6M3 11h12a5 5 0 0 1 0 10h-3"
-                    : "M20 10a8 8 0 1 0-1 7M20 4v6h-6"
-                }
-              />
-            </svg>
-          </button>
+          {!offline && (
+            <HostButton
+              local={local}
+              sending={status === "sending"}
+              load={load}
+            />
+          )}
         </div>
       </header>
+      {offline && <Examples source={source} load={load} />}
       <main>
         {failed && <p role="alert">{messages[status]}</p>}
-        {local && (
+        {!offline && local && (
           <p className="privacy">
             Local preview · Files and events stay in this tab.
           </p>
