@@ -1,5 +1,16 @@
 # @schema-stage/react
 
+## 0.7.0
+
+### Minor Changes
+
+- 85dd79e: Add optional `labelContext` to grid cells so repeated labels can have distinct accessible names without changing the visible grid.
+
+### Patch Changes
+
+- Updated dependencies [85dd79e]
+  - @schema-stage/core@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
