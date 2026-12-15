@@ -135,7 +135,9 @@ const TimeLabel = ({ at, state }: { at: string; state: string | null }) => (
         <br />
       </>
     )}
-    {timestamp(at)}
+    {at.slice(0, 10)}
+    <span className="stage-time-divider"> · </span>
+    <span>{at.slice(11, 19)} UTC</span>
   </time>
 );
 
@@ -196,8 +198,9 @@ const readout = (
     header,
     compare,
     readings: primary.map((value, i) => ({
-      primary: compare ? `Latest ${value}` : value,
-      secondary: different ? `${state} · ${values[i]}` : null
+      primary: value,
+      secondary: different ? values[i] : null,
+      state
     }))
   };
 };
@@ -307,13 +310,15 @@ export const Timeline = ({
           x2={`${x[selectedIndex]}%`}
           y2="100%"
           stroke="var(--stage-ink)"
+          strokeWidth="1.5"
         />
       )}
       <line
         x1={`${x[index]}%`}
         x2={`${x[index]}%`}
         y2="100%"
-        stroke="var(--stage-ink)"
+        stroke={pinned ? "var(--stage-ink)" : "var(--stage-accent)"}
+        strokeWidth="1.5"
         strokeDasharray={pinned ? undefined : "4 3"}
       />
     </>
@@ -433,7 +438,12 @@ export const Timeline = ({
             >
               <span className="stage-time-heading">
                 <span className={labelClass}>{plot.label}</span>
-                <strong>{readings[i].primary}</strong>
+                <strong>
+                  {compare && (
+                    <span className="stage-time-prefix">Latest </span>
+                  )}
+                  {readings[i].primary}
+                </strong>
               </span>
               {draw && (
                 <svg
@@ -441,6 +451,16 @@ export const Timeline = ({
                   height={compact ? 44 : 100}
                   aria-hidden="true"
                 >
+                  {[0, 25, 50, 75, 100].map((tick) => (
+                    <line
+                      key={tick}
+                      x1={`${tick}%`}
+                      x2={`${tick}%`}
+                      y2="100%"
+                      stroke="var(--stage-line)"
+                      strokeDasharray="2 3"
+                    />
+                  ))}
                   <line
                     x2="100%"
                     y1={`${plot.zero}%`}
@@ -462,20 +482,29 @@ export const Timeline = ({
                       strokeLinejoin="round"
                     />
                   </svg>
-                  {!compact &&
-                    points.length <= 40 &&
+                  {points.length <= 40 &&
                     plot.y.map((cy, j) =>
                       cy === null ? null : (
                         <circle
                           key={points[j].id}
                           cx={`${x[j]}%`}
-                          cy={cy}
-                          r="3"
+                          cy={`${cy}%`}
+                          r={compact ? 2 : 3}
                           fill="currentColor"
                         />
                       )
                     )}
                   {markers}
+                  {preview && plot.y[selectedIndex] !== null && (
+                    <circle
+                      cx={`${x[selectedIndex]}%`}
+                      cy={`${plot.y[selectedIndex]}%`}
+                      r="4"
+                      stroke="var(--stage-ink)"
+                      fill="var(--stage-surface)"
+                      strokeWidth="2"
+                    />
+                  )}
                   {y !== null && (
                     <circle
                       cx={`${x[index]}%`}
@@ -488,10 +517,20 @@ export const Timeline = ({
                   )}
                 </svg>
               )}
+              {!draw && !track && hasRange && (
+                <span className="stage-time-only">Value only</span>
+              )}
               {compare && (
                 <span className="stage-time-comparison">
                   {plot.reserve}
-                  <span>{readings[i].secondary}</span>
+                  {readings[i].secondary !== null && (
+                    <span>
+                      <span className="stage-time-state">
+                        {readings[i].state} ·{" "}
+                      </span>
+                      {readings[i].secondary}
+                    </span>
+                  )}
                 </span>
               )}
             </span>
@@ -514,11 +553,20 @@ export const Timeline = ({
             />
           </svg>
         )}
-        {hasRange && (!compact || track) && (
+        {hasRange && (
           <span className="stage-time-axis">
+            {pin !== undefined && (
+              <span
+                className="stage-time-pin"
+                aria-hidden="true"
+                style={{ left: `${x[selectedIndex]}%` }}
+              />
+            )}
             {[points[0], points[last]].map(({ id, at }) => (
               <time key={id} dateTime={at}>
-                {at.slice(sameDay ? 11 : 0, 19).replace("T", " ")}
+                {at
+                  .slice(sameDay ? 11 : 0, at.slice(16, 19) === ":00" ? 16 : 19)
+                  .replace("T", " ")}
               </time>
             ))}
           </span>

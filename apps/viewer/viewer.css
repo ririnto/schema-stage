@@ -3,12 +3,12 @@
   font:
     400 1rem/1.5 system-ui,
     sans-serif;
-  --paper: light-dark(#fff, #182332);
-  --line: light-dark(#dfe5ec, #334154);
-  --muted: light-dark(#526479, #b0bfd2);
-  --accent: light-dark(#3055c8, #a3b8ff);
-  color: light-dark(#152335, #eef3fd);
-  background: light-dark(#f5f7fa, #10151f);
+  --paper: light-dark(#fffefa, #182428);
+  --line: light-dark(#d9dfda, #34474a);
+  --muted: light-dark(#536467, #acbfbe);
+  --accent: light-dark(#135d94, #88ccff);
+  color: light-dark(#192d30, #edf4f1);
+  background: light-dark(#f5f5f0, #10191c);
 }
 
 :root:has(.schema-stage[data-theme="dark"]) {
@@ -41,12 +41,17 @@ main {
   gap: 9px;
 }
 .bar {
-  min-height: 72px;
+  min-height: 52px;
+  flex-wrap: wrap;
+  padding-block: 8px;
 }
 .brand {
-  font-size: 1.18rem;
-  font-weight: 730;
-  letter-spacing: -0.045em;
+  font:
+    700 1.28rem Charter,
+    Georgia,
+    serif;
+
+  letter-spacing: -0.035em;
   margin-right: auto;
 }
 .source {
@@ -66,7 +71,7 @@ main {
   cursor: pointer;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 7px;
   border: 1px solid var(--line);
   background: var(--paper);
   color: inherit;
@@ -82,14 +87,14 @@ main {
   fill: none;
 }
 .bar button:hover {
-  background: light-dark(#edf1f6, #253244);
+  background: light-dark(#edf2ee, #223437);
 }
 .bar button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 main {
-  padding-block: clamp(24px, 4vw, 46px) 64px;
+  padding-block: clamp(20px, 3vw, 32px) 56px;
 }
 main:has(.schema-stage > .stage-form:only-child) {
   max-width: 720px;
@@ -107,7 +112,7 @@ main:has(.schema-stage > .stage-form:only-child) {
   font-weight: 600;
   font-size: 0.875rem;
   color: var(--paper);
-  background: light-dark(#152335, #eef3fd);
+  background: light-dark(#192d30, #edf4f1);
   pointer-events: none;
 }
 main > [role="alert"],
@@ -129,46 +134,68 @@ main > .uncertain {
   z-index: 1;
   margin-block: -16px 8px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 7px;
   background: light-dark(#fff0f1, #3b222e);
 }
-.empty,
-.events {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
-  padding: 24px;
-}
 .empty {
+  background:
+    radial-gradient(var(--line) 0.75px, transparent 1px) center / 16px 16px,
+    var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   text-align: center;
-  padding-block: 11vh;
+  padding: clamp(44px, 9vh, 96px) 20px;
+  overflow-wrap: anywhere;
+}
+.empty svg {
+  max-width: 100%;
+  color: var(--muted);
+  margin-bottom: 16px;
 }
 .empty p {
   color: var(--muted);
-  margin: 8px auto 0;
-  max-width: 42ch;
+  margin: 12px auto 0;
+  max-width: 38ch;
+  text-wrap: balance;
 }
 .empty h1 {
-  font-size: 1.6rem;
+  font:
+    700 clamp(1.7rem, 3.2vw, 2.5rem)/1.15 Charter,
+    Georgia,
+    serif;
   letter-spacing: -0.04em;
   margin: 0;
 }
 .events {
-  margin-top: 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 22px;
+  margin-top: 22px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
 }
 .events h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.875rem;
 }
 .events pre {
-  white-space: pre-wrap;
+  margin: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
+  font:
+    0.8125rem/1.6 ui-monospace,
+    monospace;
   color: var(--muted);
-  margin-bottom: 0;
+}
+@media (max-width: 36rem) {
+  .events {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 540px) {
   .bar {
-    min-height: 64px;
+    min-height: 48px;
     gap: 6px;
   }
   .brand {
@@ -191,14 +218,21 @@ main > .uncertain {
 .empty button {
   margin-top: 24px;
   padding: 12px 18px;
-  border-radius: 10px;
+  border-radius: 7px;
   font:
     600 0.95rem system-ui,
     sans-serif;
   color: var(--paper);
-  background: light-dark(#152335, #eef3fd);
+  background: light-dark(#192d30, #edf4f1);
   cursor: pointer;
   border: none;
+}
+.empty button:hover {
+  background: var(--accent);
+}
+.empty button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 .feedback[data-pending="false"]:not(:empty) {
   display: block;
@@ -292,7 +326,7 @@ main
   flex-wrap: wrap;
   margin: 0;
   min-width: 0;
-  border-radius: 12px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--paper);
   padding: 3px;
@@ -311,7 +345,7 @@ main
   cursor: pointer;
 }
 .examples button[aria-pressed="true"] {
-  background: light-dark(#e7eeff, #293f61);
+  background: light-dark(#dbeaf5, #213f56);
   color: var(--accent);
 }
 .examples button:hover {

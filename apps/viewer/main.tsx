@@ -334,6 +334,47 @@ const Viewer = () => {
         ) : (
           !pending && (
             <section className="empty">
+              <svg
+                aria-hidden="true"
+                width="176"
+                height="112"
+                viewBox="0 0 176 112"
+                fill="none"
+              >
+                <rect
+                  x="13"
+                  y="10"
+                  width="150"
+                  height="92"
+                  rx="9"
+                  fill="var(--paper)"
+                  stroke="var(--line)"
+                />
+                <path
+                  d="M13 32h150M67 32v70M80 82h68M80 62h68M80 42h68"
+                  stroke="var(--line)"
+                />
+                <path
+                  d="M25 21h28M26 47h25M26 58h16M26 80h21"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="m80 78 16-17 17 7 18-19 16 5"
+                  stroke="var(--accent)"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                />
+                <circle
+                  cx="131"
+                  cy="49"
+                  r="4"
+                  fill="var(--paper)"
+                  stroke="var(--accent)"
+                  strokeWidth="2.5"
+                />
+              </svg>
               <h1>{local ? "Preview a document" : "No document available"}</h1>
               <p>
                 {local

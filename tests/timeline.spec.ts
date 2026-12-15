@@ -69,6 +69,16 @@ test("compact lines share one reading, focus target and point event", async ({
   );
   const lines = plot.locator("svg[aria-hidden]");
   await expect(lines).toHaveCount(4);
+  await expect(plot.getByText("Value only")).toBeVisible();
+  const ranges = await lines.evaluateAll((charts) =>
+    charts.map((chart) => {
+      const { left, right } = chart.getBoundingClientRect();
+      return [left, right];
+    })
+  );
+  for (const range of ranges) {
+    expect(range).toEqual(ranges[0]);
+  }
   const width = await lines
     .first()
     .evaluate((el) => el.getBoundingClientRect().width);
