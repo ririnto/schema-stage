@@ -14,7 +14,7 @@ export const selectReading = (id: string) => {
   }
   const grid = signals.children.find((node) => node.type === "grid");
   const cell = grid?.cells.find((item) => item.id === id);
-  if (!cell?.annotation || cell.disabled) {
+  if (cell?.annotation === undefined || cell.disabled === true) {
     return atlas;
   }
   const children = signals.children.map((node): StageNode => {

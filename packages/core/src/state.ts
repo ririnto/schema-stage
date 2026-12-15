@@ -44,9 +44,9 @@ export const parseFieldValue = (
   }
   if (property.type === "string") {
     if (typeof value !== "string") {
-      return;
+      return undefined;
     }
-    const { length } = [...value];
+    const { length } = value.match(/./gsu) ?? [];
     return length >= (property.minLength ?? 0) &&
       length <= (property.maxLength ?? Infinity)
       ? value
@@ -189,7 +189,8 @@ const requiresFreshConfirmation = (
     next.const === true &&
     (previous.type !== "boolean" ||
       previous.const !== true ||
-      (after.required?.includes(name) && !before.required?.includes(name)))
+      (after.required?.includes(name) === true &&
+        before.required?.includes(name) !== true))
   );
 };
 
@@ -222,7 +223,7 @@ export const reconcileDraft = (
       }
       const property = document.schema.properties[name];
       const oldProperty = draft.document.schema.properties[name];
-      if (draft.edited?.has(name)) {
+      if (draft.edited?.has(name) === true) {
         edited.add(name);
       }
       if (
@@ -261,8 +262,8 @@ export const updateDraft = (
       );
       if (
         field &&
-        !form.disabled &&
-        !field.disabled &&
+        form.disabled !== true &&
+        field.disabled !== true &&
         visible(draft, form) &&
         matchesCondition(draft, field.when)
       ) {
@@ -276,11 +277,11 @@ export const updateDraft = (
     throw new TypeError("Unknown or inactive field.");
   }
   const form = draft.forms.get("reset" in edit ? edit.reset : edit.accept);
-  if (!form || form.disabled || !visible(draft, form)) {
+  if (!form || form.disabled === true || !visible(draft, form)) {
     throw new TypeError("Unknown or inactive form.");
   }
   if ("reset" in edit) {
-    if (!form.reset) {
+    if (form.reset === undefined) {
       throw new TypeError("Reset is not enabled.");
     }
     const values = { ...draft.values };
@@ -311,12 +312,13 @@ export const getFormState = (draft: StageDraft, id: string) => {
       const property = properties[name];
       const value = draft.values[name];
       const parsed = parseFieldValue(property, value);
-      const mandatory = !field.disabled && Boolean(required?.includes(name));
+      const mandatory =
+        field.disabled !== true && Boolean(required?.includes(name));
       const invalid =
-        !field.disabled &&
+        field.disabled !== true &&
         ((mandatory && (value === undefined || value === "")) ||
           (value !== undefined && parsed === undefined));
-      if (!field.disabled && parsed !== undefined) {
+      if (field.disabled !== true && parsed !== undefined) {
         values[name] = parsed;
       }
       return {
@@ -327,13 +329,13 @@ export const getFormState = (draft: StageDraft, id: string) => {
         invalid,
         timeZone: field.timeZone,
         multiline: field.multiline,
-        disabled: Boolean(form.disabled || field.disabled)
+        disabled: form.disabled === true || field.disabled === true
       };
     });
   const changed = draft.changed.has(id);
   const event: Extract<StageEvent, { type: "submit" }> | undefined =
-    form.disabled ||
-    form.submitDisabled ||
+    form.disabled === true ||
+    form.submitDisabled === true ||
     changed ||
     !visible(draft, form) ||
     fields.some((field) => field.invalid)

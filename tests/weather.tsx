@@ -41,8 +41,9 @@ export const Weather = () => {
     id: version === "replace" ? "next" : weather.id,
     layout
   };
-  const select = (id: string, next: TimelineCursor) =>
+  const select = (id: string, next: TimelineCursor) => {
     setCursors((previous) => new Map(previous).set(id, next));
+  };
   const cursor = cursors.get(node.id);
   return (
     <>
@@ -61,7 +62,9 @@ export const Weather = () => {
       </select>
       <select
         aria-label="Document"
-        onChange={(e) => setVersion(e.target.value)}
+        onChange={(e) => {
+          setVersion(e.target.value);
+        }}
       >
         {["initial", "compact", "compare", "shift", "reorder", "replace"].map(
           (name) => (

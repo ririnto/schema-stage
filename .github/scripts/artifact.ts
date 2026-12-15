@@ -1,6 +1,8 @@
 import { ok, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
 
+import { integer, object, objects, text } from "./json.ts";
+
 interface Run {
   id: string;
   sha: string;
@@ -79,26 +81,55 @@ export const selectArtifact = (run: Run, jobs: Job[], uploads: Upload[]) => {
   );
   const [artifact] = matches;
   strictEqual(artifact.expired, false, "Expired upload");
-  if (run.output) {
+  if (run.output !== undefined && run.output.length > 0) {
     strictEqual(String(artifact.id), run.output, "Upload ID mismatch");
   }
   return artifact.id;
 };
 
-const inventory = <T>(id: string, key: "jobs" | "artifacts"): T[] => {
+const inventory = (id: string, key: "jobs" | "artifacts") => {
   const path = `repos/ririnto/schema-stage/actions/runs/${id}/${key}?per_page=100${key === "jobs" ? "&filter=all" : ""}`;
-  const pages: ({ total_count: number } & Record<typeof key, T[]>)[] =
+  const pages = objects(
     JSON.parse(
       execFileSync("gh", ["api", "--paginate", "--slurp", path], {
         encoding: "utf-8"
       })
-    );
-  const items = pages.flatMap((page) => page[key]);
+    )
+  );
+  const items = pages.flatMap((page) => objects(page[key]));
   ok(
     pages.length && pages.every((page) => page.total_count === items.length),
     "Incomplete run inventory"
   );
   return items;
+};
+
+const jobFrom = (job: Record<string, unknown>): Job => ({
+  name: text(job.name),
+  run_id: integer(job.run_id),
+  run_attempt: integer(job.run_attempt),
+  head_sha: text(job.head_sha),
+  status: text(job.status),
+  conclusion: text(job.conclusion),
+  started_at: text(job.started_at),
+  completed_at: text(job.completed_at)
+});
+
+const uploadFrom = (upload: Record<string, unknown>): Upload => {
+  const run = object(upload.workflow_run);
+  ok(typeof upload.expired === "boolean");
+  return {
+    name: text(upload.name),
+    id: integer(upload.id),
+    created_at: text(upload.created_at),
+    expired: upload.expired,
+    digest: text(upload.digest),
+    workflow_run: {
+      id: integer(run.id),
+      head_sha: text(run.head_sha),
+      head_branch: text(run.head_branch)
+    }
+  };
 };
 
 if (import.meta.main) {
@@ -110,18 +141,22 @@ if (import.meta.main) {
   } = process.env;
   const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
   ok(
-    id &&
+    id !== undefined &&
       /^[1-9]\d*$/u.test(id) &&
-      sha &&
-      tag &&
+      sha !== undefined &&
+      sha.length > 0 &&
+      tag !== undefined &&
+      tag.length > 0 &&
       Number.isSafeInteger(attempt) &&
       attempt > 0
   );
   console.log(
     selectArtifact(
       { id, sha, tag, attempt, output },
-      inventory<Job>(id, "jobs"),
-      inventory<Upload>(id, "artifacts")
+      inventory(id, "jobs")
+        .filter((job) => job.name === "check")
+        .map(jobFrom),
+      inventory(id, "artifacts").map(uploadFrom)
     )
   );
 }

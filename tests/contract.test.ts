@@ -294,8 +294,8 @@ describe("the standalone field meta-schema", () => {
   it("makes each supported property discoverable by its control", () => {
     const used = new Set<string>();
     for (const field of Object.values(controls.schema.properties)) {
-      const matches = meta.$defs.Property.oneOf.filter(({ $ref }) =>
-        ajv.getSchema(meta.$id + $ref)?.(field)
+      const matches = meta.$defs.Property.oneOf.filter(
+        ({ $ref }) => ajv.getSchema(meta.$id + $ref)?.(field) === true
       );
       expect(matches).toHaveLength(1);
       used.add(matches[0].$ref);
@@ -504,7 +504,7 @@ describe("timeline measurements", () => {
 });
 
 describe("bindings and event semantics", () => {
-  it.each([
+  it.each<Record<string, unknown>>([
     { events: [] },
     { events: ["send", "send"] },
     { layout: [button, { ...button, label: "Changed" }] },
@@ -539,7 +539,7 @@ describe("bindings and event semantics", () => {
     },
     { schema: { ...base.schema, required: ["unknown"] } },
     { data: { extra: true } },
-    { data: JSON.parse('{"__proto__":true}') },
+    { data: Object.fromEntries([["__proto__", true]]) },
     { data: { constructor: false } },
     { data: { prototype: false } },
     { data: { extra: undefined } }

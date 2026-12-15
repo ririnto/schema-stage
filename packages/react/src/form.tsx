@@ -9,13 +9,14 @@ import type { SchemaStageProps } from "./index.js";
 type Field = ReturnType<typeof getFormState>["fields"][number];
 
 const textBoundsError = (value: string, minimum?: number, maximum?: number) => {
-  const { length } = [...value];
+  const { length } = value.match(/./gsu) ?? [];
   if (minimum !== undefined && length < minimum) {
     return `Enter at least ${minimum} ${minimum === 1 ? "character" : "characters"}.`;
   }
   if (maximum !== undefined && length > maximum) {
     return `Enter no more than ${maximum} ${maximum === 1 ? "character" : "characters"}.`;
   }
+  return null;
 };
 
 const fieldError = (
@@ -31,7 +32,7 @@ const fieldError = (
     !invalid ||
     (!attempted && (confirmation || plainText || value === undefined))
   ) {
-    return;
+    return null;
   }
   if (confirmation) {
     return "Check this box to confirm.";
@@ -70,16 +71,21 @@ const TextInput = ({
   const [textareaFocused, setTextareaFocused] = useState(false);
   const onChange = ({
     currentTarget
-  }: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  }: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     update(currentTarget.value);
-  return multiline || /[\r\n]/u.test(value) || textareaFocused ? (
+  };
+  return multiline === true || /[\r\n]/u.test(value) || textareaFocused ? (
     <textarea
       {...input}
       rows={3}
       value={value}
       onChange={onChange}
-      onFocus={() => setTextareaFocused(true)}
-      onBlur={() => setTextareaFocused(false)}
+      onFocus={() => {
+        setTextareaFocused(true);
+      }}
+      onBlur={() => {
+        setTextareaFocused(false);
+      }}
     />
   ) : (
     <input {...input} type="text" value={value} onChange={onChange} />
@@ -106,8 +112,9 @@ const Control = ({
     disabled: busy || field.disabled,
     "aria-required": required,
     "aria-invalid": Boolean(error),
-    "aria-describedby": property.description ? `${id}-description` : undefined,
-    "aria-errormessage": error ? `${id}-error` : undefined,
+    "aria-describedby":
+      property.description === undefined ? undefined : `${id}-description`,
+    "aria-errormessage": error === null ? undefined : `${id}-error`,
     "data-invalid": field.invalid
   };
   let input;
@@ -117,13 +124,13 @@ const Control = ({
         {...inputProps}
         type="checkbox"
         checked={value === true}
-        onChange={({ currentTarget: { checked } }) =>
+        onChange={({ currentTarget: { checked } }) => {
           update(
             property.const === true && !required && !checked
               ? undefined
               : checked
-          )
-        }
+          );
+        }}
       />
     );
   } else if ("oneOf" in property) {
@@ -200,10 +207,10 @@ const Control = ({
         {required && <span> *</span>}
       </label>
       {input}
-      {property.description && (
+      {property.description !== undefined && (
         <small id={`${id}-description`}>{property.description}</small>
       )}
-      {error && (
+      {error !== null && (
         <small className="stage-error" id={`${id}-error`} role="alert">
           {error}
         </small>
@@ -228,7 +235,7 @@ export const StageForm = ({
   const [failed, setFailed] = useState(false);
   const [submitFocused, setSubmitFocused] = useState(false);
   const busy = pending || Boolean(node.disabled);
-  const submitHeld = pending || node.submitDisabled;
+  const submitHeld = pending || node.submitDisabled === true;
   const [attempted, setAttempted] = useState(false);
   const { fields, changed, event } = getFormState(draft, node.id);
   const title = useId();
@@ -240,15 +247,20 @@ export const StageForm = ({
       noValidate
       onReset={(reset) => {
         reset.preventDefault();
-        if (node.reset && !busy && !submitting.current) {
+        if (node.reset !== undefined && !busy && !submitting.current) {
           setAttempted(false);
           setFailed(false);
           onChange(updateDraft(draft, { reset: node.id }));
         }
       }}
-      onSubmit={async (submission) => {
+      onSubmit={(submission) => {
         submission.preventDefault();
-        if (submitting.current || node.disabled || submitHeld || changed) {
+        if (
+          submitting.current ||
+          node.disabled === true ||
+          submitHeld ||
+          changed
+        ) {
           return;
         }
         setAttempted(true);
@@ -268,14 +280,17 @@ export const StageForm = ({
         }
         submitting.current = true;
         setPending(true);
-        try {
-          await onEvent(event);
-          setAttempted(false);
-        } catch {
-          setFailed(true);
-        }
-        submitting.current = false;
-        setPending(false);
+        const submit = async () => {
+          try {
+            await onEvent(event);
+            setAttempted(false);
+          } catch {
+            setFailed(true);
+          }
+          submitting.current = false;
+          setPending(false);
+        };
+        submit().catch(reportError);
       }}
     >
       <h2 id={title}>{node.title}</h2>
@@ -285,7 +300,9 @@ export const StageForm = ({
           <button
             type="button"
             disabled={busy}
-            onClick={() => onChange(updateDraft(draft, { accept: node.id }))}
+            onClick={() => {
+              onChange(updateDraft(draft, { accept: node.id }));
+            }}
           >
             Accept changes
           </button>
@@ -297,23 +314,29 @@ export const StageForm = ({
           field={field}
           busy={busy}
           attempted={attempted}
-          update={(value) =>
-            onChange(updateDraft(draft, { field: field.name, value }))
-          }
+          update={(value) => {
+            onChange(updateDraft(draft, { field: field.name, value }));
+          }}
         />
       ))}
       <div className="stage-actions">
         <button
           className="stage-submit"
           type="submit"
-          disabled={changed || node.disabled || (!submitFocused && submitHeld)}
-          aria-disabled={(submitFocused && submitHeld) || undefined}
-          onFocus={() => setSubmitFocused(true)}
-          onBlur={() => setSubmitFocused(false)}
+          disabled={
+            changed || node.disabled === true || (!submitFocused && submitHeld)
+          }
+          aria-disabled={submitFocused && submitHeld ? true : undefined}
+          onFocus={() => {
+            setSubmitFocused(true);
+          }}
+          onBlur={() => {
+            setSubmitFocused(false);
+          }}
         >
           {node.submit}
         </button>
-        {node.reset && (
+        {node.reset !== undefined && (
           <button className="stage-reset" type="reset" disabled={busy}>
             {node.reset}
           </button>

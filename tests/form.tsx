@@ -11,6 +11,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import "@schema-stage/react/style.css";
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
+import steps from "../examples/steps.json" with { type: "json" };
 import { Links } from "./links.tsx";
 import { Weather } from "./weather.tsx";
 
@@ -36,13 +37,28 @@ const Schedule = () => {
         }}
       />
 
-      <button type="button" onClick={() => setDisabled(!disabled)}>
+      <button
+        type="button"
+        onClick={() => {
+          setDisabled(!disabled);
+        }}
+      >
         Toggle form
       </button>
-      <button type="button" onClick={() => setSubmitDisabled(!submitDisabled)}>
+      <button
+        type="button"
+        onClick={() => {
+          setSubmitDisabled(!submitDisabled);
+        }}
+      >
         Toggle submission
       </button>
-      <button type="button" onClick={() => setUpdated(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setUpdated(true);
+        }}
+      >
         Refresh schedule
       </button>
       <output style={{ overflowWrap: "anywhere" }}>
@@ -64,23 +80,27 @@ const Notes = () => {
           schema: { ...notes.schema, required },
           layout: [{ ...notes.layout[0], fields }]
         }}
-        onEvent={(event) => setEvents((previous) => [...previous, event])}
+        onEvent={(event) => {
+          setEvents((previous) => [...previous, event]);
+        }}
       />
       <button
         type="button"
-        onClick={() => setFields(fields.map(({ ref }) => ({ ref })))}
+        onClick={() => {
+          setFields(fields.map(({ ref }) => ({ ref })));
+        }}
       >
         Use default editors
       </button>
       <button
         type="button"
-        onClick={() =>
+        onClick={() => {
           setRequired(
             required.includes("reviewed")
               ? required.filter((name) => name !== "reviewed")
               : notes.schema.required
-          )
-        }
+          );
+        }}
       >
         Toggle confirmation requirement
       </button>
@@ -215,38 +235,55 @@ const Controlled = () => {
       />
       <button
         type="button"
-        onClick={() =>
-          setDraft(updateDraft(draft, { field: "category", value: "request" }))
-        }
+        onClick={() => {
+          setDraft(updateDraft(draft, { field: "category", value: "request" }));
+        }}
       >
         Replace category
       </button>
       <button
         type="button"
-        onClick={() =>
-          setDraft(updateDraft(draft, { field: "category", value: undefined }))
-        }
+        onClick={() => {
+          setDraft(updateDraft(draft, { field: "category", value: undefined }));
+        }}
       >
         Clear category
       </button>
-      <button type="button" onClick={() => setIgnore(!ignore)}>
+      <button
+        type="button"
+        onClick={() => {
+          setIgnore(!ignore);
+        }}
+      >
         Toggle ignoring edits
       </button>
-      <button type="button" onClick={() => setUpdated(true)}>
+      <button
+        type="button"
+        onClick={() => {
+          setUpdated(true);
+        }}
+      >
         Change choices and route
       </button>
       <button
         type="button"
-        onClick={() => setId(id === ticket.id ? "another-ticket" : ticket.id)}
+        onClick={() => {
+          setId(id === ticket.id ? "another-ticket" : ticket.id);
+        }}
       >
         Change document
       </button>
-      <button type="button" onClick={() => setDisabled(!disabled)}>
+      <button
+        type="button"
+        onClick={() => {
+          setDisabled(!disabled);
+        }}
+      >
         Toggle controlled form
       </button>
       <output data-testid="edited">
         {["category", "notes"]
-          .filter((name) => draft.edited?.has(name))
+          .filter((name) => draft.edited?.has(name) === true)
           .join(",")}
       </output>
       <output data-testid="observed">{JSON.stringify(observed)}</output>
@@ -256,7 +293,7 @@ const Controlled = () => {
 };
 
 const main = document.querySelector("main");
-if (main && main.hasChildNodes()) {
+if (main?.hasChildNodes() === true) {
   hydrateRoot(main, <Links inline initialHref="/guide?q=one#details" />, {
     onRecoverableError(error) {
       throw error;
@@ -265,6 +302,28 @@ if (main && main.hasChildNodes()) {
 } else if (main) {
   const pages = new Map([
     ["?weather", Weather],
+    [
+      "?throw",
+      () => (
+        <SchemaStage
+          document={steps}
+          onEvent={() => {
+            throw new Error("Host failed");
+          }}
+        />
+      )
+    ],
+    [
+      "?reject",
+      () => (
+        <SchemaStage
+          document={steps}
+          onEvent={async () => {
+            await Promise.reject(new Error("Host failed"));
+          }}
+        />
+      )
+    ],
     ["?heading", () => <Links inline />],
     ["?links", () => <Links />],
     ["?notes", Notes],

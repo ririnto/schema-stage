@@ -16,6 +16,7 @@ const findTheme = (nodes: StageNode[]): ThemeNode | undefined => {
       }
     }
   }
+  return undefined;
 };
 
 const readPreference = (): ThemeMode | null => {
@@ -108,7 +109,9 @@ export const ThemeControl = ({
             name={name}
             value={option.const}
             checked={mode === option.const}
-            onChange={() => changeMode(option.const)}
+            onChange={() => {
+              changeMode(option.const);
+            }}
           />
           <svg
             width="16"

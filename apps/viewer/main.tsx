@@ -31,7 +31,7 @@ const initial: Source | null =
 
 const readSource = async (source: Source, signal: AbortSignal) => {
   if (source.kind === "host") {
-    return offline ? null : requestStage(signal);
+    return offline ? null : await requestStage(signal);
   }
   return parseDocument(
     source.kind === "file" ? await source.file.text() : source.text
@@ -64,7 +64,9 @@ const Examples = ({
           key={example.label}
           type="button"
           aria-pressed={source === example}
-          onClick={() => load(example)}
+          onClick={() => {
+            load(example);
+          }}
         >
           {example.label}
         </button>
@@ -144,7 +146,7 @@ const Viewer = () => {
     "reloadFailed"
   ].includes(status);
   const paused = () =>
-    active.current || pending || (!local && needsReload.current);
+    active.current !== null || pending || (!local && needsReload.current);
 
   useLayoutEffect(() => {
     if (status !== "unconfirmed") {
@@ -161,9 +163,9 @@ const Viewer = () => {
     }
   }, [status]);
 
-  useEffect(() => {
+  useEffect((): (() => void) | undefined => {
     if (!source) {
-      return;
+      return undefined;
     }
     const request = new AbortController();
     active.current = request;
@@ -192,7 +194,7 @@ const Viewer = () => {
       }
       active.current = null;
     };
-    void read();
+    read().catch(reportError);
     return () => active.current?.abort();
   }, [source]);
 
@@ -210,7 +212,7 @@ const Viewer = () => {
   };
 
   const send = async (event: StageEvent) => {
-    if (paused() || !stage?.events.includes(event.event)) {
+    if (paused() || stage?.events.includes(event.event) !== true) {
       return;
     }
     const request = new AbortController();

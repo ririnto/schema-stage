@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { SchemaStage } from "@schema-stage/react";
 import { createElement } from "react";
@@ -7,6 +8,14 @@ import weather from "../examples/timeline.json" with { type: "json" };
 
 const [node] = weather.layout;
 const at = "2026-02-12T09:00:00Z";
+
+const selectFirstInstant = async (selector: Locator) => {
+  await selector.focus();
+  await selector.press("ArrowDown");
+  if (await selector.evaluate((element) => element.matches(":open"))) {
+    await selector.press(node.points[0].at.charAt(0));
+  }
+};
 
 const render = (documentId: string, id: string, instant: string) =>
   renderToStaticMarkup(
@@ -46,8 +55,7 @@ test("a sibling selector and two plots share only their own inspection", async (
   const other = plots.last();
   const output = page.locator("output");
   const selector = page.getByLabel("Instant");
-  await selector.focus();
-  await selector.press("ArrowDown");
+  await selectFirstInstant(selector);
   await expect(selector).toBeFocused();
   await expect(plot).toHaveAccessibleName(/06:00:00 UTC/u);
   await selector.selectOption(at);
@@ -236,7 +244,31 @@ test("a fractional pointer position pins the previewed instant", async ({
   await expect(page.locator("output")).toContainText("pin changes=2 events=t");
 });
 
-for (const press of ["Space", "pointer"]) {
+for (const { press, down, up } of [
+  {
+    press: "Space",
+    down: async (page: Page) => {
+      await page.keyboard.down("Space");
+    },
+    up: async (page: Page, plot: Locator) => {
+      await expect(plot).toBeFocused();
+      await page.keyboard.up("Space");
+    }
+  },
+  {
+    press: "pointer",
+    down: async (page: Page, plot: Locator) => {
+      const width = await plot.evaluate(
+        (el) => el.getBoundingClientRect().width
+      );
+      await plot.hover({ position: { x: width / 4, y: 60 } });
+      await page.mouse.down();
+    },
+    up: async (page: Page) => {
+      await page.mouse.up();
+    }
+  }
+]) {
   test(`refresh during ${press} cannot pin a replacement instant`, async ({
     page
   }) => {
@@ -253,23 +285,10 @@ for (const press of ["Space", "pointer"]) {
     );
     await version.selectOption("initial");
     await plot.focus();
-    if (press === "Space") {
-      await page.keyboard.down("Space");
-    } else {
-      const width = await plot.evaluate(
-        (el) => el.getBoundingClientRect().width
-      );
-      await plot.hover({ position: { x: width / 4, y: 60 } });
-      await page.mouse.down();
-    }
+    await down(page, plot);
     await version.selectOption("shift");
     await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
-    if (press === "Space") {
-      await expect(plot).toBeFocused();
-      await page.keyboard.up("Space");
-    } else {
-      await page.mouse.up();
-    }
+    await up(page, plot);
     await expect(plot).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator("output")).toHaveText(
       `${at} pin changes=0 events=`
@@ -286,6 +305,7 @@ for (const press of ["Space", "pointer"]) {
 
 test.describe("Touch selection", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
   test("a repeat tap emits another event without echoing the cursor", async ({
     page
   }) => {

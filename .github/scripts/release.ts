@@ -53,12 +53,18 @@ const confirmRelease = async (
   latest: string[],
   sha: string
 ) => {
-  await Promise.all(archives.map((pkg, i) => confirmTags(pkg, latest[i])));
+  await Promise.all(
+    archives.map(async (pkg, i) => {
+      await confirmTags(pkg, latest[i]);
+    })
+  );
   checkRef(sha);
 };
 
 export const publishRelease = async (archives: Archive[], run: Run) => {
-  const latest = await Promise.all(archives.map((pkg) => publication(pkg)));
+  const latest = await Promise.all(
+    archives.map(async (pkg) => await publication(pkg))
+  );
   const existing = archives.filter((_, i) => latest[i] === version);
   ok(
     latest.slice(0, existing.length).every((tag) => tag === version),
@@ -74,7 +80,7 @@ export const publishRelease = async (archives: Archive[], run: Run) => {
   }
   await confirmRelease(archives, latest, run.sha);
   const publishNext = async (index: number): Promise<void> => {
-    const pkg = archives[index];
+    const pkg = archives.at(index);
     if (!pkg) {
       return;
     }
@@ -95,7 +101,7 @@ export const publishRelease = async (archives: Archive[], run: Run) => {
     strictEqual(latest[index], version);
     verifyProvenance([pkg], run);
     await confirmRelease(archives, latest, run.sha);
-    return publishNext(index + 1);
+    await publishNext(index + 1);
   };
   await publishNext(existing.length);
 };
@@ -107,8 +113,8 @@ export const checkPublisher = () => {
     `ririnto/schema-stage/.github/workflows/publish.yaml@refs/tags/v${version}`
   );
   ok(
-    process.env.ACTIONS_ID_TOKEN_REQUEST_URL &&
-      process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+    (process.env.ACTIONS_ID_TOKEN_REQUEST_URL ?? "") !== "" &&
+      (process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN ?? "") !== "",
     "Missing GitHub OIDC permission"
   );
   const cli = execFileSync("npm", ["--version"], { encoding: "utf-8" }).trim();
@@ -136,7 +142,12 @@ if (import.meta.main) {
   checkPackages();
   const { GITHUB_RUN_ID: id, GITHUB_SHA: sha } = process.env;
   const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
-  ok(sha && id && /^[1-9]\d*$/u.test(id));
+  ok(
+    sha !== undefined &&
+      sha.length > 0 &&
+      id !== undefined &&
+      /^[1-9]\d*$/u.test(id)
+  );
   ok(Number.isSafeInteger(attempt) && attempt > 0);
   checkRef(sha);
   if (mode === "publish") {

@@ -17,7 +17,7 @@ const requireValid = (condition: boolean, message: string): void => {
 const checkJson = (input: unknown, depth = 0): void => {
   requireValid(depth <= 64, "Document exceeds the maximum nesting depth.");
   if (input !== null && typeof input === "object") {
-    const prototype = Object.getPrototypeOf(input);
+    const prototype: unknown = Object.getPrototypeOf(input);
     requireValid(
       Array.isArray(input) ||
         prototype === Object.prototype ||
@@ -200,7 +200,7 @@ const checkLayout = (document: StageDocument) => {
       for (const cell of row.cells) {
         checkDisplay(cell.value);
       }
-      if (row.actions?.length) {
+      if (row.actions && row.actions.length > 0) {
         requireValid(
           node.actionsLabel !== undefined,
           "Row actions need a column label."
@@ -219,7 +219,7 @@ const checkLayout = (document: StageDocument) => {
   const visit = (node: StageNode, conditional: boolean) => {
     requireValid(!ids.has(node.id), `Duplicate node id ${node.id}.`);
     ids.add(node.id);
-    if ("event" in node && node.event) {
+    if ("event" in node && node.event !== undefined) {
       checkEvent(node.event);
     }
     checkCondition(node.when);
@@ -274,8 +274,13 @@ const checkLayout = (document: StageDocument) => {
         );
         break;
       }
-      default: {
+      case "button":
+      case "link":
+      case "status": {
         break;
+      }
+      default: {
+        throw new TypeError("Unknown stage node.");
       }
     }
   };

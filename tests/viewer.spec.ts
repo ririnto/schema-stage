@@ -29,12 +29,12 @@ for (const [mode, role] of [
   test(`shows unbound links as text and updates one ${mode} region in place`, async ({
     page
   }) => {
-    await page.route(`${root}stage.json`, (route) =>
-      route.fulfill({ json: statusDocument(mode, "Ready") })
-    );
-    await page.route(`${root}events`, (route) =>
-      route.fulfill({ json: statusDocument(mode, "Complete") })
-    );
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: statusDocument(mode, "Ready") });
+    });
+    await page.route(`${root}events`, async (route) => {
+      await route.fulfill({ json: statusDocument(mode, "Complete") });
+    });
     await page.goto(root);
     const view = page.locator(".schema-stage");
     await expect(view.getByText("Guide")).toBeVisible();
@@ -50,7 +50,9 @@ for (const [mode, role] of [
     await view.getByRole("button", { name: "Next" }).click();
     await expect(status).toHaveText("Complete");
     await expect(status).toHaveAccessibleName("Progress");
-    expect(await original.textContent()).toBe("Complete");
+    await expect
+      .poll(async () => await original.textContent())
+      .toBe("Complete");
     await expect(view.locator("[aria-live]")).toHaveCount(0);
   });
 }
@@ -68,8 +70,8 @@ test("describes grid buttons by their current column across document updates", a
     { cells: [first, second] },
     { headers: ["East", "West"], cells: [third, first] }
   ];
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({
       json: {
         version: 1,
         id: "readings",
@@ -87,8 +89,8 @@ test("describes grid buttons by their current column across document updates", a
           }
         ]
       }
-    })
-  );
+    });
+  });
   await page.goto(root);
   const reload = page.getByRole("button", { name: "Reload document" });
   const stable = page.getByRole("button", { name: "First Stable" });
@@ -110,43 +112,44 @@ test("describes grid buttons by their current column across document updates", a
   await expect(disabled).toHaveCount(0);
 });
 
+const slots = (morning?: string, afternoon?: string) => ({
+  ...steps,
+  layout: [
+    {
+      ...steps.layout[0],
+      columns: 2,
+      headers: ["East", "West"],
+      cells: [
+        {
+          id: "a",
+          label: "Open",
+          annotation: "10:00",
+          current: "time",
+          labelContext: morning
+        },
+        {
+          id: "b",
+          label: "Open",
+          disabled: true,
+          selected: true,
+          labelContext: afternoon
+        }
+      ]
+    }
+  ]
+});
+
 test("distinguishes repeated grid labels without resizing cells", async ({
   page
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const context = "午前の測定".repeat(24);
-  const slots = (includeContext: boolean) => ({
-    ...steps,
-    layout: [
-      {
-        ...steps.layout[0],
-        columns: 2,
-        headers: ["East", "West"],
-        cells: [
-          {
-            id: "a",
-            label: "Open",
-            annotation: "10:00",
-            current: "time",
-            labelContext: includeContext ? context : undefined
-          },
-          {
-            id: "b",
-            label: "Open",
-            disabled: true,
-            selected: true,
-            labelContext: includeContext ? "Afternoon" : undefined
-          }
-        ]
-      }
-    ]
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: slots(context, "Afternoon") });
   });
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: slots(true) })
-  );
-  await page.route(`${root}events`, (route) =>
-    route.fulfill({ json: slots(false) })
-  );
+  await page.route(`${root}events`, async (route) => {
+    await route.fulfill({ json: slots() });
+  });
   await page.goto(root);
   const cells = page.getByRole("region", { name: "Steps" }).getByRole("button");
   const first = cells.first();
@@ -159,9 +162,12 @@ test("distinguishes repeated grid labels without resizing cells", async ({
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect(first.getByText("10:00")).toBeVisible();
   await expect(cells).toHaveText(["Open10:00", "Open"]);
-  const bounds = () =>
-    cells.evaluateAll((buttons) =>
-      buttons.map((button) => button.getBoundingClientRect().toJSON())
+  const bounds = async () =>
+    await cells.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x, y, width, height };
+      })
     );
   await first.focus();
   const before = await bounds();
@@ -189,7 +195,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const [grid] = steps.layout;
     const [start, review, finish] = grid.cells;
-    const update = (current?: "step" | "date") => ({
+    const update = (step?: "step", date?: "date") => ({
       ...steps,
       layout: [
         {
@@ -199,20 +205,20 @@ for (const colorScheme of ["light", "dark"] as const) {
             {
               ...review,
               selected: true,
-              current: current === "step" ? current : undefined
+              current: step
             },
-            { ...finish, current: current === "date" ? current : undefined }
+            { ...finish, current: date }
           ]
         }
       ]
     });
-    const documents = [steps, update("date"), update()];
-    await page.route(`${root}stage.json`, (route) =>
-      route.fulfill({ json: documents.shift() })
-    );
-    await page.route(`${root}events`, (route) =>
-      route.fulfill({ json: update("step") })
-    );
+    const documents = [steps, update(undefined, "date"), update()];
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: documents.shift() });
+    });
+    await page.route(`${root}events`, async (route) => {
+      await route.fulfill({ json: update("step") });
+    });
     await page.goto(root);
     const first = page.getByRole("button", { name: "Start" });
     const second = page.getByRole("button", { name: "Review" });
@@ -237,17 +243,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(second).toHaveAttribute("aria-current", "step");
     await expect(second).toBeFocused();
     await expect(first).toHaveAttribute("aria-pressed", "false");
-    if (browserName === "chromium") {
-      await page.emulateMedia({ colorScheme, forcedColors: "active" });
-      expect(
-        await second.evaluate((cell) => {
-          const marker = getComputedStyle(cell, "::after");
-          return (
-            marker.content !== "none" && marker.borderBlockEndWidth !== "0px"
-          );
-        })
-      ).toBe(true);
-    }
+    await page.emulateMedia({ colorScheme, forcedColors: "active" });
+    expect(
+      await second.evaluate((cell) => {
+        const marker = getComputedStyle(cell, "::after");
+        return (
+          marker.content !== "none" && marker.borderBlockEndWidth !== "0px"
+        );
+      })
+    ).toBe(true);
     const reload = page.getByRole("button", { name: "Reload document" });
     await reload.press("Enter");
     await expect(second).not.toHaveAttribute("aria-current");
@@ -265,7 +269,12 @@ test("one build renders two hosts and applies only explicit events", async ({
   page
 }) => {
   await page.goto(root);
-  const script = await page.locator("script[src]").getAttribute("src");
+  const script = await page
+    .locator("script[src]")
+    .evaluate(
+      (element: HTMLScriptElement) => element.getAttribute("src") ?? ""
+    );
+  expect(script).not.toBe("");
   const cell = page.getByRole("button", { name: "B1 71" });
   await cell.press("Enter");
   await expect(cell).toHaveAttribute("aria-pressed", "true");
@@ -281,7 +290,7 @@ test("one build renders two hosts and applies only explicit events", async ({
     "true"
   );
   await page.goto(form);
-  expect(await page.locator("script[src]").getAttribute("src")).toBe(script);
+  await expect(page.locator("script[src]")).toHaveAttribute("src", script);
   await page.getByLabel("Subject").fill("Meadow");
   await page.getByLabel("I have reviewed").check();
   const post = page.waitForRequest(`${form}events`);
@@ -343,7 +352,9 @@ test("blocks duplicate submits, keeps focus and draft through failure and refres
   await expect(subject).toBeDisabled();
   await page.keyboard.press("Space");
   await page.keyboard.press("Enter");
-  await page.evaluate(() => document.forms[0].requestSubmit());
+  await page.evaluate(() => {
+    document.forms[0].requestSubmit();
+  });
   await expect(save).toBeFocused();
   await expect.poll(() => requests.length).toBe(1);
   await requests[0].fulfill({ json: { ...notes, events: [] } });
@@ -378,14 +389,17 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
       height: 640
     });
     const posts: string[] = [];
-    await page.route(`${form}events`, (route) => {
+    await page.route(`${form}events`, async (route) => {
       posts.push(route.request().method());
       if (failure === "abort") {
-        return route.abort();
+        await route.abort();
+        return;
       }
-      return failure === "unavailable"
-        ? route.fulfill({ status: 503 })
-        : route.fulfill({ contentType: "application/json", body: "{" });
+      await route.fulfill(
+        failure === "unavailable"
+          ? { status: 503 }
+          : { contentType: "application/json", body: "{" }
+      );
     });
     await page.goto(form);
     await page.addStyleTag({
@@ -407,15 +421,19 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     await page.keyboard.press("Space");
     await save.click();
     await subject.press("Enter");
-    await page.evaluate(() => document.forms[0].requestSubmit());
-    await page.route(`${form}stage.json`, (route) =>
-      route.fulfill(failure === "abort" ? { json: {} } : { status: 503 })
-    );
+    await page.evaluate(() => {
+      document.forms[0].requestSubmit();
+    });
+    await page.route(`${form}stage.json`, async (route) => {
+      await route.fulfill(failure === "abort" ? { json: {} } : { status: 503 });
+    });
     await reload.press("Enter");
     await expect(alert).toContainText("Reload failed");
     await expect(subject).toHaveValue("Draft");
     await save.press("Enter");
-    await page.evaluate(() => document.forms[0].requestSubmit());
+    await page.evaluate(() => {
+      document.forms[0].requestSubmit();
+    });
     await page.unroute(`${form}stage.json`);
     const reads: Route[] = [];
     await page.route(`${form}stage.json`, (route) => {
@@ -424,7 +442,9 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     await reload.press("Enter");
     await expect.poll(() => reads.length).toBe(1);
     await save.press("Enter");
-    await page.evaluate(() => document.forms[0].requestSubmit());
+    await page.evaluate(() => {
+      document.forms[0].requestSubmit();
+    });
     await reads[0].continue();
     await expect(alert).toHaveCount(0);
     await expect(page.getByText("Loading document…")).toHaveCount(0);
@@ -436,7 +456,7 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
   });
 }
 
-for (const movement of ["scroll", "focus"]) {
+for (const movement of ["scroll", "focus"] as const) {
   test(`keeps a deliberate ${movement} change while a save fails`, async ({
     page
   }) => {
@@ -451,14 +471,15 @@ for (const movement of ["scroll", "focus"]) {
     await save.press("Enter");
     await expect.poll(() => requests.length).toBe(1);
     const open = page.getByRole("button", { name: "Open file" });
-    if (movement === "focus") {
-      await open.focus();
-    }
-    await page.evaluate(() => window.scrollTo(0, 0));
+    const target = { scroll: save, focus: open }[movement];
+    await target.focus();
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
     await expect(save).not.toBeInViewport();
     await requests[0].abort();
     await expect(page.getByRole("alert")).toBeInViewport();
-    await expect(movement === "focus" ? open : save).toBeFocused();
+    await expect(target).toBeFocused();
     await expect(save).not.toBeInViewport();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
@@ -468,9 +489,9 @@ test("a local file stays independent of an unconfirmed host event", async ({
   page
 }) => {
   const posts: string[] = [];
-  await page.route(`${form}events`, (route) => {
+  await page.route(`${form}events`, async (route) => {
     posts.push(route.request().method());
-    return route.abort();
+    await route.abort();
   });
   await page.goto(form);
   const save = page.getByRole("button", { name: "Save" });
@@ -482,9 +503,9 @@ test("a local file stays independent of an unconfirmed host event", async ({
   await page.getByLabel("I have reviewed").check();
   await save.click();
   await expect(page.locator("pre")).toContainText("Local observation");
-  await page.route(`${form}stage.json`, (route) =>
-    route.fulfill({ status: 204 })
-  );
+  await page.route(`${form}stage.json`, async (route) => {
+    await route.fulfill({ status: 204 });
+  });
   await page.getByRole("button", { name: "Return to host" }).click();
   await expect(page.getByText("No document available")).toBeVisible();
   await expect(save).toHaveCount(0);
@@ -498,9 +519,15 @@ test("recovers from empty, invalid and failed requests without following redirec
   const visited: string[] = [];
   page.on("request", (request) => visited.push(request.url()));
   const url = `${root}stage.json`;
-  await page.route(url, (route) => route.fulfill({ status: 204 }), {
-    times: 1
-  });
+  await page.route(
+    url,
+    async (route) => {
+      await route.fulfill({ status: 204 });
+    },
+    {
+      times: 1
+    }
+  );
   await page.goto(root);
   await expect(
     page.getByRole("heading", { name: "No document available" })
@@ -508,29 +535,32 @@ test("recovers from empty, invalid and failed requests without following redirec
   const reload = page.getByRole("button", { name: "Reload document" });
   await page.route(
     url,
-    (route) => route.fulfill({ json: { ...notes, url: "/other" } }),
+    async (route) => {
+      await route.fulfill({ json: { ...notes, url: "/other" } });
+    },
     { times: 1 }
   );
   await reload.click();
   await expect(page.getByRole("alert")).toHaveText("Invalid Stage document.");
   await page.route(
     url,
-    (route) =>
-      route.fulfill({
+    async (route) => {
+      await route.fulfill({
         status: browserName === "webkit" ? 503 : 302,
         headers: { location: "/other" }
-      }),
+      });
+    },
     { times: 1 }
   );
   await reload.click();
   await expect(page.getByRole("alert")).toContainText("Could not load");
   await reload.click();
-  await page.route(`${root}events`, (route) =>
-    route.fulfill({
+  await page.route(`${root}events`, async (route) => {
+    await route.fulfill({
       status: browserName === "webkit" ? 503 : 307,
       headers: { location: "/other" }
-    })
-  );
+    });
+  });
   const cell = page.getByRole("button", { name: "B1 71" });
   await cell.click();
   await expect(page.getByRole("alert")).toContainText("Could not confirm");
@@ -675,7 +705,9 @@ for (const width of [320, 390, 1280]) {
     });
     expect(marker).toBeLessThan(text);
     await confirmation.focus();
-    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    const tab = { webkit: "Alt+Tab", chromium: "Tab", firefox: "Tab" }[
+      browserName
+    ];
     await page.keyboard.press(tab);
     await expect(entry.getByRole("button", { name: "Save" })).toBeFocused();
     await page.keyboard.press(tab);
@@ -697,8 +729,8 @@ test("aligns five short fields even when the first has help text", async ({
     collection: { type: "string", title: "Collection" },
     contact: { type: "string", title: "Contact" }
   };
-  await page.route(`${form}stage.json`, (route) =>
-    route.fulfill({
+  await page.route(`${form}stage.json`, async (route) => {
+    await route.fulfill({
       json: {
         ...notes,
         data: {},
@@ -716,8 +748,8 @@ test("aligns five short fields even when the first has help text", async ({
           }
         ]
       }
-    })
-  );
+    });
+  });
   await page.goto(form);
   const inputs = page.getByRole("textbox");
   await expect(inputs).toHaveCount(5);
@@ -750,8 +782,8 @@ for (const [width, title] of [
     await page.setViewportSize({ width, height: 640 });
     const confirmed = { type: "boolean", const: true, title };
     const fields = [{ ref: "#/properties/confirmed" }];
-    await page.route(`${form}stage.json`, (route) =>
-      route.fulfill({
+    await page.route(`${form}stage.json`, async (route) => {
+      await route.fulfill({
         json: {
           ...notes,
           data: {},
@@ -762,8 +794,8 @@ for (const [width, title] of [
           },
           layout: [{ ...notes.layout[0], fields }]
         }
-      })
-    );
+      });
+    });
     await page.goto(form);
     const checkbox = page.getByRole("checkbox", { name: `${title} *` });
     await expect(checkbox).toBeVisible();
@@ -819,9 +851,9 @@ for (const width of [320, 390, 1280]) {
     page
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.route(`${root}stage.json`, (route) =>
-      route.fulfill({ json: measurements })
-    );
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: measurements });
+    });
     await page.goto(root);
     const grid = page.getByRole("region", { name: "Measurements" });
     const cells = grid.getByRole("button");
@@ -865,9 +897,9 @@ for (const width of [320, 390, 1280]) {
     await expect(cells.last()).toBeInViewport({ ratio: 0.99 });
     await expect(cells.last()).toBeFocused();
     const sent = page.waitForRequest(`${root}events`);
-    await page.route(`${root}events`, (route) =>
-      route.fulfill({ status: 204 })
-    );
+    await page.route(`${root}events`, async (route) => {
+      await route.fulfill({ status: 204 });
+    });
     await page.keyboard.press("Enter");
     const request = await sent;
     expect(request.postDataJSON()).toEqual({
@@ -885,13 +917,13 @@ test.describe("Touch navigation", () => {
   test("shows the selected last column without activating it", async ({
     page
   }) => {
-    await page.route(`${root}stage.json`, (route) =>
-      route.fulfill({ json: measurements })
-    );
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: measurements });
+    });
     const events: unknown[] = [];
-    await page.route(`${root}events`, (route) => {
+    await page.route(`${root}events`, async (route) => {
       events.push(route.request().postDataJSON());
-      return route.fulfill({ status: 204 });
+      await route.fulfill({ status: 204 });
     });
     await page.goto(root);
     const selected = page.getByRole("button", { pressed: true, name: /^S7 /u });
@@ -949,9 +981,9 @@ test("reveals a replacement selection and respects keyboard focus through resize
       ]
     }
   ];
-  await page.route(`${root}stage.json`, (route) =>
-    route.fulfill({ json: documents.shift() })
-  );
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: documents.shift() });
+  });
   await page.goto(root);
   const region = page.getByRole("region", { name: "Measurements" });
   const cells = region.getByRole("button");
@@ -965,7 +997,9 @@ test("reveals a replacement selection and respects keyboard focus through resize
   await expect(cells.nth(6)).toHaveAttribute("aria-pressed", "true");
   await expect(cells.nth(6)).toBeInViewport({ ratio: 0.99 });
   await expect(reload).toBeFocused();
-  await region.evaluate((element) => element.scrollTo({ left: 0 }));
+  await region.evaluate((element) => {
+    element.scrollTo({ left: 0 });
+  });
   await reload.press("Enter");
   await expect(cells.first()).toContainText("Revised");
   await expect(cells.first()).toBeInViewport({ ratio: 0.99 });

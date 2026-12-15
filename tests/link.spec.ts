@@ -10,7 +10,9 @@ test("supports keyboard navigation and browser history", async ({
   page,
   context
 }) => {
-  await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
+  await context.route(guide, async (route) => {
+    await route.fulfill({ body: "Guide" });
+  });
   await page.goto("/tests/form.html?links");
   const link = page.getByRole("link", { name: "Read the guide" });
   await expect(link).toHaveAttribute("href", guide);
@@ -27,7 +29,9 @@ test("supports keyboard navigation and browser history", async ({
 
 for (const action of ["middle", "ControlOrMeta"]) {
   test(`opens a new tab on ${action} click`, async ({ page, context }) => {
-    await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
+    await context.route(guide, async (route) => {
+      await route.fulfill({ body: "Guide" });
+    });
     await page.goto("/tests/form.html?links");
     const opened = context.waitForEvent("page");
     await page
@@ -73,7 +77,9 @@ test.describe("Touch links", () => {
   test("keeps the destination available across theme changes", async ({
     page
   }) => {
-    await page.route(guide, (route) => route.fulfill({ body: "Guide" }));
+    await page.route(guide, async (route) => {
+      await route.fulfill({ body: "Guide" });
+    });
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/tests/form.html?links");
     const link = page.getByRole("link");
@@ -103,17 +109,17 @@ test("hydrates local paths against the page origin despite a foreign base", asyn
       errors.push(message.text());
     }
   });
-  await page.route("**/tests/form.html?links", (route) => {
+  await page.route("**/tests/form.html?links", async (route) => {
     const script = new URL("/tests/form.tsx", route.request().url());
-    return route.fulfill({
+    await route.fulfill({
       contentType: "text/html",
       body: `<!doctype html><base href="https://other.test/" target="_blank">
         <main>${html}</main><script type="module" src="${script}"></script>`
     });
   });
-  await page.route("**/guide?q=one*", (route) =>
-    route.fulfill({ body: "Guide" })
-  );
+  await page.route("**/guide?q=one*", async (route) => {
+    await route.fulfill({ body: "Guide" });
+  });
   await page.goto("/tests/form.html?links");
   const url = new URL(initialHref, page.url()).href;
   const heading = page.getByRole("heading", {
@@ -165,7 +171,9 @@ test("opens approved HTTPS links without an opener or referrer", async ({
   page,
   context
 }) => {
-  await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
+  await context.route(guide, async (route) => {
+    await route.fulfill({ body: "Guide" });
+  });
   await page.goto("/tests/form.html?heading");
   const link = page.getByRole("link");
   await page.getByLabel("New tab").check();
@@ -175,10 +183,9 @@ test("opens approved HTTPS links without an opener or referrer", async ({
   await link.click();
   const tab = await opened;
   await expect(tab).toHaveURL(guide);
-  expect(await tab.evaluate(() => [window.opener, document.referrer])).toEqual([
-    null,
-    ""
-  ]);
+  expect(
+    await tab.evaluate(() => [window.opener === null, document.referrer])
+  ).toEqual([true, ""]);
   await page.getByLabel("Host destination").fill("/guide");
   await expect(link).toHaveCount(0);
   await page.getByLabel("New tab").uncheck();

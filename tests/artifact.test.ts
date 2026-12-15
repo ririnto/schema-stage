@@ -1,3 +1,5 @@
+import { AssertionError } from "node:assert";
+
 import { expect, it } from "vitest";
 
 import { selectArtifact } from "../.github/scripts/artifact.ts";
@@ -45,7 +47,7 @@ it("keeps the original upload when a publisher retry repeats the successful job 
       [job, replay],
       [upload, { ...upload, id: 82, name: "packages-2" }]
     )
-  ).toThrow();
+  ).toThrow(AssertionError);
 });
 
 it("requires a fresh upload from a rebuilt check even if older uploads remain", () => {
@@ -56,8 +58,10 @@ it("requires a fresh upload from a rebuilt check even if older uploads remain", 
     id: 82,
     created_at: rebuilt.completed_at
   };
-  expect(() => selectArtifact(retry, jobs, [upload])).toThrow();
-  expect(() => selectArtifact(retry, [job, rebuilt], [upload])).toThrow();
+  expect(() => selectArtifact(retry, jobs, [upload])).toThrow(AssertionError);
+  expect(() => selectArtifact(retry, [job, rebuilt], [upload])).toThrow(
+    AssertionError
+  );
   expect(selectArtifact(retry, jobs, [replacement, upload])).toBe(82);
 });
 
@@ -72,7 +76,7 @@ it.each(
     [{ ...job, run_attempt: 2 }]
   ].map((jobs) => ({ jobs }))
 )("rejects invalid check history %#", ({ jobs }) => {
-  expect(() => selectArtifact(run, jobs, [upload])).toThrow();
+  expect(() => selectArtifact(run, jobs, [upload])).toThrow(AssertionError);
 });
 
 it.each(
@@ -98,5 +102,5 @@ it.each(
     ]
   ].map((uploads) => ({ uploads }))
 )("rejects invalid upload evidence %#", ({ uploads }) => {
-  expect(() => selectArtifact(run, [job], uploads)).toThrow();
+  expect(() => selectArtifact(run, [job], uploads)).toThrow(AssertionError);
 });

@@ -156,3 +156,21 @@ test("validates conditional limits, filters rows and delivers row actions throug
   await apply.click();
   await expect(page.getByText("No records match these filters.")).toBeVisible();
 });
+
+for (const mode of ["throw", "reject"]) {
+  test(`reports a host ${mode} as a browser error`, async ({ page }) => {
+    await page.goto(`/tests/form.html?${mode}`);
+    await page.evaluate(() => {
+      const report = document.createElement("output");
+      document.body.append(report);
+      window.addEventListener("error", (event) => {
+        report.textContent = event.message;
+      });
+      window.addEventListener("unhandledrejection", () => {
+        report.textContent = "Unhandled rejection";
+      });
+    });
+    await page.getByRole("button", { name: "Start" }).press("Enter");
+    await expect(page.locator("output")).toContainText("Host failed");
+  });
+}

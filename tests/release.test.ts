@@ -1,3 +1,4 @@
+import { AssertionError } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
@@ -16,10 +17,13 @@ vi.mock("node:crypto", async (load) => ({
     }
   }
 }));
-vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
+vi.mock("node:child_process", () => ({
+  execFileSync: vi.fn<typeof execFileSync>()
+}));
 vi.mock("../.github/scripts/registry.ts", () => ({
-  confirmTags: vi.fn(),
-  publication: vi.fn()
+  confirmTags:
+    vi.fn<typeof import("../.github/scripts/registry.ts").confirmTags>(),
+  publication: vi.fn<typeof publication>()
 }));
 
 const archives = packages.map(({ name, repository }) => ({
@@ -96,9 +100,9 @@ const report = () => ({
   })
 });
 
-const audit = vi.fn(report);
-const publish = vi.fn(() => "");
-const remoteTag = vi.fn(() => run.sha);
+const audit = vi.fn<typeof report>(report);
+const publish = vi.fn<() => string>(() => "");
+const remoteTag = vi.fn<() => string>(() => run.sha);
 const prior = "0.1.0";
 const snapshot = (...tags: string[]) => {
   for (const tag of tags) {
@@ -218,7 +222,9 @@ it.each([
   { ...retry, sha: "b".repeat(40) }
 ])("rejects provenance from another run or commit %o", async (source) => {
   snapshot(version, prior, prior);
-  await expect(publishRelease(archives, source)).rejects.toThrow();
+  await expect(publishRelease(archives, source)).rejects.toThrow(
+    AssertionError
+  );
   expect(writes()).toHaveLength(0);
 });
 
@@ -228,7 +234,7 @@ it("rejects provenance for another archive", async () => {
       archives.map((pkg) => ({ ...pkg, bytes: Buffer.from("changed") })),
       retry
     )
-  ).rejects.toThrow();
+  ).rejects.toThrow(AssertionError);
 });
 
 it("requires a signing certificate for the tagged workflow", async () => {
@@ -257,11 +263,11 @@ it("requires a tag push, OIDC, supported npm and the default latest tag", () => 
   command.mockReturnValueOnce("11.20.0");
   expect(checkPublisher).toThrow("Unsupported npm");
   command.mockReturnValueOnce("11.21.3").mockReturnValueOnce("other");
-  expect(checkPublisher).toThrow();
+  expect(checkPublisher).toThrow(AssertionError);
   command.mockReturnValueOnce("11.21.3").mockReturnValueOnce("latest");
-  expect(checkPublisher).not.toThrow();
+  expect(checkPublisher).not.toThrow(AssertionError);
   vi.stubEnv("GITHUB_EVENT_NAME", "workflow_dispatch");
-  expect(checkPublisher).toThrow();
+  expect(checkPublisher).toThrow(AssertionError);
   expect(writes()).toHaveLength(0);
 });
 
