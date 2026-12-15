@@ -164,6 +164,10 @@ const checkLayout = (document: StageDocument) => {
       case "form": {
         for (const field of node.fields) {
           const name = binding(field.ref);
+          requireValid(
+            !field.timeZone || "format" in properties[name],
+            `Time zone requires a date-time field ${name}.`
+          );
           requireValid(!controls.has(name), `Duplicate form field ${name}.`);
           controls.set(name, !conditional && !node.when && !field.when);
           checkCondition(field.when);

@@ -17,6 +17,7 @@ export interface StageDraft {
   readonly document: StageDocument;
   readonly values: Readonly<Record<string, StageValue | undefined>>;
   readonly forms: ReadonlyMap<string, Form>;
+  readonly edited?: ReadonlySet<string>;
   readonly changed: ReadonlySet<string>;
 }
 
@@ -93,6 +94,45 @@ export const createDraft = (document: StageDocument): StageDraft => {
 const visible = (draft: StageDraft, form: Form) =>
   form.conditions.every((condition) => matchesCondition(draft, condition));
 
+const initial = (document: StageDocument, name: string) =>
+  document.data[name] ?? document.schema.properties[name].default;
+
+const constraintsChanged = (
+  oldProperty: StageProperty,
+  property: StageProperty
+) =>
+  oldProperty.type !== property.type ||
+  ("minimum" in oldProperty ? oldProperty.minimum : undefined) !==
+    ("minimum" in property ? property.minimum : undefined) ||
+  ("maximum" in oldProperty ? oldProperty.maximum : undefined) !==
+    ("maximum" in property ? property.maximum : undefined) ||
+  ("minLength" in oldProperty ? oldProperty.minLength : undefined) !==
+    ("minLength" in property ? property.minLength : undefined) ||
+  ("maxLength" in oldProperty ? oldProperty.maxLength : undefined) !==
+    ("maxLength" in property ? property.maxLength : undefined) ||
+  "format" in oldProperty !== "format" in property ||
+  "oneOf" in oldProperty !== "oneOf" in property;
+
+const choicesChanged = (
+  before: StageProperty,
+  after: StageProperty,
+  value: StageValue | undefined
+) => {
+  if (!("oneOf" in before && "oneOf" in after)) {
+    return false;
+  }
+  const choices = new Set<StageValue>(
+    after.oneOf.map((option) => option.const)
+  );
+  if (value !== undefined && !choices.has(value)) {
+    return false;
+  }
+  return (
+    choices.size !== before.oneOf.length ||
+    before.oneOf.some((option) => !choices.has(option.const))
+  );
+};
+
 const fieldsChanged = (draft: StageDraft, next: StageDraft, form: Form) => {
   const before = draft.forms.get(form.id);
   if (
@@ -106,8 +146,20 @@ const fieldsChanged = (draft: StageDraft, next: StageDraft, form: Form) => {
   const previous = new Map(before.fields.map((field) => [field.ref, field]));
   return form.fields.some((field) => {
     const prior = previous.get(field.ref);
+    const name = propertyName(field.ref);
+    const oldSchema = draft.document.schema;
+    const { schema } = next.document;
+    const oldProperty = oldSchema.properties[name];
+    const property = schema.properties[name];
     return (
       !prior ||
+      (prior.timeZone ?? "UTC") !== (field.timeZone ?? "UTC") ||
+      Boolean(prior.disabled) !== Boolean(field.disabled) ||
+      initial(draft.document, name) !== initial(next.document, name) ||
+      constraintsChanged(oldProperty, property) ||
+      choicesChanged(oldProperty, property, next.values[name]) ||
+      Boolean(oldSchema.required?.includes(name)) !==
+        Boolean(schema.required?.includes(name)) ||
       prior.when?.ref !== field.when?.ref ||
       prior.when?.const !== field.when?.const ||
       matchesCondition(draft, prior.when) !== matchesCondition(next, field.when)
@@ -127,22 +179,34 @@ export const reconcileDraft = (
     return fresh;
   }
   const values = { ...fresh.values };
-  const previous = new Set<string>();
-  for (const form of draft.forms.values()) {
-    for (const field of form.fields) {
-      previous.add(field.ref);
-    }
-  }
+  const edited = new Set<string>();
   for (const form of fresh.forms.values()) {
+    const previous = new Set(
+      draft.forms.get(form.id)?.fields.map(({ ref }) => ref)
+    );
     for (const { ref } of form.fields) {
-      if (previous.has(ref)) {
-        const name = propertyName(ref);
+      if (!previous.has(ref)) {
+        continue;
+      }
+      const name = propertyName(ref);
+      if (draft.edited?.has(name)) {
+        edited.add(name);
+      }
+      const property = document.schema.properties[name];
+      if (
+        edited.has(name) ||
+        ("oneOf" in draft.document.schema.properties[name] &&
+          "oneOf" in property &&
+          draft.values[name] !== undefined &&
+          (parseFieldValue(property, draft.values[name]) === undefined ||
+            draft.values[name] !== initial(draft.document, name)))
+      ) {
         values[name] = draft.values[name];
       }
     }
   }
   const changed = new Set<string>();
-  const next = { ...fresh, values, changed };
+  const next = { ...fresh, values, changed, edited };
   for (const form of next.forms.values()) {
     if (draft.changed.has(form.id) || fieldsChanged(draft, next, form)) {
       changed.add(form.id);
@@ -153,17 +217,52 @@ export const reconcileDraft = (
 
 export const updateDraft = (
   draft: StageDraft,
-  edit: { field: string; value: StageValue | undefined } | { accept: string }
+  edit:
+    | { field: string; value: StageValue | undefined }
+    | { accept: string }
+    | { reset: string }
 ): StageDraft => {
-  if ("accept" in edit) {
-    const changed = new Set(draft.changed);
-    changed.delete(edit.accept);
-    return { ...draft, changed };
+  if ("field" in edit) {
+    for (const form of draft.forms.values()) {
+      const field = form.fields.find(
+        ({ ref }) => propertyName(ref) === edit.field
+      );
+      if (
+        field &&
+        !form.disabled &&
+        !field.disabled &&
+        visible(draft, form) &&
+        matchesCondition(draft, field.when)
+      ) {
+        return {
+          ...draft,
+          edited: new Set(draft.edited).add(edit.field),
+          values: { ...draft.values, [edit.field]: edit.value },
+        };
+      }
+    }
+    throw new TypeError("Unknown or inactive field.");
   }
-  if (!Object.hasOwn(draft.document.schema.properties, edit.field)) {
-    throw new TypeError("Unknown field.");
+  const form = draft.forms.get("reset" in edit ? edit.reset : edit.accept);
+  if (!form || form.disabled || !visible(draft, form)) {
+    throw new TypeError("Unknown or inactive form.");
   }
-  return { ...draft, values: { ...draft.values, [edit.field]: edit.value } };
+  if ("reset" in edit) {
+    if (!form.reset) {
+      throw new TypeError("Reset is not enabled.");
+    }
+    const values = { ...draft.values };
+    const edited = new Set(draft.edited);
+    for (const { ref } of form.fields) {
+      const name = propertyName(ref);
+      values[name] = initial(draft.document, name);
+      edited.delete(name);
+    }
+    return { ...draft, values, edited };
+  }
+  const changed = new Set(draft.changed);
+  changed.delete(form.id);
+  return { ...draft, changed };
 };
 
 export const getFormState = (draft: StageDraft, id: string) => {
@@ -180,18 +279,31 @@ export const getFormState = (draft: StageDraft, id: string) => {
       const property = properties[name];
       const value = draft.values[name];
       const parsed = parseFieldValue(property, value);
-      const mandatory = required?.includes(name) ?? false;
+      const mandatory = !field.disabled && Boolean(required?.includes(name));
       const invalid =
-        (mandatory && (value === undefined || value === "")) ||
-        (value !== undefined && parsed === undefined);
-      if (parsed !== undefined) {
+        !field.disabled &&
+        ((mandatory && (value === undefined || value === "")) ||
+          (value !== undefined && parsed === undefined));
+      if (!field.disabled && parsed !== undefined) {
         values[name] = parsed;
       }
-      return { name, property, value, required: mandatory, invalid };
+      return {
+        name,
+        property,
+        value,
+        required: mandatory,
+        invalid,
+        timeZone: field.timeZone,
+        disabled: Boolean(form.disabled || field.disabled),
+      };
     });
   const changed = draft.changed.has(id);
   const event: Extract<StageEvent, { type: "submit" }> | undefined =
-    changed || !visible(draft, form) || fields.some((field) => field.invalid)
+    form.disabled ||
+    form.submitDisabled ||
+    changed ||
+    !visible(draft, form) ||
+    fields.some((field) => field.invalid)
       ? undefined
       : { type: "submit", event: form.event, source: id, values };
   return { fields, changed, event };

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import controls from "../examples/controls.json" with { type: "json" };
 import filtered from "../examples/filtered.json" with { type: "json" };
 import matrix from "../examples/matrix.json" with { type: "json" };
+import schedule from "../examples/schedule.json" with { type: "json" };
 
 const ajv = new Ajv2020({ strict: true });
 const validate = ajv.compile(schema);
@@ -43,7 +44,7 @@ const table = {
 };
 
 describe("the shipped draft 2020-12 contract", () => {
-  it.each([matrix, filtered, controls, base])(
+  it.each([matrix, filtered, controls, schedule, base])(
     "accepts $id with both validators",
     (document) => {
       expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
@@ -303,4 +304,38 @@ describe("bindings and event semantics", () => {
       })
     ).toThrow(TypeError);
   });
+});
+
+it.each([
+  { reset: "" },
+  { disabled: "true" },
+  { submitDisabled: 1 },
+  { fields: [{ ref: "#/properties/start", timeZone: "unknown" }] },
+  { fields: [{ ref: "#/properties/start", disabled: "false" }] },
+])("rejects invalid form controls %j", (change) => {
+  const view = { ...schedule, layout: [{ ...schedule.layout[0], ...change }] };
+  expect(validate(view)).toBe(false);
+  expect(() => parseStageDocument(view)).toThrow(TypeError);
+});
+
+it("keeps time-zone presentation on date-time bindings only", () => {
+  const view = {
+    ...schedule,
+    layout: [
+      {
+        ...schedule.layout[0],
+        fields: [{ ref: "#/properties/note", timeZone: "local" }],
+      },
+    ],
+  };
+  expect(validate(view)).toBe(true);
+  expect(() => parseStageDocument(view)).toThrow("date-time");
+  expect(
+    validateMeta({
+      ...schedule.schema,
+      properties: {
+        start: { ...schedule.schema.properties.start, timeZone: "local" },
+      },
+    })
+  ).toBe(false);
 });

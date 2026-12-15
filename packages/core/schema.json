@@ -166,7 +166,7 @@
       "required": ["title", "type", "format"],
       "additionalProperties": false,
       "title": "Date and time input",
-      "description": "Edit in UTC. Supply seconds and a Z suffix or numeric UTC offset."
+      "description": "Supply seconds and a Z suffix or numeric UTC offset."
     },
     "number": {
       "oneOf": [
@@ -785,6 +785,18 @@
             "submit": {
               "$ref": "#/$defs/Label"
             },
+            "reset": {
+              "description": "Show a button to restore this form's initial values.",
+              "$ref": "#/$defs/Label"
+            },
+            "disabled": {
+              "description": "Disable editing, reset and submission.",
+              "type": "boolean"
+            },
+            "submitDisabled": {
+              "description": "Block submission while allowing edits.",
+              "type": "boolean"
+            },
             "event": {
               "$ref": "#/$defs/Identifier"
             }
@@ -882,6 +894,15 @@
         },
         "when": {
           "$ref": "#/$defs/Condition"
+        },
+        "timeZone": {
+          "description": "Display and edit a date-time in UTC (default) or the user's local time zone.",
+          "type": "string",
+          "enum": ["UTC", "local"]
+        },
+        "disabled": {
+          "description": "Exclude this field from editing and submission.",
+          "type": "boolean"
         }
       },
       "required": ["ref"],
@@ -1013,6 +1034,69 @@
             }
           ],
           "submit": "Save",
+          "event": "save"
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "schedule",
+      "events": ["save"],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start",
+            "format": "date-time"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "Morning"
+          },
+          "room": {
+            "type": "string",
+            "title": "Room",
+            "default": "Atrium"
+          }
+        },
+        "required": ["start"]
+      },
+      "data": {
+        "start": "2026-01-14T14:00:00.123456789+01:00",
+        "reference": "2026-01-14T13:00:00.123456789Z"
+      },
+      "layout": [
+        {
+          "type": "form",
+          "id": "meeting",
+          "title": "Schedule",
+          "fields": [
+            {
+              "ref": "#/properties/start",
+              "timeZone": "local"
+            },
+            {
+              "ref": "#/properties/reference"
+            },
+            {
+              "ref": "#/properties/note"
+            },
+            {
+              "ref": "#/properties/room",
+              "disabled": true
+            }
+          ],
+          "submit": "Save",
+          "reset": "Restore",
           "event": "save"
         }
       ]

@@ -84,6 +84,7 @@ it(
             "schema-stage": `file:./schema-stage-${core.version}.tgz`,
             "@schema-stage/core": coreArchive,
             "@schema-stage/react": `file:./schema-stage-react-${core.version}.tgz`,
+            zod: packed(core).dependencies.zod,
             react: reactVersion,
             "react-dom": reactVersion,
           },
@@ -129,6 +130,12 @@ it(
         spawnSync(command, ["check", "filtered.json", "-"], { cwd, input })
           .status
       ).toBe(0);
+      expect(
+        spawnSync(command, ["check"], {
+          cwd,
+          input: readFileSync("examples/schedule.json"),
+        }).status
+      ).toBe(0);
       const invalid = spawnSync(command, ["check"], {
         cwd,
         input: '{"value":"unrecognized"}',
@@ -138,6 +145,20 @@ it(
       expect(invalid.stderr).toBe("Input 1: schema mismatch\n");
       copyFileSync("tests/consumer.ts", path.join(cwd, "consumer.ts"));
       execFileSync(process.execPath, ["consumer.ts"], { cwd, input });
+      writeFileSync(
+        path.join(cwd, "jitless.mjs"),
+        'import { z } from "zod";\nz.config({ jitless: true });\n'
+      );
+      execFileSync(
+        process.execPath,
+        [
+          "--disallow-code-generation-from-strings",
+          "--import",
+          "./jitless.mjs",
+          "consumer.ts",
+        ],
+        { cwd, input }
+      );
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

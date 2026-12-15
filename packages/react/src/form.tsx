@@ -5,31 +5,34 @@ import type {
   StageNode,
   StageValue,
 } from "@schema-stage/core";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+
+import { DateTime } from "./date-time.js";
 
 type Field = ReturnType<typeof getFormState>["fields"][number];
 
-const dateInput = (value: StageValue | undefined) => {
-  const instant = typeof value === "string" ? Date.parse(value) : Number.NaN;
-  return Number.isFinite(instant)
-    ? new Date(instant).toISOString().slice(0, -1)
-    : "";
-};
+const fieldError = (field: Field) =>
+  field.required && (field.value === undefined || field.value === "")
+    ? "This field is required."
+    : "Enter a valid value.";
 
 const Control = ({
   field,
   update,
   showError,
+  busy,
 }: {
   field: Field;
   update: (value: StageValue | undefined) => void;
   showError: boolean;
+  busy: boolean;
 }) => {
   const id = useId();
   const { property, value, required } = field;
   const date = "format" in property;
   const inputProps = {
     id,
+    disabled: busy || field.disabled,
     "aria-required": required,
     "aria-invalid": showError,
     "aria-describedby": property.description ? `${id}-description` : undefined,
@@ -75,17 +78,11 @@ const Control = ({
     );
   } else if (date) {
     input = (
-      <input
-        {...inputProps}
-        type="datetime-local"
-        step="any"
-        value={dateInput(value)}
-        onChange={(event) => {
-          const time = event.currentTarget.value;
-          update(
-            time ? `${time}${time.length === 16 ? ":00" : ""}Z` : undefined
-          );
-        }}
+      <DateTime
+        input={inputProps}
+        local={field.timeZone === "local"}
+        value={typeof value === "string" ? value : ""}
+        update={update}
       />
     );
   } else if (property.type === "string") {
@@ -119,9 +116,9 @@ const Control = ({
   }
   return (
     <div className="stage-field" data-kind={property.type}>
-      <label htmlFor={id}>
+      <label id={`${id}-label`} htmlFor={id}>
         {property.title}
-        {date && " (UTC)"}
+        {date && (field.timeZone === "local" ? " (local time)" : " (UTC)")}
         {required && " *"}
       </label>
       {input}
@@ -130,9 +127,7 @@ const Control = ({
       )}
       {showError && (
         <small className="stage-error" id={`${id}-error`} role="alert">
-          {value === undefined || value === ""
-            ? "This field is required."
-            : "Enter a valid value."}
+          {fieldError(field)}
         </small>
       )}
     </div>
@@ -150,6 +145,10 @@ export const StageForm = ({
   onChange: (draft: StageDraft) => void;
   onEvent: (event: StageEvent) => void;
 }) => {
+  const submitting = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const busy = pending || Boolean(node.disabled);
   const [attempted, setAttempted] = useState(false);
   const { fields, changed, event } = getFormState(draft, node.id);
   const title = useId();
@@ -157,12 +156,33 @@ export const StageForm = ({
     <form
       aria-labelledby={title}
       className="stage-form"
+      aria-busy={busy}
       noValidate
-      onSubmit={(submission) => {
+      onReset={(reset) => {
+        reset.preventDefault();
+        if (node.reset && !busy && !submitting.current) {
+          setAttempted(false);
+          setFailed(false);
+          onChange(updateDraft(draft, { reset: node.id }));
+        }
+      }}
+      onSubmit={async (submission) => {
         submission.preventDefault();
+        if (submitting.current || busy || node.submitDisabled) {
+          return;
+        }
         setAttempted(true);
+        setFailed(false);
         if (event && submission.currentTarget.checkValidity()) {
-          onEvent(event);
+          submitting.current = true;
+          setPending(true);
+          try {
+            await onEvent(event);
+          } catch {
+            setFailed(true);
+          }
+          submitting.current = false;
+          setPending(false);
         }
       }}
     >
@@ -172,6 +192,7 @@ export const StageForm = ({
           The fields changed. Review them before submitting.
           <button
             type="button"
+            disabled={busy}
             onClick={() => onChange(updateDraft(draft, { accept: node.id }))}
           >
             Accept changes
@@ -182,15 +203,30 @@ export const StageForm = ({
         <Control
           key={field.name}
           field={field}
+          busy={busy}
           showError={field.invalid && (attempted || field.value !== undefined)}
           update={(value) =>
             onChange(updateDraft(draft, { field: field.name, value }))
           }
         />
       ))}
-      <button className="stage-submit" type="submit" disabled={changed}>
+      <button
+        className="stage-submit"
+        type="submit"
+        disabled={changed || busy || node.submitDisabled}
+      >
         {node.submit}
       </button>
+      {node.reset && (
+        <button className="stage-reset" type="reset" disabled={busy}>
+          {node.reset}
+        </button>
+      )}
+      {failed && (
+        <small role="alert" className="stage-error">
+          Submission failed. Try again.
+        </small>
+      )}
     </form>
   );
 };
