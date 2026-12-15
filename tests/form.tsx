@@ -12,6 +12,7 @@ import "@schema-stage/react/style.css";
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 import { Links } from "./links.tsx";
+import { Weather } from "./weather.tsx";
 
 const Schedule = () => {
   const [disabled, setDisabled] = useState(false);
@@ -263,6 +264,7 @@ if (main && main.hasChildNodes()) {
   });
 } else if (main) {
   const pages = new Map([
+    ["?weather", Weather],
     ["?heading", () => <Links inline />],
     ["?links", () => <Links />],
     ["?notes", Notes],
