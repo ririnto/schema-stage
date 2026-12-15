@@ -13,7 +13,9 @@ import { ThemeControl, useTheme } from "./theme.js";
 
 export interface SchemaStageProps {
   document: unknown;
-  onEvent: (event: StageEvent) => void;
+  onEvent:
+    | ((event: StageEvent) => void)
+    | ((event: StageEvent) => Promise<void>);
 }
 
 interface ViewProps {

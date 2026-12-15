@@ -85,6 +85,7 @@ it(
             "@schema-stage/core": coreArchive,
             "@schema-stage/react": `file:./schema-stage-react-${core.version}.tgz`,
             zod: packed(core).dependencies.zod,
+            "@types/react": reactVersion.split(".")[0],
             react: reactVersion,
             "react-dom": reactVersion,
           },
@@ -100,8 +101,18 @@ it(
         { cwd }
       );
       writeFileSync(
-        path.join(cwd, "style.ts"),
-        'import "@schema-stage/react/style.css";\n'
+        path.join(cwd, "view.ts"),
+        `import type { SchemaStageProps } from "@schema-stage/react";
+import "@schema-stage/react/style.css";
+
+type Handler = SchemaStageProps["onEvent"];
+const events: string[] = [];
+const record: Handler = event => events.push(event.type);
+const pending: ReturnType<Handler> = Promise.resolve();
+const save: Handler = async event => {
+  if (event.type === "submit") await pending;
+};
+`
       );
       execFileSync(
         "tsc",
@@ -110,9 +121,10 @@ it(
           "--module",
           "nodenext",
           "--noUncheckedSideEffectImports",
-          "style.ts",
+          "--strict",
+          "view.ts",
         ],
-        { cwd }
+        { cwd, stdio: "inherit" }
       );
       const command = path.join(cwd, "node_modules", ".bin", "schema-stage");
       for (const [target, file] of [

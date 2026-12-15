@@ -140,7 +140,7 @@ The theme control uses native radios. Supply `oneOf` with one `{ const, title }`
 
 ## Events
 
-`SchemaStage` takes `document: unknown` and `onEvent: (event: StageEvent) => void`. Every event carries the declared `event` ID and the emitting node's `source` ID. Narrow the union by `type`.
+`SchemaStage` takes `document: unknown` and an `onEvent` handler that receives a `StageEvent`. The handler can be synchronous or return a `Promise<void>`. Every event carries the declared `event` ID and the emitting node's `source` ID. Narrow the union by `type`.
 
 | Type     | Additional payload                                 |
 | -------- | -------------------------------------------------- |
@@ -156,7 +156,9 @@ The host maps these IDs to allowed operations. Check authorization in the host a
 
 Initial data takes precedence over defaults. Missing values are allowed while editing. A required active field needs a value at submission. Empty required text blocks submission. Zero and `false` are valid. Hidden fields stay in the draft and are excluded from the event.
 
-Set a field's `disabled` flag to prevent editing and exclude it from required checks and submitted values. On the form, `disabled` locks all controls and `submitDisabled` blocks only submission. Both default to false. Return a promise from `onEvent` to lock the submitting form until the promise settles. A rejection displays an error and allows retry.
+Set a field's `disabled` flag to prevent editing and exclude it from required checks and submitted values. On the form, `disabled` locks all controls and `submitDisabled` blocks only submission. Both default to false.
+
+For a `submit` event, return the save promise from `onEvent`. The form blocks edits, resets and duplicate submissions until the promise settles. If the handler throws or the promise rejects, the form shows a generic error and allows retry. For other event types, the renderer does not await the handler. Handle failures in the host.
 
 If the submit button has focus when a submission starts or `submitDisabled` becomes true, it keeps focus and reports `aria-disabled="true"`. The form ignores further submissions until both holds end. Moving focus away leaves the button natively disabled for the rest of the hold. The renderer never moves focus back. Disabling the whole form or requiring review disables the button natively.
 
