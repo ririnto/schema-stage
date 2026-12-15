@@ -229,7 +229,9 @@ export const StageForm = ({
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [submitFocused, setSubmitFocused] = useState(false);
   const busy = pending || Boolean(node.disabled);
+  const submitHeld = pending || node.submitDisabled;
   const [attempted, setAttempted] = useState(false);
   const { fields, changed, event } = getFormState(draft, node.id);
   const title = useId();
@@ -249,7 +251,7 @@ export const StageForm = ({
       }}
       onSubmit={async (submission) => {
         submission.preventDefault();
-        if (submitting.current || busy || node.submitDisabled) {
+        if (submitting.current || node.disabled || submitHeld) {
           return;
         }
         setAttempted(true);
@@ -294,7 +296,10 @@ export const StageForm = ({
       <button
         className="stage-submit"
         type="submit"
-        disabled={changed || busy || node.submitDisabled}
+        disabled={changed || node.disabled || (!submitFocused && submitHeld)}
+        aria-disabled={(submitFocused && submitHeld) || undefined}
+        onFocus={() => setSubmitFocused(true)}
+        onBlur={() => setSubmitFocused(false)}
       >
         {node.submit}
       </button>
