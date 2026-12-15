@@ -416,3 +416,107 @@ test("requires native disabling when a changed definition interrupts a hold", as
   await expect(save).not.toBeFocused();
   await expect(page.locator("output")).toHaveText("[]");
 });
+
+test("controlled parent observes edits and replaces or clears one value", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?controlled");
+  const editor = page.getByRole("textbox", { name: "Notes" });
+  const category = page.getByRole("combobox", { name: "Category" });
+  const observed = page.getByTestId("observed");
+  const events = page.getByTestId("events");
+  await editor.fill("Draft notes");
+  await expect(observed).toHaveText('["Draft notes"]');
+  await expect(events).toHaveText("[]");
+  await page
+    .getByText("Replace category")
+    .evaluate((button: HTMLButtonElement) => button.click());
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue("Draft notes");
+  await expect(category).toHaveValue("request");
+  await page
+    .getByText("Clear category")
+    .evaluate((button: HTMLButtonElement) => button.click());
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue("Draft notes");
+  await expect(category).toHaveValue("");
+  await expect(page.getByTestId("edited")).toHaveText("category,notes");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(events).toHaveText("[]");
+  await expect(observed).toHaveText('["Draft notes"]');
+  await category.selectOption("request");
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(editor).toHaveValue("Initial");
+  await expect(category).toHaveValue("question");
+  await expect(events).toHaveText("[]");
+  await expect(page.getByTestId("edited")).toBeEmpty();
+  await page.getByText("Toggle ignoring edits").click();
+  await editor.fill("Ignored");
+  await expect(observed).toContainText("Ignored");
+  await expect(editor).toHaveValue("Initial");
+});
+
+test("controlled drafts review changed definitions and do not route stale submissions", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?controlled");
+  const editor = page.getByRole("textbox", { name: "Notes" });
+  const category = page.getByRole("combobox", { name: "Category" });
+  const send = page.getByRole("button", { name: "Send" });
+  const events = page.getByTestId("events");
+  await editor.fill("Keep this");
+  await category.selectOption("request");
+  await page.getByText("Change choices and route").click();
+  await expect(editor).toHaveValue("Keep this");
+  await expect(send).toBeDisabled();
+  await expect(events).toHaveText("[]");
+  await page.getByText("Accept changes").click();
+  await send.click();
+  await expect(events).toHaveText("[]");
+  await category.selectOption("other");
+  await send.click();
+  await expect(events).toHaveText(
+    JSON.stringify([
+      {
+        type: "submit",
+        event: "send",
+        source: "ticket-form",
+        values: { category: "other", notes: "Keep this" },
+      },
+    ])
+  );
+  await page.getByText("Change document").click();
+  await expect(editor).toHaveValue("Initial");
+  await expect(category).toHaveValue("question");
+  await page.getByText("Change document").click();
+  await expect(editor).toHaveValue("Initial");
+  await expect(category).toHaveValue("question");
+});
+
+test("controlled forms block edits and duplicate submissions while disabled or pending", async ({
+  page,
+}) => {
+  const requests: import("@playwright/test").Route[] = [];
+  await page.route("**/notes.json?controlled", (route) => {
+    requests.push(route);
+  });
+  await page.goto("/tests/form.html?controlled");
+  const editor = page.getByRole("textbox", { name: "Notes" });
+  const send = page.getByRole("button", { name: "Send" });
+  const events = page.getByTestId("events");
+  await page.getByText("Toggle controlled form").click();
+  await expect(editor).toBeDisabled();
+  await expect(send).toBeDisabled();
+  await page.evaluate(() => document.forms[0].requestSubmit());
+  await expect(events).toHaveText("[]");
+  await page.getByText("Toggle controlled form").click();
+  await editor.fill("Pending");
+  await send.click();
+  await expect.poll(() => requests.length).toBe(1);
+  await expect(editor).toBeDisabled();
+  await page.evaluate(() => document.forms[0].requestSubmit());
+  await send.click({ force: true });
+  expect(JSON.parse((await events.textContent()) ?? "")).toHaveLength(1);
+  await requests[0].fulfill({ json: {} });
+  await expect(editor).toBeEnabled();
+});

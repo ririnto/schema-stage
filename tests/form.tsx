@@ -1,3 +1,8 @@
+import {
+  createDraft,
+  parseStageDocument,
+  updateDraft,
+} from "@schema-stage/core";
 import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
 import { useState } from "react";
@@ -84,9 +89,140 @@ const Notes = () => {
   );
 };
 
+const ticket = {
+  version: 1,
+  id: "ticket",
+  events: ["save", "send"],
+  schema: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      category: {
+        type: "string",
+        title: "Category",
+        oneOf: [
+          { const: "question", title: "Question" },
+          { const: "request", title: "Request" },
+        ],
+      },
+      notes: { type: "string", title: "Notes" },
+    },
+    required: ["category"],
+  },
+  data: { category: "question", notes: "Initial" },
+  layout: [
+    {
+      type: "form",
+      id: "ticket-form",
+      title: "Ticket",
+      fields: [
+        { ref: "#/properties/category" },
+        { ref: "#/properties/notes", multiline: true },
+      ],
+      submit: "Send",
+      reset: "Restore",
+      event: "save",
+    },
+  ],
+};
+
+const Controlled = () => {
+  const [disabled, setDisabled] = useState(false);
+  const [updated, setUpdated] = useState(false);
+  const [id, setId] = useState(ticket.id);
+  const [draft, setDraft] = useState(() =>
+    createDraft(parseStageDocument(ticket))
+  );
+  const [ignore, setIgnore] = useState(false);
+  const [observed, setObserved] = useState<string[]>([]);
+  const [events, setEvents] = useState<StageEvent[]>([]);
+  const { category } = ticket.schema.properties;
+  return (
+    <>
+      <SchemaStage
+        document={{
+          ...ticket,
+          id,
+          schema: {
+            ...ticket.schema,
+            properties: {
+              ...ticket.schema.properties,
+              category: updated
+                ? {
+                    ...category,
+                    oneOf: [
+                      category.oneOf[0],
+                      { const: "other", title: "Other" },
+                    ],
+                  }
+                : category,
+            },
+          },
+          layout: [
+            { ...ticket.layout[0], disabled, event: updated ? "send" : "save" },
+          ],
+        }}
+        draft={draft}
+        onDraftChange={(next) => {
+          setObserved((previous) => [...previous, String(next.values.notes)]);
+          if (!ignore) {
+            setDraft(next);
+          }
+        }}
+        onEvent={async (event) => {
+          setEvents((previous) => [...previous, event]);
+          await fetch("/examples/notes.json?controlled");
+        }}
+      />
+      <button
+        type="button"
+        onClick={() =>
+          setDraft(updateDraft(draft, { field: "category", value: "request" }))
+        }
+      >
+        Replace category
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          setDraft(updateDraft(draft, { field: "category", value: undefined }))
+        }
+      >
+        Clear category
+      </button>
+      <button type="button" onClick={() => setIgnore(!ignore)}>
+        Toggle ignoring edits
+      </button>
+      <button type="button" onClick={() => setUpdated(true)}>
+        Change choices and route
+      </button>
+      <button
+        type="button"
+        onClick={() => setId(id === ticket.id ? "another-ticket" : ticket.id)}
+      >
+        Change document
+      </button>
+      <button type="button" onClick={() => setDisabled(!disabled)}>
+        Toggle controlled form
+      </button>
+      <output data-testid="edited">
+        {["category", "notes"]
+          .filter((name) => draft.edited?.has(name))
+          .join(",")}
+      </output>
+      <output data-testid="observed">{JSON.stringify(observed)}</output>
+      <output data-testid="events">{JSON.stringify(events)}</output>
+    </>
+  );
+};
+
 const main = document.querySelector("main");
 if (main) {
-  createRoot(main).render(
-    location.search === "?notes" ? <Notes /> : <Schedule />
-  );
+  const pages = new Map([
+    ["?notes", Notes],
+    ["?controlled", Controlled],
+  ]);
+  const Page = pages.get(location.search) ?? Schedule;
+  createRoot(main).render(<Page />);
 }

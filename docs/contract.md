@@ -152,6 +152,16 @@ The theme control uses native radios. Supply `oneOf` with one `{ const, title }`
 
 The host maps these IDs to allowed operations. Check authorization in the host and on the server. Documents cannot supply requests, URLs to open, HTML, executable code, or credentials. Text renders literally. Keep secrets and opaque state outside the document. Rendering, typing, changing a theme, and submitting an invalid form do not call `onEvent`.
 
+## Controlled drafts
+
+Omit both draft props to let `SchemaStage` own edits. To control the form, pass `draft: StageDraft` and `onDraftChange: (next: StageDraft) => void` together. Keep the same mode while mounted. TypeScript rejects incomplete pairs. JavaScript callers see an inert alert for a missing partner.
+
+Start with `createDraft(parseStageDocument(input))`. Use the [controlled example](../packages/react/README.md#control-a-draft) to store the next draft synchronously. Each user edit, declared reset or explicit review acceptance calls `onDraftChange`. Ignoring the next draft keeps the supplied value. Rendering, receiving new props and submitting do not call this callback. Draft changes never trigger `onEvent`.
+
+Use `updateDraft(current, { field: "category", value: "question" })` to replace one editable value. Pass `undefined` to clear it. Both operations mark that field edited and preserve other edits. Reset restores initial values instead. Host controls outside the renderer must honor pending submissions themselves.
+
+The renderer validates `document` and reconciles the supplied draft against it before displaying fields or constructing events. It never writes the result back during render. When replacing a document, store `reconcileDraft(current, parseStageDocument(input))` in the host too, so subsequent edits and document changes start from the current definition. While the same draft object is supplied, reconciliation follows each replacement in order. Switching document IDs and back cannot revive an edit from the first document. A new draft object starts a new reconciliation from the supplied state. Treat drafts as immutable state made with the core functions. Keep them out of the JSON document.
+
 ## Form state and replacement
 
 Initial data takes precedence over defaults. Missing values are allowed while editing. A required active field needs a value at submission. Empty required text blocks submission. Zero and `false` are valid. Hidden fields stay in the draft and are excluded from the event.
