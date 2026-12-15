@@ -470,6 +470,10 @@
   font-weight: 600;
 }
 
+.stage-field label > span {
+  flex-shrink: 0;
+}
+
 .stage-field :is(input, select, textarea) {
   border-radius: 8px;
   border: 1px solid var(--stage-line);
