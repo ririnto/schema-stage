@@ -1,14 +1,10 @@
 import { getFormState, updateDraft } from "@schema-stage/core";
-import type {
-  StageDraft,
-  StageEvent,
-  StageNode,
-  StageValue,
-} from "@schema-stage/core";
+import type { StageDraft, StageNode, StageValue } from "@schema-stage/core";
 import type { ChangeEvent, InputHTMLAttributes } from "react";
 import { useId, useRef, useState } from "react";
 
 import { DateTime } from "./date-time.js";
+import type { SchemaStageProps } from "./index.js";
 
 type Field = ReturnType<typeof getFormState>["fields"][number];
 
@@ -224,7 +220,7 @@ export const StageForm = ({
   node: Extract<StageNode, { type: "form" }>;
   draft: StageDraft;
   onChange: (draft: StageDraft) => void;
-  onEvent: (event: StageEvent) => void;
+  onEvent: SchemaStageProps["onEvent"];
 }) => {
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);

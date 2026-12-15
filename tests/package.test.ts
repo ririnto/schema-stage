@@ -98,7 +98,7 @@ it(
       execFileSync(
         "pnpm",
         ["install", "--prefer-offline", "--ignore-scripts"],
-        { cwd, stdio: "inherit" }
+        { cwd }
       );
       writeFileSync(
         path.join(cwd, "view.ts"),
