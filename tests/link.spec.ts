@@ -92,7 +92,9 @@ test("hydrates local paths against the page origin despite a foreign base", asyn
   page,
 }) => {
   const initialHref = "/guide?q=one#details";
-  const html = renderToString(createElement(Links, { initialHref }));
+  const html = renderToString(
+    createElement(Links, { initialHref, inline: true })
+  );
   expect(html).not.toContain("<a ");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -114,16 +116,49 @@ test("hydrates local paths against the page origin despite a foreign base", asyn
   );
   await page.goto("/tests/form.html?links");
   const url = new URL(initialHref, page.url()).href;
-  const link = page.getByRole("link");
+  const heading = page.getByRole("heading", {
+    level: 2,
+    name: "Read the guide",
+  });
+  const link = heading.getByRole("link");
   await expect(link).toHaveAttribute("href", url);
   await page.getByLabel("Host destination").fill(url);
   await expect(link).toHaveAttribute("href", url);
   await page.getByLabel("Host destination").fill(initialHref);
-  await link.click();
+  await link.press("Enter");
   await expect(page).toHaveURL(url);
   await page.goBack();
   await expect(link).toHaveAttribute("href", url);
   expect(errors).toEqual([]);
+});
+
+test("preserves native heading typography, focus and link fallback", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/tests/form.html?heading");
+  const heading = page.getByRole("heading", {
+    level: 2,
+    name: "Read the guide",
+  });
+  const root = heading.locator(":scope > span.schema-stage");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(root).toHaveCSS("display", "inline");
+  const link = root.getByRole("link", { name: "Read the guide" });
+  const font = await heading.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { size: style.fontSize, weight: style.fontWeight };
+  });
+  await expect(link).toHaveCSS("font-size", font.size);
+  await expect(link).toHaveCSS("font-weight", font.weight);
+  await expect(link).toHaveAttribute("href", guide);
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(link).toHaveCSS("outline-style", "solid");
+  await page.getByLabel("Host destination").fill("//other.test");
+  await expect(heading).toBeVisible();
+  await expect(heading.getByRole("link")).toHaveCount(0);
 });
 
 test("opens approved HTTPS links without an opener or referrer", async ({
@@ -131,7 +166,7 @@ test("opens approved HTTPS links without an opener or referrer", async ({
   context,
 }) => {
   await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
-  await page.goto("/tests/form.html?links");
+  await page.goto("/tests/form.html?heading");
   const link = page.getByRole("link");
   await page.getByLabel("New tab").check();
   await expect(link).toHaveAttribute("target", "_blank");

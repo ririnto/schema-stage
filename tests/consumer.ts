@@ -76,6 +76,44 @@ match(
 );
 match(navigation, /role="status" aria-label="Progress">Ready/u);
 match(navigation, /role="alert" aria-label="Warning">Stopped/u);
+const guide = {
+  type: "link",
+  id: "guide",
+  label: "Guide",
+  destination: "help",
+};
+const renderHeading = (document: unknown) =>
+  renderToStaticMarkup(
+    createElement(
+      "h2",
+      null,
+      createElement(SchemaStage, {
+        inline: true,
+        document,
+        links: new Map([["help", { href: "https://example.org/guide" }]]),
+        onEvent: () => {
+          throw new Error("Links must not emit events.");
+        },
+      })
+    )
+  );
+const single = { ...steps, layout: [guide] };
+match(
+  renderHeading(single),
+  /^<h2><span class="schema-stage"[^>]*><a [^>]*>Guide<\/a><\/span><\/h2>$/u
+);
+match(render(single), /^<div class="schema-stage"/u);
+for (const input of [
+  null,
+  steps,
+  { ...steps, layout: [guide, ...steps.layout] },
+  { ...steps, layout: [guide, { ...guide, id: "other" }] },
+]) {
+  match(
+    renderHeading(input),
+    /^<h2><span>Unable to display this document\.<\/span><\/h2>$/u
+  );
+}
 const [progress] = steps.layout;
 const cells = [
   { id: "a", label: "Open", annotation: "10", labelContext: "A & B" },
