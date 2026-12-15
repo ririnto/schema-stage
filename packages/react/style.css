@@ -608,6 +608,10 @@
   font-size: 0.875rem;
   gap: 0;
 }
+.stage-time-hangul {
+  word-break: keep-all;
+  text-wrap: balance;
+}
 .stage-timeline[data-compact="true"] .stage-time-heading strong {
   font-size: 1rem;
   line-height: 1.25;

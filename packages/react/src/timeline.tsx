@@ -310,6 +310,10 @@ export const Timeline = ({
       >
         {plots.map((plot, i) => {
           const y = plot.y[index];
+          const labelClass =
+            compact && /\p{Script=Hangul}/u.test(plot.label)
+              ? "stage-time-hangul"
+              : undefined;
           const draw =
             hasRange && (!compact || compact.sparklines.includes(plot.id));
           return (
@@ -319,7 +323,7 @@ export const Timeline = ({
               data-tone={i % 2 ? "positive" : "accent"}
             >
               <span className="stage-time-heading">
-                <span>{plot.label}</span>
+                <span className={labelClass}>{plot.label}</span>
                 <strong>{reading[i]}</strong>
               </span>
               {draw && (
