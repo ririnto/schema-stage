@@ -5,6 +5,7 @@
   "scripts": {
     "build": "pnpm --recursive run build",
     "check": "run-p check:*",
+    "check:changesets": "changeset status --allow-no-changes",
     "check:lint": "ultracite check",
     "check:schema": "node scripts/schema.ts --check",
     "check:typecheck": "tsc && tsc -p demo",
@@ -15,6 +16,7 @@
     "test:browser": "playwright test"
   },
   "devDependencies": {
+    "@changesets/cli": "catalog:",
     "@playwright/test": "catalog:",
     "@schema-stage/core": "workspace:*",
     "@schema-stage/react": "workspace:*",

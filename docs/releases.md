@@ -1,5 +1,23 @@
 # Releasing schema-stage
 
+## Prepare a version PR
+
+Start on a clean branch from the latest `main` with dependencies installed. Run `pnpm check:changesets` to see the plan for all [pending notes](../CONTRIBUTING.md#describe-a-package-change). If no packages need a bump, stop here.
+
+```sh
+pnpm changeset version
+pnpm install --frozen-lockfile
+pnpm build
+pnpm check
+pnpm test:browser
+```
+
+Changesets consumes the notes and updates all three package versions and changelogs together. Review the highest requested bump, the changelog entries and the deleted notes. Keep the root private and unversioned. React and the CLI must retain `workspace:*` for core, which pnpm replaces with the exact version when packing. Commit the version changes, changelogs and note deletions in one PR.
+
+## Tag the reviewed commit
+
+After merge, check that `main` still contains the reviewed release and no new pending notes. If another note landed, prepare and review the updated release before tagging. The release check rejects unconsumed notes and prerelease state. Only the tag workflow publishes to npm. Do not run `changeset publish` or `changeset git-tag`.
+
 The maintainer starts a release by pushing a new stable Git tag such as `v1.2.3` at the current `main` commit. The tag must match all three package versions. Keep `main` and the tag fixed until the run finishes. A merge alone does not publish packages.
 
 The [publish workflow](../.github/workflows/publish.yaml) serializes releases. It runs [release.ts](../.github/scripts/release.ts) from the repository root. Its check job builds the packages, packs them, tests the archives with a temporary consumer and uploads the same files. Only the publish job can request an OIDC token. Each package needs a [trusted publisher](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing) for this repository and `publish.yaml` with direct publishing and dist-tag management enabled.

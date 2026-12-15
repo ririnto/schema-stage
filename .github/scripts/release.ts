@@ -1,5 +1,6 @@
 import { ok, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 import {
@@ -127,6 +128,13 @@ export const nextStep = async (
 
 if (import.meta.main) {
   const [mode, previous] = process.argv.slice(2);
+  ok(
+    !readdirSync(".changeset", { encoding: "utf-8", recursive: true }).some(
+      (entry) =>
+        entry === "pre.json" || (entry.endsWith(".md") && entry !== "README.md")
+    ),
+    "Consume pending changesets and exit prerelease mode before releasing"
+  );
   checkPackages();
   const { GITHUB_RUN_ID: id, GITHUB_SHA: sha } = process.env;
   const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
