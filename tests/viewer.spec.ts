@@ -6,6 +6,61 @@ import notes from "../examples/notes.json" with { type: "json" };
 const root = "http://127.0.0.1:4174/";
 const form = `${root}notes/`;
 
+test("describes grid buttons by their current column across document updates", async ({
+  page,
+}) => {
+  const first = { id: "a", label: "First", annotation: "Stable" };
+  const second = { id: "b", label: "Second", disabled: true };
+  const third = { id: "c", label: "Third" };
+  const headers = ["North", "South"];
+  const updates = [
+    { headers, cells: [first, second, third] },
+    { headers, cells: [second, first] },
+    { cells: [first, second] },
+    { headers: ["East", "West"], cells: [third, first] },
+  ];
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({
+      json: {
+        version: 1,
+        id: "readings",
+        events: ["choose"],
+        schema: { ...notes.schema, properties: {}, required: [] },
+        data: {},
+        layout: [
+          {
+            type: "grid",
+            title: "Readings",
+            id: "samples",
+            event: "choose",
+            columns: 2,
+            ...updates.shift(),
+          },
+        ],
+      },
+    })
+  );
+  await page.goto(root);
+  const reload = page.getByRole("button", { name: "Reload document" });
+  const stable = page.getByRole("button", { name: "First Stable" });
+  const disabled = page.getByRole("button", { name: "Second" });
+  await expect(stable).toHaveAccessibleDescription("North");
+  await expect(disabled).toBeDisabled();
+  await expect(disabled).toHaveAccessibleDescription("South");
+  await expect(
+    page.getByRole("button", { name: "Third" })
+  ).toHaveAccessibleDescription("North");
+  await reload.click();
+  await expect(stable).toHaveAccessibleDescription("South");
+  await expect(disabled).toHaveAccessibleDescription("North");
+  await reload.click();
+  await expect(stable).not.toHaveAttribute("aria-describedby");
+  await expect(stable).toHaveAccessibleDescription("");
+  await reload.click();
+  await expect(stable).toHaveAccessibleDescription("West");
+  await expect(disabled).toHaveCount(0);
+});
+
 test("one build renders two hosts and applies only explicit events", async ({
   page,
 }) => {
