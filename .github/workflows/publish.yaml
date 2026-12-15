@@ -35,7 +35,6 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           pnpm check
-          pnpm exec vite build
       - name: Test the examples in Chromium
         run: |-
           pnpm exec playwright install --with-deps chromium

@@ -5,7 +5,7 @@ for (const width of [320, 390, 1440]) {
     test(`both views fit at ${width}px in ${mode} mode`, async ({ page }) => {
       await page.setViewportSize({ width, height: 840 });
       await page.emulateMedia({ colorScheme: mode });
-      await page.goto("/");
+      await page.goto("./");
       const theme = page.locator(".schema-stage");
       await expect(theme).toHaveAttribute("data-theme", mode);
       const grid = page.getByRole("region", { name: "Signal matrix" });
@@ -44,7 +44,7 @@ for (const width of [320, 390, 1440]) {
 test("selects a reading, follows a chart peak and restores the original selection", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   const grid = page.getByRole("region", { name: "Signal matrix" });
   const target = grid.getByRole("button", { name: "B1 71" });
   await target.focus();
@@ -72,7 +72,7 @@ test("follows OS changes, preserves focus and input, and persists explicit keybo
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Records" }).click();
   const query = page.getByLabel("Search by name");
   await query.fill("survey");
@@ -106,7 +106,7 @@ test("keeps theme changes local when the storage API is inaccessible", async ({
       },
     });
   });
-  await page.goto("/");
+  await page.goto("./");
   await page.getByText("Dark", { exact: true }).click();
   await expect(page.locator(".schema-stage")).toHaveAttribute(
     "data-theme",
@@ -124,7 +124,7 @@ test("keeps theme changes local when the storage API is inaccessible", async ({
 test("validates conditional limits, filters rows and delivers row actions through a replacement", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("button", { name: "Records" }).click();
   await page
     .getByLabel("Category")

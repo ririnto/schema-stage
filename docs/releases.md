@@ -12,7 +12,7 @@ pnpm check
 pnpm test:browser
 ```
 
-Changesets consumes the notes and updates all three package versions and changelogs together. Review the highest requested bump, the changelog entries and the deleted notes. Keep the root private and unversioned. React and the CLI must retain `workspace:*` for core, which pnpm replaces with the exact version when packing. Commit the version changes, changelogs and note deletions in one PR.
+Changesets consumes the notes and updates all three package versions and changelogs together. Review the highest requested bump, the changelog entries and the deleted notes. Keep the root and `apps/demo` private and unversioned. Only `packages/core`, `packages/react` and `apps/cli` produce release archives. React and the CLI must retain `workspace:*` for core, which pnpm replaces with the exact version when packing. Commit the version changes, changelogs and note deletions in one PR.
 
 ## Tag the reviewed commit
 

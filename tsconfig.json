@@ -15,6 +15,7 @@
     "skipLibCheck": false
   },
   "include": [
+    "apps/cli/src",
     "packages/*/src",
     "tests",
     "scripts",

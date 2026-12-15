@@ -21,17 +21,24 @@ import {
   packages,
   packed,
 } from "../.github/scripts/archive.ts";
+import demo from "../apps/demo/package.json" with { type: "json" };
 import core from "../packages/core/package.json" with { type: "json" };
 
 beforeAll(() => {
   execFileSync("pnpm", [
-    "--recursive",
+    ...packages.flatMap(({ name }) => ["--filter", name]),
     "pack",
     "--pack-destination",
     "artifacts",
   ]);
   checkPackages();
 }, 60_000);
+
+it("keeps the demo private and outside the release", () => {
+  expect(demo.private).toBe(true);
+  expect(demo).not.toHaveProperty("version");
+  expect(packages.map(({ name }) => name)).not.toContain(demo.name);
+});
 
 it(
   "checks archive paths and integrity with npm in an offline dry run",
