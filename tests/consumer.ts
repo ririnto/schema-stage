@@ -160,6 +160,14 @@ match(controlled(notes), /<textarea[^>]*>Water the seedlings<\/textarea>/u);
 match(controlled({ ...notes, id: "other" }), /First bloom/u);
 match(controlled({ ...notes, extra: true }), /role="alert"/u);
 
+const [station] = weather.layout;
+const summary = render({
+  ...weather,
+  layout: [{ ...station, compact: { sparklines: ["air"] } }],
+});
+strictEqual(summary.match(/<path /gu)?.length, 1);
+match(summary, /Air temperature .*Wind speed/u);
+
 const limited = renderToStaticMarkup(
   createElement(SchemaStage, {
     document: weather,

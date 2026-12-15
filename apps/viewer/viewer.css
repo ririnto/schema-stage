@@ -289,6 +289,7 @@ main
   padding-top: 20px;
 }
 .examples fieldset {
+  flex-wrap: wrap;
   margin: 0;
   min-width: 0;
   border-radius: 12px;

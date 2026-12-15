@@ -860,6 +860,23 @@
               "type": "string",
               "const": "timeline"
             },
+            "compact": {
+              "description": "Show readings side by side in series order. Draw sparklines only for the listed series IDs.",
+              "type": "object",
+              "properties": {
+                "sparklines": {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Identifier"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": ["sparklines"],
+              "additionalProperties": false
+            },
             "previewWhilePinned": {
               "description": "Preview other readings without replacing the pinned instant. Omit to keep the pointer locked after pinning.",
               "type": "boolean",

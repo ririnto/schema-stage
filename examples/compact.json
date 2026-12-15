@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "id": "station",
+  "events": ["inspect"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "data": {},
+  "layout": [
+    {
+      "type": "timeline",
+      "id": "weather",
+      "title": "Hilltop readings",
+      "compact": {
+        "sparklines": ["air", "wind", "humidity", "light"]
+      },
+      "previewWhilePinned": true,
+      "event": "inspect",
+      "points": [
+        {
+          "id": "h6",
+          "at": "2026-02-12T06:00:00Z"
+        },
+        {
+          "id": "h7",
+          "at": "2026-02-12T07:00:00Z"
+        },
+        {
+          "id": "h8",
+          "at": "2026-02-12T08:00:00Z"
+        },
+        {
+          "id": "h9",
+          "at": "2026-02-12T09:00:00Z"
+        },
+        {
+          "id": "h10",
+          "at": "2026-02-12T10:00:00Z"
+        },
+        {
+          "id": "h11",
+          "at": "2026-02-12T11:00:00Z"
+        },
+        {
+          "id": "h12",
+          "at": "2026-02-12T12:00:00Z"
+        }
+      ],
+      "series": [
+        {
+          "id": "air",
+          "label": "Temperature",
+          "unit": "°C",
+          "samples": [
+            {
+              "point": "h6",
+              "value": -3
+            },
+            {
+              "point": "h7",
+              "value": -1
+            },
+            {
+              "point": "h8",
+              "value": 0
+            },
+            {
+              "point": "h9",
+              "value": 2
+            },
+            {
+              "point": "h10",
+              "value": 4
+            },
+            {
+              "point": "h11",
+              "value": 3
+            },
+            {
+              "point": "h12",
+              "value": 5.245,
+              "display": "5.25"
+            }
+          ]
+        },
+        {
+          "id": "wind",
+          "label": "Wind",
+          "unit": "m/s",
+          "samples": [
+            {
+              "point": "h6",
+              "value": 3
+            },
+            {
+              "point": "h7",
+              "value": 1
+            },
+            {
+              "point": "h8",
+              "value": 4
+            },
+            {
+              "point": "h9",
+              "value": 2
+            },
+            {
+              "point": "h10",
+              "value": 6,
+              "breakBefore": true
+            },
+            {
+              "point": "h11",
+              "value": 5
+            },
+            {
+              "point": "h12",
+              "value": 7.5,
+              "display": "≤ 7.5"
+            }
+          ]
+        },
+        {
+          "id": "rain",
+          "label": "Rain",
+          "unit": "mm",
+          "samples": [
+            {
+              "point": "h6",
+              "value": 1
+            },
+            {
+              "point": "h7",
+              "value": 0
+            },
+            {
+              "point": "h8",
+              "value": 0
+            },
+            {
+              "point": "h9",
+              "value": 0
+            },
+            {
+              "point": "h10",
+              "value": 0
+            },
+            {
+              "point": "h11",
+              "value": 1
+            },
+            {
+              "point": "h12",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "humidity",
+          "label": "Humidity",
+          "unit": "%",
+          "samples": [
+            {
+              "point": "h6",
+              "value": 62
+            },
+            {
+              "point": "h7",
+              "value": 55
+            },
+            {
+              "point": "h8",
+              "value": null
+            },
+            {
+              "point": "h9",
+              "value": 61
+            },
+            {
+              "point": "h10",
+              "value": 57
+            },
+            {
+              "point": "h11",
+              "value": 53
+            },
+            {
+              "point": "h12",
+              "value": 50
+            }
+          ]
+        },
+        {
+          "id": "light",
+          "label": "Daylight",
+          "unit": "lx",
+          "samples": [
+            {
+              "point": "h6",
+              "value": 0
+            },
+            {
+              "point": "h7",
+              "value": 15
+            },
+            {
+              "point": "h8",
+              "value": 120
+            },
+            {
+              "point": "h9",
+              "value": 300
+            },
+            {
+              "point": "h10",
+              "value": 250
+            },
+            {
+              "point": "h11",
+              "value": 480
+            },
+            {
+              "point": "h12",
+              "value": 440
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

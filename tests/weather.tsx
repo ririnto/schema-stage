@@ -26,7 +26,11 @@ export const Weather = () => {
   const node = {
     ...harbor,
     points,
-    ...(version !== "initial" && { previewWhilePinned }),
+    ...(version === "compact" && {
+      compact: { sparklines: [air.id, wind.id] },
+    }),
+    ...(version !== "initial" &&
+      version !== "compact" && { previewWhilePinned }),
   };
   const layout =
     version === "reorder"
@@ -59,9 +63,11 @@ export const Weather = () => {
         aria-label="Document"
         onChange={(e) => setVersion(e.target.value)}
       >
-        {["initial", "compare", "shift", "reorder", "replace"].map((name) => (
-          <option key={name}>{name}</option>
-        ))}
+        {["initial", "compact", "compare", "shift", "reorder", "replace"].map(
+          (name) => (
+            <option key={name}>{name}</option>
+          )
+        )}
       </select>
       <output>
         {cursor?.at} {cursor && (cursor.pinned ? "pin" : "preview")}

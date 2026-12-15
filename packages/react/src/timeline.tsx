@@ -1,5 +1,6 @@
 import type { StageNode } from "@schema-stage/core";
 import { useId, useMemo, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 
 import type { SchemaStageProps, TimelineCursor } from "./index.js";
 
@@ -69,7 +70,7 @@ const useCursor = (
     setLocal(null);
   }
   const cursor = found < 0 ? null : selected;
-  const pin = node.previewWhilePinned && cursor?.pinned ? cursor.at : undefined;
+  const pin = cursor?.pinned ? cursor.at : undefined;
   const selectedIndex = found < 0 ? last : found;
   const setCursor = (next: TimelineCursor) => {
     if (next?.at === selected?.at && next?.pinned === selected?.pinned) {
@@ -84,6 +85,23 @@ const useCursor = (
   return { cursor, pin, selectedIndex, setCursor };
 };
 
+const readingState = (
+  compact: TimelineNode["compact"],
+  cursor: TimelineCursor,
+  preview: Preview | null
+) => {
+  if (preview) {
+    return "Preview";
+  }
+  if (!compact) {
+    return;
+  }
+  if (!cursor) {
+    return "Latest";
+  }
+  return cursor.pinned ? "Pinned" : "Preview";
+};
+
 export const Timeline = ({
   node,
   onEvent,
@@ -96,9 +114,10 @@ export const Timeline = ({
   const title = useId();
   const hint = useId();
   const { x, plots } = useMemo(() => prepare(node), [node]);
-  const { points, event } = node;
+  const { points, event, compact } = node;
   const last = points.length - 1;
   const { cursor, pin, selectedIndex, setCursor } = useCursor(node, timeline);
+  const previewPin = node.previewWhilePinned ? pin : undefined;
   const hover = useRef<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [press, setPress] = useState<{
@@ -106,7 +125,7 @@ export const Timeline = ({
     pin: string | undefined;
   } | null>();
   const previewIndex =
-    preview && preview.pin === pin
+    preview && preview.pin === previewPin
       ? points.findIndex((point) => point.at === preview.at)
       : -1;
   if (preview && previewIndex < 0) {
@@ -118,13 +137,13 @@ export const Timeline = ({
   ) {
     setPress(null);
   }
-  const pinned = Boolean(cursor?.pinned && !preview);
+  const pinned = Boolean(pin && !preview);
   const index = previewIndex < 0 ? selectedIndex : previewIndex;
 
   const active = points[index];
   const inspect = (at: string, source: Preview["source"]) => {
-    if (pin) {
-      setPreview(at === pin ? null : { pin, at, source });
+    if (previewPin) {
+      setPreview(at === previewPin ? null : { pin: previewPin, at, source });
     } else {
       hover.current = source === "mouse" ? at : null;
       setCursor({ at, pinned: false });
@@ -141,8 +160,26 @@ export const Timeline = ({
     hover.current = null;
     setCursor(null);
   };
-  const nearest = (element: HTMLElement, clientX: number) => {
-    const bounds = element.getBoundingClientRect();
+  const leave = () => {
+    if (preview?.source === "mouse") {
+      dismiss();
+    }
+    if (!cursor?.pinned && hover.current === cursor?.at) {
+      clear();
+    }
+  };
+  const nearest = ({
+    currentTarget,
+    target: source,
+    clientX,
+  }: PointerEvent<HTMLButtonElement>) => {
+    const plot = compact
+      ? source instanceof Element && source.closest(".stage-time-row > svg")
+      : currentTarget;
+    if (!plot) {
+      return;
+    }
+    const bounds = plot.getBoundingClientRect();
     const target = ((clientX - bounds.left) / bounds.width) * 100;
     let best = 0;
     for (const [i, position] of x.entries()) {
@@ -150,7 +187,7 @@ export const Timeline = ({
         best = i;
       }
     }
-    return best;
+    return points[best].at;
   };
   const reading = plots.map((plot) => {
     const sample = plot.readings[index];
@@ -161,26 +198,31 @@ export const Timeline = ({
   });
   const hasRange = last > 0;
   const sameDay = points[0].at.slice(0, 10) === points[last].at.slice(0, 10);
+  const state = readingState(compact, cursor, preview);
   const summary = [
-    preview ? `Preview ${timestamp(active.at)}` : timestamp(active.at),
+    state ? `${state} ${timestamp(active.at)}` : timestamp(active.at),
     ...plots.map((plot, i) => `${plot.label} ${reading[i]}`),
     ...(preview ? [`Pinned ${timestamp(preview.pin)}`] : []),
   ].join(", ");
   return (
-    <section className="stage-chart stage-timeline" aria-labelledby={title}>
+    <section
+      className="stage-chart stage-timeline"
+      data-compact={Boolean(compact)}
+      aria-labelledby={title}
+    >
       <h2 id={title}>{node.title}</h2>
       <div className="stage-time-head">
         <time dateTime={active.at}>
-          {preview && (
+          {state && (
             <>
-              <strong>Preview</strong>
+              <strong>{state}</strong>
               <br />
             </>
           )}
           {timestamp(active.at)}
         </time>
         <button type="button" onClick={clear}>
-          {cursor?.pinned ? "Unpin" : "Reset"}
+          {pin ? "Unpin" : "Reset"}
         </button>
       </div>
       <button
@@ -195,10 +237,10 @@ export const Timeline = ({
           }
         }}
         onPointerDown={(e) => {
-          setPress({ at: points[nearest(e.currentTarget, e.clientX)].at, pin });
+          setPress({ at: nearest(e) ?? active.at, pin });
         }}
         onPointerUp={(e) => {
-          if (press?.at !== points[nearest(e.currentTarget, e.clientX)].at) {
+          if (press?.at !== (nearest(e) ?? active.at)) {
             setPress(null);
           }
         }}
@@ -207,23 +249,19 @@ export const Timeline = ({
           setPress(undefined);
         }}
         onPointerLeave={(e) => {
-          if (e.pointerType === "mouse" && preview?.source === "mouse") {
-            dismiss();
-          }
-          if (
-            e.pointerType === "mouse" &&
-            !cursor?.pinned &&
-            hover.current === cursor?.at
-          ) {
-            clear();
+          if (e.pointerType === "mouse") {
+            leave();
           }
         }}
         onPointerMove={(e) => {
-          if (e.pointerType === "mouse" && (!cursor?.pinned || pin)) {
-            const { at } = points[nearest(e.currentTarget, e.clientX)];
-            if (at !== (preview?.at ?? cursor?.at)) {
-              inspect(at, "mouse");
-            }
+          if (e.pointerType !== "mouse" || (pin && !previewPin)) {
+            return;
+          }
+          const at = nearest(e);
+          if (!at) {
+            leave();
+          } else if (at !== (preview?.at ?? cursor?.at)) {
+            inspect(at, "mouse");
           }
         }}
         onKeyDown={(e) => {
@@ -272,6 +310,8 @@ export const Timeline = ({
       >
         {plots.map((plot, i) => {
           const y = plot.y[index];
+          const draw =
+            hasRange && (!compact || compact.sparklines.includes(plot.id));
           return (
             <span
               key={plot.id}
@@ -282,12 +322,16 @@ export const Timeline = ({
                 <span>{plot.label}</span>
                 <strong>{reading[i]}</strong>
               </span>
-              {hasRange && (
-                <svg width="100%" height="100" aria-hidden="true">
+              {draw && (
+                <svg
+                  width="100%"
+                  height={compact ? 44 : 100}
+                  aria-hidden="true"
+                >
                   <line
                     x2="100%"
-                    y1={plot.zero}
-                    y2={plot.zero}
+                    y1={`${plot.zero}%`}
+                    y2={`${plot.zero}%`}
                     stroke="var(--stage-line)"
                   />
                   <svg
@@ -300,12 +344,13 @@ export const Timeline = ({
                       vectorEffect="non-scaling-stroke"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="3"
+                      strokeWidth={compact ? 2 : 3}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   </svg>
-                  {points.length <= 40 &&
+                  {!compact &&
+                    points.length <= 40 &&
                     plot.y.map((cy, j) =>
                       cy === null ? null : (
                         <circle
@@ -335,8 +380,8 @@ export const Timeline = ({
                   {y !== null && (
                     <circle
                       cx={`${x[index]}%`}
-                      cy={y}
-                      r="5"
+                      cy={`${y}%`}
+                      r={compact ? 4 : 5}
                       fill="currentColor"
                       stroke="var(--stage-surface)"
                       strokeWidth="2"
@@ -347,7 +392,7 @@ export const Timeline = ({
             </span>
           );
         })}
-        {hasRange && (
+        {hasRange && !compact && (
           <span className="stage-time-axis">
             {[points[0], points[last]].map(({ id, at }) => (
               <time key={id} dateTime={at}>

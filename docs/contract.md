@@ -180,6 +180,14 @@ By default a pin locks the mouse readout, and keyboard navigation replaces the p
 
 Leave the plot with the mouse or move keyboard focus away to end the corresponding preview. Escape dismisses a preview first. Press Escape again or choose **Unpin** to clear the pin. Click, tap, press Enter or press Space to pin another reading. Only literal `true` is accepted. Omit the field for the default behavior.
 
+### Compact timelines
+
+Add `"compact": { "sparklines": ["air", "wind", "humidity", "light"] }` to a timeline to place readings side by side. In the [hilltop example](../examples/compact.json), rain shares the selected time and shows only a number and unit. The `series` array determines the order and labels. Choose one to eight distinct series IDs for the lines. The parser and CLI check that each ID belongs to this timeline. Omit `compact` for full plots.
+
+Each [sparkline](https://mui.com/x/react-charts/sparkline/) spans the same time range. Compare changes within a line. Heights use separate scales. The readings wrap as space narrows. Before the first observation use a status. A single observation shows values without a trend.
+
+Move over a line or use the shared keyboard control to read all values at one instant. At 08:00 UTC the temperature is zero and humidity is missing. Pin that time, then preview 10:00 UTC to see wind measurements resume. The example enables `previewWhilePinned`. Leaving a preview restores the pin. Changing the layout adds no cursor or event type.
+
 ### Grids, charts, tables and themes
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).

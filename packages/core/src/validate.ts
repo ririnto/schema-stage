@@ -76,6 +76,7 @@ const checkProperty = (name: string, property: StageProperty) => {
 };
 
 const checkTimeline = ({
+  compact,
   points,
   series,
 }: Extract<StageNode, { type: "timeline" }>) => {
@@ -87,10 +88,14 @@ const checkTimeline = ({
     ids.add(id);
     previous = at;
   }
-  unique(
-    series.map(({ id }) => id),
-    "series id"
-  );
+  const seriesIds = series.map(({ id }) => id);
+  unique(seriesIds, "series id");
+  if (compact) {
+    unique(compact.sparklines, "sparkline series id");
+    for (const id of compact.sparklines) {
+      requireValid(seriesIds.includes(id), `Unknown sparkline series ${id}.`);
+    }
+  }
   for (const { id, samples } of series) {
     const byPoint = new Map(samples.map((sample) => [sample.point, sample]));
     requireValid(
