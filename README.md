@@ -54,6 +54,8 @@ export function MatrixView({
 
 The component validates each replacement document. Invalid input displays an inert alert. Use `parseStageDocument(input)` in the host to reject a document before rendering. Keep authentication, authorization, transport, and opaque state in the host.
 
+To observe edits before submission or clear a single field, use a [controlled draft](packages/react/README.md#control-a-draft) with version 0.5.0 or later of all three packages.
+
 Read the [document and event reference](docs/contract.md) for supported nodes, field rules, and replacement semantics.
 
 ## Explore the supported JSON
