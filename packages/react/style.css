@@ -14,6 +14,10 @@
   --stage-gap: clamp(14px, 2vw, 22px);
   --stage-pad: clamp(16px, 2.4vw, 26px);
   color-scheme: light;
+  overflow-wrap: anywhere;
+}
+
+.schema-stage:where(div) {
   background-color: var(--stage-background, light-dark(#f5f7fa, #10151f));
   color: var(--stage-ink);
   font:
@@ -21,7 +25,6 @@
     system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--stage-gap);

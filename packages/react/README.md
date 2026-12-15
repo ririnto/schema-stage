@@ -41,6 +41,18 @@ Use an absolute HTTPS URL or a root path starting with a single slash. HTTP work
 
 Exclude credentials, whitespace, control characters and backslashes. The renderer looks up each visible link on every render. Missing or invalid entries leave only the label. [Render again](https://react.dev/reference/react-dom/client/createRoot#updating-a-root-component) with the updated map to change or revoke access. The destination server still needs to authorize requests.
 
+### Put a link in a heading
+
+When the document has exactly one top-level `link`, pass `inline` to render a `span` that inherits the heading's typography. The document supplies the label and destination ID. Choose the heading level in the surrounding page.
+
+```tsx
+<h2>
+  <SchemaStage inline document={document} links={links} onEvent={handleEvent} />
+</h2>
+```
+
+[Native headings](https://html.spec.whatwg.org/multipage/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) require phrasing content. Inline mode rejects groups, mixed layouts and invalid documents with a plain error message. An unapproved destination still renders as plain text. Omit `inline` for the default grid layout.
+
 ## Control a draft
 
 By default, the renderer owns form edits. To read edits before submission, pass both `draft` and `onDraftChange`. Store the next draft synchronously. For example, this host can clear the subject of the [notes form](https://github.com/ririnto/schema-stage/blob/main/examples/notes.json) without disturbing the notes.

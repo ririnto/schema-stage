@@ -256,13 +256,14 @@ const Controlled = () => {
 
 const main = document.querySelector("main");
 if (main && main.hasChildNodes()) {
-  hydrateRoot(main, <Links initialHref="/guide?q=one#details" />, {
+  hydrateRoot(main, <Links inline initialHref="/guide?q=one#details" />, {
     onRecoverableError(error) {
       throw error;
     },
   });
 } else if (main) {
   const pages = new Map([
+    ["?heading", () => <Links inline />],
     ["?links", () => <Links />],
     ["?notes", Notes],
     ["?blank", Blank],

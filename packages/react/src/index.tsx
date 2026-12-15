@@ -13,6 +13,7 @@ import { ThemeControl, useTheme } from "./theme.js";
 
 export type SchemaStageProps = {
   document: unknown;
+  inline?: boolean;
   links?: ReadonlyMap<string, { href: string; newTab?: boolean }>;
   onEvent:
     | ((event: StageEvent) => void)
@@ -408,11 +409,19 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
 export const SchemaStage = (props: SchemaStageProps) => {
   const parsed = useMemo(() => {
     try {
-      return parseStageDocument(props.document);
+      const document = parseStageDocument(props.document);
+      if (
+        props.inline &&
+        (document.layout.length !== 1 || document.layout[0].type !== "link")
+      ) {
+        return null;
+      }
+      return document;
     } catch {
       return null;
     }
-  }, [props.document]);
+  }, [props.document, props.inline]);
+  const Root = props.inline ? "span" : "div";
   const theme = useTheme(parsed?.layout ?? []);
   const [snapshot, setSnapshot] = useState(() => ({
     source: props.draft,
@@ -425,7 +434,11 @@ export const SchemaStage = (props: SchemaStageProps) => {
     (!uncontrolled &&
       (!props.draft || typeof props.onDraftChange !== "function"))
   ) {
-    return <div role="alert">Unable to display this document.</div>;
+    return (
+      <Root role={props.inline ? undefined : "alert"}>
+        Unable to display this document.
+      </Root>
+    );
   }
   const previous =
     snapshot.source === props.draft ? snapshot.current : props.draft;
@@ -439,7 +452,7 @@ export const SchemaStage = (props: SchemaStageProps) => {
     props.onDraftChange ??
     ((next: StageDraft) => setSnapshot({ source: undefined, current: next }));
   return (
-    <div
+    <Root
       key={parsed.id}
       className="schema-stage"
       data-mode={theme.mode}
@@ -456,6 +469,6 @@ export const SchemaStage = (props: SchemaStageProps) => {
           theme={theme}
         />
       ))}
-    </div>
+    </Root>
   );
 };
