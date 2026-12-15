@@ -1,5 +1,17 @@
 # @schema-stage/react
 
+## 0.6.0
+
+### Minor Changes
+
+- 903af6b: Mark one grid cell as current independently of selection. Set `current` to a positive ARIA token such as `"step"` or `"date"`. Omit it when no cell is current.
+
+### Patch Changes
+
+- e4e6560: Associate grid buttons with their column headers so screen readers can announce the column alongside the cell label and annotation.
+- Updated dependencies [903af6b]
+  - @schema-stage/core@0.6.0
+
 ## 0.5.2
 
 ### Patch Changes
