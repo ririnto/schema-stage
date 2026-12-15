@@ -168,6 +168,7 @@ for (const colorScheme of ["dark", "light"] as const) {
     await save.click();
     await expect(events).toHaveText("[]");
     await expect(confirm).toHaveAttribute("aria-invalid", "true");
+    await expect(confirm).toBeFocused();
     await expect(page.getByRole("alert")).toContainText(/check|confirm/iu);
     await confirm.press("Space");
     await text.fill("🌱");
@@ -189,6 +190,7 @@ for (const colorScheme of ["dark", "light"] as const) {
     await save.click();
     await expect(events).toHaveText("[]");
     await expect(page.getByRole("alert")).toContainText("120");
+    await expect(text).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(320);
@@ -470,8 +472,12 @@ test("controlled drafts review changed definitions and do not route stale submis
   await expect(editor).toHaveValue("Keep this");
   await expect(send).toBeDisabled();
   await expect(events).toHaveText("[]");
+  await editor.focus();
+  await page.evaluate(() => document.forms[0].requestSubmit());
+  await expect(editor).toBeFocused();
   await page.getByText("Accept changes").click();
   await send.click();
+  await expect(category).toBeFocused();
   await expect(events).toHaveText("[]");
   await category.selectOption("other");
   await send.click();
@@ -519,4 +525,60 @@ test("controlled forms block edits and duplicate submissions while disabled or p
   expect(JSON.parse((await events.textContent()) ?? "")).toHaveLength(1);
   await requests[0].fulfill({ json: {} });
   await expect(editor).toBeEnabled();
+});
+
+test.describe("invalid submissions", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("reveals the first enabled invalid field only on submit", async ({
+    page,
+  }) => {
+    await page.goto("/tests/form.html?blank");
+    await page.addStyleTag({ content: "textarea { margin-bottom: 100vh }" });
+    const text = page.getByRole("textbox", { name: "Notes" });
+    const save = page.getByRole("button", { name: "Save" });
+    const confirm = page.getByRole("checkbox", { name: /reviewed/u });
+    await expect(page.getByLabel("Subject")).toBeDisabled();
+    await expect(text).not.toBeFocused();
+    await save.scrollIntoViewIfNeeded();
+    await expect(text).not.toBeInViewport();
+    await save.tap();
+    await expect(text).toHaveAttribute("aria-invalid", "true");
+    await expect(text).toBeFocused();
+    await expect(text).toBeInViewport({ ratio: 1 });
+    await text.fill("New notes");
+    await expect(text).toBeFocused();
+    await save.press("Enter");
+    await expect(confirm).toBeFocused();
+    await expect(confirm).toBeInViewport();
+    await expect(page.locator("output")).toHaveText("0");
+  });
+
+  test("keeps failed edits and clears validation after a successful retry", async ({
+    page,
+  }) => {
+    await page.route("**/notes.json?save", (route) => route.abort(), {
+      times: 1,
+    });
+    await page.goto("/tests/form.html?blank");
+    const text = page.getByRole("textbox", { name: "Notes" });
+    const save = page.getByRole("button", { name: "Save" });
+    const confirm = page.getByRole("checkbox", { name: /reviewed/u });
+    await text.fill("New notes");
+    await confirm.check();
+    await save.press("Enter");
+    await expect(page.getByRole("alert")).toContainText("Submission failed");
+    await expect(text).toHaveValue("New notes");
+    await expect(confirm).toBeChecked();
+    await expect(save).toBeFocused();
+    await save.press("Enter");
+    await expect(text).toHaveValue("");
+    await expect(confirm).not.toBeChecked();
+    await expect(save).toBeEnabled();
+    await expect(save).toBeFocused();
+    await expect(text).toHaveAttribute("aria-invalid", "false");
+    await expect(confirm).toHaveAttribute("aria-invalid", "false");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator("output")).toHaveText("2");
+  });
 });
