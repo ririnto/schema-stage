@@ -72,6 +72,8 @@ Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON S
 
 Open **Timeline** in the offline preview to compare [two weather series](examples/timeline.json). The [timeline contract](docs/contract.md#timelines) defines how to align readings by time, preserve gaps and report a pinned instant. Use matching builds of core, React and the CLI. Version 0.8.1 predates this node.
 
+Use **Open file** with [compact.json](examples/compact.json) to inspect five readings at once. Four [sparklines](docs/contract.md#compact-timelines) follow the same instant as the rainfall value. This option requires matching builds newer than 0.9.0.
+
 The [notes example](examples/notes.json) uses a multiline field and a required confirmation. To use these options, upgrade the parser, CLI and renderer together to 0.4.0 or later.
 
 Both files are self-contained Draft 2020-12 JSON Schemas. To save a copy from a checkout, run `pnpm build` first.

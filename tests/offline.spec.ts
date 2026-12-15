@@ -70,6 +70,25 @@ for (const width of [320, 390, 1280]) {
   });
 }
 
+test("a compact file fits beside the example controls at enlarged text sizes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(preview);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles("examples/compact.json");
+  const plot = page.getByRole("button", { name: /Pin reading/u });
+  await plot.press("Home");
+  await expect(plot).toHaveAccessibleName(/06:00:00 UTC.*Temperature -3 °C/u);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320);
+});
+
 test("isolates file, example, invalid document and event state", async ({
   page,
 }) => {

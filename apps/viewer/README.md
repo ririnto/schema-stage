@@ -21,6 +21,8 @@ The [example server](../../scripts/viewer.ts) serves the same files at both addr
 
 For a local preview, [start with the file picker](http://127.0.0.1:4174/#local) to skip the initial host request. Choose a document such as [notes.json](../../examples/notes.json). Interact with it and inspect **Latest event** below the controls. The viewer reads the file in the browser and displays the latest event as text. It never posts local events or saves form values. Only an explicit appearance choice can be saved by the renderer.
 
+Try [compact.json](../../examples/compact.json) to read four sparklines and rainfall together. Hover over any line, then click to pin that instant across all five readings.
+
 **Open file** starts a fresh preview. **Return to host** discards the preview and requests the host document. Switching sources discards edits even if the documents have the same ID.
 
 ## Offline preview

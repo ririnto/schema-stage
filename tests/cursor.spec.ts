@@ -195,6 +195,27 @@ test("a refresh or host replacement cannot revive an old preview or press", asyn
   await expect(plot).toHaveAttribute("aria-pressed", "false");
 });
 
+test("a new controlled pin cancels a pending sparkline click", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?weather");
+  await page.getByLabel("Document", { exact: true }).selectOption("compact");
+  const selector = page.getByLabel("Instant");
+  await selector.selectOption(at);
+  const plots = page.getByRole("button", { name: /Pin reading/u });
+  const line = plots.first().locator("svg[aria-hidden]").last();
+  await line.hover();
+  await page.mouse.down();
+  const next = "2026-02-12T06:00:00Z";
+  await selector.selectOption(next);
+  await page.mouse.up();
+  await expect(page.locator("output")).toHaveText(
+    `${next} pin changes=0 events=`
+  );
+  await expect(plots.first()).toHaveAccessibleName(/Pinned .*06:00:00 UTC/u);
+  await expect(plots.last()).toHaveAccessibleName(/18:00:00 UTC/u);
+});
+
 test("a fractional pointer position pins the previewed instant", async ({
   page,
 }) => {

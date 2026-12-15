@@ -323,6 +323,18 @@ const leaf = z.discriminatedUnion("type", [
     .strictObject({
       ...common,
       type: z.literal("timeline"),
+      compact: z
+        .strictObject({
+          sparklines: z
+            .array(identifier)
+            .min(1)
+            .max(8)
+            .meta({ uniqueItems: true }),
+        })
+        .optional()
+        .describe(
+          "Show readings side by side in series order. Draw sparklines only for the listed series IDs."
+        ),
       previewWhilePinned: z
         .literal(true)
         .optional()

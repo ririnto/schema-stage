@@ -336,6 +336,14 @@ describe("timeline measurements", () => {
     series: [row],
   };
 
+  it("preserves compact series order and readings without a sparkline", () => {
+    const series = [row, { ...row, id: "surface", label: "Surface" }];
+    const compact = { sparklines: ["surface"] };
+    const input = { ...base, layout: [{ ...node, series, compact }] };
+    expect(validate(input)).toBe(true);
+    expect(parseStageDocument(input)).toEqual(input);
+  });
+
   it.each([false, 1, "true", null, { action: "preview" }])(
     "rejects unsupported previewWhilePinned settings %j",
     (previewWhilePinned) => {
@@ -367,6 +375,14 @@ describe("timeline measurements", () => {
       "2024-03-01T00:00Z",
       "2024-03-01T00:00:00.123Z",
     ].map((at) => ({ points: [first, { ...last, at }] })),
+    { compact: true },
+    { compact: {} },
+    { compact: { sparklines: "air" } },
+    { compact: { sparklines: [] } },
+    { compact: { sparklines: [" "] } },
+    { compact: { sparklines: ["air", "air"] } },
+    { compact: { sparklines: ["air"], extra: true } },
+    { compact: { sparklines: Array.from({ length: 9 }, (_, i) => `s${i}`) } },
     { series: [] },
     { series: Array.from({ length: 9 }, () => row) },
     { series: [{ ...row, unit: " " }] },
@@ -390,6 +406,7 @@ describe("timeline measurements", () => {
     { points: [last, first] },
     { points: [first, { ...last, at: first.at }] },
     { points: [first, { ...last, id: first.id }] },
+    { compact: { sparklines: ["other"] } },
     { series: [row, row] },
     { series: [{ ...row, samples: [reading, { ...reading, value: null }] }] },
     { series: [{ ...row, samples: [{ point: "other", value: -1 }] }] },

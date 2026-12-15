@@ -588,6 +588,34 @@
   touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
 }
+.stage-timeline[data-compact="true"] .stage-time-plots {
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  cursor: pointer;
+}
+.stage-timeline[data-compact="true"] .stage-time-row {
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+@container (min-width: 12rem) {
+  .stage-timeline[data-compact="true"] .stage-time-row:has(> svg) {
+    grid-template-columns: minmax(0, 1fr) 40%;
+  }
+}
+.stage-timeline[data-compact="true"] .stage-time-heading {
+  display: grid;
+  justify-content: stretch;
+  font-size: 0.875rem;
+  gap: 0;
+}
+.stage-timeline[data-compact="true"] .stage-time-heading strong {
+  font-size: 1rem;
+  line-height: 1.25;
+  min-block-size: 2lh;
+}
+.stage-timeline[data-compact="true"] .stage-time-row > svg {
+  cursor: crosshair;
+}
 .stage-time-row {
   display: grid;
   gap: 6px;

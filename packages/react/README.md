@@ -55,6 +55,8 @@ When the document has exactly one top-level `link`, pass `inline` to render a `s
 
 ## Control a timeline
 
+A [compact timeline](https://github.com/ririnto/schema-stage/blob/main/examples/compact.json) uses the same cursor and point events as full plots. Keep related readings in one timeline. Supply a separate cursor map for each document and update only the timeline ID passed to `onChange`.
+
 [Share state](https://react.dev/learn/sharing-state-between-components) between the plot and a sibling selector. In the [weather example](https://github.com/ririnto/schema-stage/blob/main/examples/timeline.json), take `node` from the parsed document's layout after checking `node.type === "timeline"`. Import `TimelineCursor` from `@schema-stage/react`.
 
 ```tsx

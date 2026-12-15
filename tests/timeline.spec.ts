@@ -1,11 +1,63 @@
 import { expect, test } from "@playwright/test";
 
+import compact from "../examples/compact.json" with { type: "json" };
 import firstReading from "../examples/first-reading.json" with { type: "json" };
 import weather from "../examples/timeline.json" with { type: "json" };
 
 const root = "http://127.0.0.1:4174/";
 const [timeline] = weather.layout;
 const preview = new URL("../dist/preview.html", import.meta.url).href;
+
+test("compact lines share one reading, focus target and point event", async ({
+  page,
+}) => {
+  const events: unknown[] = [];
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: compact })
+  );
+  await page.route(`${root}events`, (route) => {
+    events.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  await page.setViewportSize({ width: 768, height: 860 });
+  await page.goto(root);
+  const summary = page.getByRole("region", { name: "Hilltop readings" });
+  await expect(summary.getByRole("button")).toHaveCount(2);
+  const plot = summary.getByRole("button", { name: /Pin reading/u });
+  await expect(plot).toHaveAccessibleName(
+    /Latest .*12:00:00 UTC.*5\.25 °C.*≤ 7\.5 m\/s/u
+  );
+  const lines = plot.locator("svg[aria-hidden]");
+  await expect(lines).toHaveCount(4);
+  const width = await lines
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().width);
+  await lines.first().click({ position: { x: width / 3, y: 22 } });
+  await expect(plot).toHaveAccessibleName(
+    /Pinned .*08:00:00 UTC.*Temperature 0 °C.*Rain 0 mm.*Humidity Missing/u
+  );
+  const bounds = await lines.last().boundingBox();
+  await lines.last().hover({ position: { x: (width * 2) / 3, y: 22 } });
+  await expect(plot).toHaveAccessibleName(
+    /Preview .*10:00:00 UTC.*6 m\/s · Resumed.*Daylight 250 lx.*Pinned .*08:00:00 UTC/u
+  );
+  expect(await lines.last().boundingBox()).toEqual(bounds);
+  await page.mouse.move(0, 0);
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await plot.press("End");
+  await plot.press("Escape");
+  await expect(plot).toBeFocused();
+  await expect(plot).toHaveAccessibleName(/Pinned .*08:00:00 UTC/u);
+  await expect.poll(() => events.length).toBe(1);
+  expect(events[0]).toMatchObject({ point: "h8", source: "weather" });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320);
+});
 
 test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
   page,
