@@ -182,11 +182,28 @@ Leave the plot with the mouse or move keyboard focus away to end the correspondi
 
 ### Compact timelines
 
-Add `"compact": { "sparklines": ["air", "wind", "humidity", "light"] }` to a timeline to place readings side by side. In the [hilltop example](../examples/compact.json), rain shares the selected time and shows only a number and unit. The `series` array determines the order and labels. Choose one to eight distinct series IDs for the lines. The parser and CLI check that each ID belongs to this timeline. Omit `compact` for full plots.
+Add `"compact": { "sparklines": ["air", "wind", "humidity", "light"] }` to a timeline to place readings side by side. In the [hilltop example](../examples/compact.json), rain shares the selected time and shows only a number and unit. The `series` array determines the order and labels. List up to eight distinct series IDs for the lines. Use an empty array for values without trends. With multiple points, a single time track takes the place of the sparklines. Hover, click or tap the track to explore the same readings. The parser and CLI check that each ID belongs to this timeline. Omit `compact` for full plots.
 
 Each [sparkline](https://mui.com/x/react-charts/sparkline/) spans the same time range. Compare changes within a line. Heights use separate scales. The readings wrap as space narrows. Before the first observation use a status. A single observation shows values without a trend.
 
 Move over a line or use the shared keyboard control to read all values at one instant. At 08:00 UTC the temperature is zero and humidity is missing. Pin that time, then preview 10:00 UTC to see wind measurements resume. The example enables `previewWhilePinned`. Leaving a preview restores the pin. Changing the layout adds no cursor or event type.
+
+#### Compare with the latest readings
+
+Replace the `compact` object in [compact.json](../examples/compact.json) with this example.
+
+```json
+{
+  "sparklines": ["air", "wind", "humidity"],
+  "showLatest": true
+}
+```
+
+Pin 08:00 UTC. The temperature shows **Latest 5.25 °C** at 12:00 UTC and **Pinned · 0 °C** at 08:00 UTC. Preview 10:00 UTC to compare another reading without changing the pin. The second value appears only when the inspected time differs from the latest time. Use `"sparklines": []` to make the same comparison without trend lines.
+
+Latest always means the last point in the timeline. A null or omitted sample at that point shows **Missing**, even if an earlier measurement exists. A new point advances the latest readings. Pinned and previewed readings follow their timestamps through corrections. The existing cursor and event rules still apply. Omit `showLatest` to display only the inspected time.
+
+Keep display text and units short. The renderer reserves space for comparisons within a fixed text budget per series. A series with many distinct formats can still grow to fit a longer reading.
 
 ### Grids, charts, tables and themes
 

@@ -15,7 +15,9 @@ interface Preview {
 const timestamp = (at: string) =>
   `${at.slice(0, 10)} · ${at.slice(11, 19)} UTC`;
 
-const prepare = ({ points, series }: TimelineNode) => {
+const comparisonTextBudget = 4096;
+
+const prepare = ({ points, series, compact }: TimelineNode) => {
   const start = Date.parse(points[0].at);
   const last = points.length - 1;
   const duration = Date.parse(points[last].at) - start;
@@ -49,7 +51,28 @@ const prepare = ({ points, series }: TimelineNode) => {
         return `${move ? "M" : "L"}${x[i]},${v}${move ? "h0" : ""}`;
       })
       .join("");
-    return { id, label, unit, readings, path, y, zero: height(0) };
+    const reading = (index: number) => {
+      const sample = readings[index];
+      if (!sample) {
+        return `Missing (${unit})`;
+      }
+      return `${sample.display ?? sample.value} ${unit}${sample.breakBefore ? " · Resumed" : ""}`;
+    };
+    const comparisons = new Set<string>();
+    if (compact?.showLatest) {
+      let remaining = comparisonTextBudget;
+      for (let i = 0; i < last && remaining > 0; i += 1) {
+        const shape = reading(i).replaceAll(/\d/gu, "0");
+        if (!comparisons.has(shape)) {
+          comparisons.add(shape);
+          remaining -= shape.length;
+        }
+      }
+    }
+    const reserve = Array.from(comparisons, (text) => (
+      <span key={text} aria-hidden="true" data-reserve={`Preview · ${text}`} />
+    ));
+    return { id, label, reading, reserve, path, y, zero: height(0) };
   });
   return { x, plots };
 };
@@ -100,6 +123,89 @@ const readingState = (
     return "Latest";
   }
   return cursor.pinned ? "Pinned" : "Preview";
+};
+
+type Plot = ReturnType<typeof prepare>["plots"][number];
+
+const TimeLabel = ({
+  at,
+  state,
+}: {
+  at: string;
+  state: string | undefined;
+}) => (
+  <time dateTime={at}>
+    {state && (
+      <>
+        <strong>{state}</strong>
+        <br />
+      </>
+    )}
+    {timestamp(at)}
+  </time>
+);
+
+const readout = (
+  node: TimelineNode,
+  plots: Plot[],
+  index: number,
+  cursor: TimelineCursor,
+  preview: Preview | null
+) => {
+  const last = node.points.length - 1;
+  const active = node.points[index].at;
+  const latest = node.points[last].at;
+  const state = readingState(node.compact, cursor, preview);
+  const compare = node.compact?.showLatest && last > 0;
+  const different = compare && index !== last;
+  const values = plots.map((plot) => plot.reading(index));
+  const primary = different ? plots.map((plot) => plot.reading(last)) : values;
+  const describe = (entries: string[]) =>
+    plots.map((plot, i) => `${plot.label} ${entries[i]}`);
+  const summary = [
+    state ? `${state} ${timestamp(active)}` : timestamp(active),
+    ...describe(values),
+    ...(different ? [`Latest ${timestamp(latest)}`, ...describe(primary)] : []),
+    ...(preview ? [`Pinned ${timestamp(preview.pin)}`] : []),
+  ].join(", ");
+  const header = compare ? (
+    <span className="stage-time-pair">
+      <TimeLabel at={latest} state="Latest" />
+      <span data-idle={!cursor}>
+        <TimeLabel at={active} state={state} />
+      </span>
+    </span>
+  ) : (
+    <TimeLabel at={active} state={state} />
+  );
+  const instructions = (
+    <>{last > 0 && "Use ← → to explore. "}Click, tap or press Enter to pin. </>
+  );
+  const reset = preview
+    ? `Pinned ${timestamp(preview.pin)}. Escape returns to the pin.`
+    : "Escape resets.";
+  const help = compare ? (
+    <span className="stage-time-help">
+      <span data-idle={Boolean(preview)}>{instructions}Escape resets.</span>
+      {preview && <span>{reset}</span>}
+    </span>
+  ) : (
+    <>
+      {instructions}
+      {reset}
+    </>
+  );
+  return {
+    help,
+    track: last > 0 && node.compact?.sparklines.length === 0,
+    summary,
+    header,
+    compare,
+    readings: primary.map((value, i) => ({
+      primary: compare ? `Latest ${value}` : value,
+      secondary: different ? `${state} · ${values[i]}` : null,
+    })),
+  };
 };
 
 export const Timeline = ({
@@ -174,7 +280,8 @@ export const Timeline = ({
     clientX,
   }: PointerEvent<HTMLButtonElement>) => {
     const plot = compact
-      ? source instanceof Element && source.closest(".stage-time-row > svg")
+      ? source instanceof Element &&
+        source.closest(".stage-time-row > svg, .stage-time-track")
       : currentTarget;
     if (!plot) {
       return;
@@ -189,21 +296,34 @@ export const Timeline = ({
     }
     return points[best].at;
   };
-  const reading = plots.map((plot) => {
-    const sample = plot.readings[index];
-    if (!sample) {
-      return `Missing (${plot.unit})`;
-    }
-    return `${sample.display ?? sample.value} ${plot.unit}${sample.breakBefore ? " · Resumed" : ""}`;
-  });
   const hasRange = last > 0;
   const sameDay = points[0].at.slice(0, 10) === points[last].at.slice(0, 10);
-  const state = readingState(compact, cursor, preview);
-  const summary = [
-    state ? `${state} ${timestamp(active.at)}` : timestamp(active.at),
-    ...plots.map((plot, i) => `${plot.label} ${reading[i]}`),
-    ...(preview ? [`Pinned ${timestamp(preview.pin)}`] : []),
-  ].join(", ");
+  const { header, summary, compare, readings, track, help } = readout(
+    node,
+    plots,
+    index,
+    cursor,
+    preview
+  );
+  const markers = (
+    <>
+      {preview && (
+        <line
+          x1={`${x[selectedIndex]}%`}
+          x2={`${x[selectedIndex]}%`}
+          y2="100%"
+          stroke="var(--stage-ink)"
+        />
+      )}
+      <line
+        x1={`${x[index]}%`}
+        x2={`${x[index]}%`}
+        y2="100%"
+        stroke="var(--stage-ink)"
+        strokeDasharray={pinned ? undefined : "4 3"}
+      />
+    </>
+  );
   return (
     <section
       className="stage-chart stage-timeline"
@@ -212,15 +332,7 @@ export const Timeline = ({
     >
       <h2 id={title}>{node.title}</h2>
       <div className="stage-time-head">
-        <time dateTime={active.at}>
-          {state && (
-            <>
-              <strong>{state}</strong>
-              <br />
-            </>
-          )}
-          {timestamp(active.at)}
-        </time>
+        {header}
         <button type="button" onClick={clear}>
           {pin ? "Unpin" : "Reset"}
         </button>
@@ -324,7 +436,7 @@ export const Timeline = ({
             >
               <span className="stage-time-heading">
                 <span className={labelClass}>{plot.label}</span>
-                <strong>{reading[i]}</strong>
+                <strong>{readings[i].primary}</strong>
               </span>
               {draw && (
                 <svg
@@ -366,21 +478,7 @@ export const Timeline = ({
                         />
                       )
                     )}
-                  {preview && (
-                    <line
-                      x1={`${x[selectedIndex]}%`}
-                      x2={`${x[selectedIndex]}%`}
-                      y2="100%"
-                      stroke="var(--stage-ink)"
-                    />
-                  )}
-                  <line
-                    x1={`${x[index]}%`}
-                    x2={`${x[index]}%`}
-                    y2="100%"
-                    stroke="var(--stage-ink)"
-                    strokeDasharray={pinned ? undefined : "4 3"}
-                  />
+                  {markers}
                   {y !== null && (
                     <circle
                       cx={`${x[index]}%`}
@@ -393,10 +491,33 @@ export const Timeline = ({
                   )}
                 </svg>
               )}
+              {compare && (
+                <span className="stage-time-comparison">
+                  {plot.reserve}
+                  <span>{readings[i].secondary}</span>
+                </span>
+              )}
             </span>
           );
         })}
-        {hasRange && !compact && (
+        {track && (
+          <svg
+            className="stage-time-track"
+            width="100%"
+            height="44"
+            aria-hidden="true"
+          >
+            <line y1="50%" y2="50%" x2="100%" stroke="var(--stage-muted)" />
+            {markers}
+            <circle
+              cx={`${x[index]}%`}
+              cy="50%"
+              r="5"
+              fill="var(--stage-accent)"
+            />
+          </svg>
+        )}
+        {hasRange && (!compact || track) && (
           <span className="stage-time-axis">
             {[points[0], points[last]].map(({ id, at }) => (
               <time key={id} dateTime={at}>
@@ -406,12 +527,7 @@ export const Timeline = ({
           </span>
         )}
       </button>
-      <small id={hint}>
-        {hasRange && "Use ← → to explore. "}Click, tap or press Enter to pin.{" "}
-        {preview
-          ? `Pinned ${timestamp(preview.pin)}. Escape returns to the pin.`
-          : "Escape resets."}
-      </small>
+      <small id={hint}>{help}</small>
     </section>
   );
 };

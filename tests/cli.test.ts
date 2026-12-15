@@ -18,14 +18,16 @@ describe("schema-stage CLI", () => {
     ).toBe(0);
   });
 
-  it("checks sparkline references against the timeline series", () => {
+  it("checks compact timeline settings and series references", () => {
     const [node] = timeline.layout;
-    const check = (id: string) => {
-      const layout = [{ ...node, compact: { sparklines: [id] } }];
+    const check = (compact: unknown) => {
+      const layout = [{ ...node, compact }];
       return run(["check"], JSON.stringify({ ...timeline, layout })).status;
     };
-    expect(check(node.series[0].id)).toBe(0);
-    expect(check("unknown")).toBe(1);
+    expect(check({ sparklines: [node.series[0].id] })).toBe(0);
+    expect(check({ sparklines: [], showLatest: true })).toBe(0);
+    expect(check({ sparklines: [], showLatest: false })).toBe(1);
+    expect(check({ sparklines: ["unknown"] })).toBe(1);
   });
 
   it("rejects an unsupported pinned preview setting", () => {

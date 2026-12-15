@@ -168,6 +168,28 @@ const summary = render({
 strictEqual(summary.match(/<path /gu)?.length, 1);
 match(summary, /Air temperature .*Wind speed/u);
 
+const comparison = renderToStaticMarkup(
+  createElement(SchemaStage, {
+    document: {
+      ...weather,
+      layout: [{ ...station, compact: { sparklines: [], showLatest: true } }],
+    },
+    timeline: {
+      documentId: "weather",
+      cursors: new Map([
+        ["harbor", { at: "2026-02-12T09:00:00Z", pinned: true }],
+      ]),
+      onChange: unexpected,
+    },
+    onEvent: unexpected,
+  })
+);
+match(
+  comparison,
+  /Pinned .*09:00:00 UTC.*Air temperature 0 °C.*Latest .*18:00:00 UTC/u
+);
+doesNotMatch(comparison, /<path /u);
+
 const limited = renderToStaticMarkup(
   createElement(SchemaStage, {
     document: weather,

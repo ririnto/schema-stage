@@ -608,6 +608,51 @@
   font-size: 0.875rem;
   gap: 0;
 }
+.stage-time-pair {
+  flex: 1 1 12rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 4px 12px;
+}
+.schema-stage .stage-time-head:has(.stage-time-pair) button {
+  min-width: 5.5em;
+}
+.stage-time-help {
+  display: grid;
+}
+.stage-time-help > span {
+  grid-area: 1 / 1;
+}
+.stage-timeline [data-idle="true"] {
+  visibility: hidden;
+}
+.stage-time-track,
+.stage-time-comparison,
+.stage-time-track + .stage-time-axis {
+  grid-column: 1 / -1;
+}
+.stage-time-track {
+  cursor: crosshair;
+  overflow: visible;
+}
+.stage-timeline[data-compact="true"]
+  .stage-time-row:has(.stage-time-comparison) {
+  row-gap: 2px;
+}
+.stage-time-comparison [data-reserve]::before {
+  content: attr(data-reserve);
+  visibility: hidden;
+}
+.stage-time-comparison > span {
+  grid-area: 1 / 1;
+}
+.stage-time-comparison {
+  display: grid;
+  color: var(--stage-muted);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  min-block-size: 2lh;
+}
 .stage-time-hangul {
   word-break: keep-all;
   text-wrap: balance;
@@ -615,6 +660,10 @@
 .stage-timeline[data-compact="true"] .stage-time-heading strong {
   font-size: 1rem;
   line-height: 1.25;
+}
+.stage-timeline[data-compact="true"]:not(:has(.stage-time-pair))
+  .stage-time-heading
+  strong {
   min-block-size: 2lh;
 }
 .stage-timeline[data-compact="true"] .stage-time-row > svg {

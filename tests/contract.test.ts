@@ -336,9 +336,13 @@ describe("timeline measurements", () => {
     series: [row],
   };
 
-  it("preserves compact series order and readings without a sparkline", () => {
+  it.each([
+    { sparklines: ["surface"] },
+    { sparklines: ["air"], showLatest: true },
+    { sparklines: [] },
+    { sparklines: [], showLatest: true },
+  ])("preserves compact series order and readings with %j", (compact) => {
     const series = [row, { ...row, id: "surface", label: "Surface" }];
-    const compact = { sparklines: ["surface"] };
     const input = { ...base, layout: [{ ...node, series, compact }] };
     expect(validate(input)).toBe(true);
     expect(parseStageDocument(input)).toEqual(input);
@@ -378,7 +382,11 @@ describe("timeline measurements", () => {
     { compact: true },
     { compact: {} },
     { compact: { sparklines: "air" } },
-    { compact: { sparklines: [] } },
+    { compact: { showLatest: true } },
+    { compact: { sparklines: [], showLatest: false } },
+    { compact: { sparklines: ["air"], showLatest: "true" } },
+    { compact: { sparklines: [], showLatest: null } },
+    { showLatest: true },
     { compact: { sparklines: [" "] } },
     { compact: { sparklines: ["air", "air"] } },
     { compact: { sparklines: ["air"], extra: true } },
