@@ -867,7 +867,7 @@
               "$ref": "#/$defs/Identifier"
             },
             "points": {
-              "minItems": 2,
+              "minItems": 1,
               "maxItems": 2048,
               "type": "array",
               "items": {

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import firstReading from "../examples/first-reading.json" with { type: "json" };
 import weather from "../examples/timeline.json" with { type: "json" };
 
 const root = "http://127.0.0.1:4174/";
@@ -132,6 +133,51 @@ test("keeps both ends of a one-second pause selectable without a connecting stro
   );
   await expect(plot).toBeFocused();
   await expect(page.locator("pre")).toHaveText("No events yet.");
+});
+
+test("keeps a first reading selectable as more observations arrive", async ({
+  page,
+}) => {
+  const [air] = timeline.series;
+  const [, wind] = firstReading.layout[0].series;
+  const many = { ...weather, layout: [{ ...timeline, series: [air, wind] }] };
+  const waiting = {
+    ...weather,
+    layout: [{ type: "status", id: "waiting", label: "Waiting for readings" }],
+  };
+  const posts: string[] = [];
+  let document: typeof waiting | typeof firstReading = waiting;
+  await page.route(`${root}stage.json`, (route) =>
+    route.fulfill({ json: document })
+  );
+  await page.route(`${root}events`, (route) => {
+    posts.push(route.request().postDataJSON().point);
+    return route.fulfill({ json: posts.length === 1 ? many : firstReading });
+  });
+  await page.goto(root);
+  await expect(page.getByText("Waiting for readings")).toBeVisible();
+  const plot = page.getByRole("button", { name: /Pin reading/u });
+  await expect(plot).toHaveCount(0);
+  document = firstReading;
+  await page.getByRole("button", { name: "Reload document" }).click();
+  await expect(plot).toHaveAccessibleName(
+    /09:00:00 UTC, Air temperature 0 °C, Wind speed Missing \(m\/s\)/u
+  );
+  await expect(plot.locator("path")).toHaveCount(0);
+  await plot.press("End");
+  await plot.press("Space");
+  await expect(plot.locator("path").first()).toBeAttached();
+  await expect(plot).toBeFocused();
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(plot).toHaveAccessibleName(/09:00:00 UTC/u);
+  await plot.press("End");
+  await expect(plot).toHaveAccessibleName(
+    /18:00:00 UTC, Air temperature 1 °C, Wind speed Missing/u
+  );
+  await plot.press("Enter");
+  await expect(plot).toHaveAccessibleName(/09:00:00 UTC/u);
+  await expect(plot).toHaveAttribute("aria-pressed", "false");
+  expect(posts).toEqual(["t0900", "t1800"]);
 });
 
 test("pins by keyboard across a refresh and forgets a removed instant", async ({

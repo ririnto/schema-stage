@@ -19,6 +19,7 @@ describe("schema-stage CLI", () => {
   });
 
   it("checks timeline points and references in files and stdin", () => {
+    expect(run(["check", "examples/first-reading.json"]).status).toBe(0);
     expect(run(["check", "examples/timeline.json"]).status).toBe(0);
     const [node] = timeline.layout;
     const [series] = node.series;

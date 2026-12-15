@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "weather",
+  "events": ["inspect"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "data": {},
+  "layout": [
+    {
+      "type": "timeline",
+      "id": "harbor",
+      "title": "Harbor weather",
+      "event": "inspect",
+      "points": [
+        {
+          "id": "t0900",
+          "at": "2026-02-12T09:00:00Z"
+        }
+      ],
+      "series": [
+        {
+          "id": "air",
+          "label": "Air temperature",
+          "unit": "°C",
+          "samples": [
+            {
+              "point": "t0900",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": "wind",
+          "label": "Wind speed",
+          "unit": "m/s",
+          "samples": [
+            {
+              "point": "t0900",
+              "value": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
