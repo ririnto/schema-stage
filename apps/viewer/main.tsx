@@ -44,8 +44,8 @@ const messages = {
   received: "Received",
   invalid: "Invalid Stage document.",
   unavailable: "Could not load the document.",
-  unconfirmed:
-    "Could not confirm the result. Reload to check before trying again.",
+  unconfirmed: "Could not confirm the result.",
+  reloadFailed: "Reload failed. The result is still unknown.",
 };
 
 const Examples = ({
@@ -111,9 +111,20 @@ const HostButton = ({
   );
 };
 
+const Failure = ({ status }: { status: keyof typeof messages }) => {
+  const uncertain = status === "unconfirmed" || status === "reloadFailed";
+  return (
+    <p role="alert" className={uncertain ? "uncertain" : undefined}>
+      {messages[status]}
+      {uncertain && " Sending paused. Use Reload document."}
+    </p>
+  );
+};
+
 const Viewer = () => {
   const file = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
+  const needsReload = useRef(false);
   const [stage, setStage] = useState<StageDocument | null>(null);
   const [source, setSource] = useState<Source | null>(initial);
   const local = offline || source?.kind !== "host";
@@ -123,7 +134,14 @@ const Viewer = () => {
     initial ? "loading" : "idle"
   );
   const pending = ["loading", "sending"].includes(status);
-  const failed = ["invalid", "unavailable", "unconfirmed"].includes(status);
+  const failed = [
+    "invalid",
+    "unavailable",
+    "unconfirmed",
+    "reloadFailed",
+  ].includes(status);
+  const paused = () =>
+    active.current || pending || (!local && needsReload.current);
 
   useEffect(() => {
     if (!source) {
@@ -134,20 +152,27 @@ const Viewer = () => {
     const read = async () => {
       try {
         const next = await readSource(source, request.signal);
-        if (!request.signal.aborted) {
-          setStage(next);
-          setStatus("idle");
+        if (request.signal.aborted) {
+          return;
         }
+        if (source.kind === "host") {
+          needsReload.current = false;
+        }
+        setStage(next);
+        setStatus("idle");
       } catch (error_) {
-        if (!request.signal.aborted) {
+        if (request.signal.aborted) {
+          return;
+        }
+        if (source.kind === "host" && needsReload.current) {
+          setStatus("reloadFailed");
+        } else {
           setStatus(
             error_ instanceof InvalidDocumentError ? "invalid" : "unavailable"
           );
         }
       }
-      if (!request.signal.aborted) {
-        active.current = null;
-      }
+      active.current = null;
     };
     void read();
     return () => active.current?.abort();
@@ -167,7 +192,7 @@ const Viewer = () => {
   };
 
   const send = async (event: StageEvent) => {
-    if (active.current || !stage?.events.includes(event.event)) {
+    if (paused() || !stage?.events.includes(event.event)) {
       return;
     }
     const request = new AbortController();
@@ -182,16 +207,12 @@ const Viewer = () => {
         setStage(next);
       }
       setStatus(next ? "updated" : "received");
-    } catch (error_) {
+    } catch {
       if (request.signal.aborted) {
         return;
       }
-      active.current = null;
+      needsReload.current = true;
       setStatus("unconfirmed");
-      if (event.type === "submit") {
-        throw error_;
-      }
-      return;
     }
     active.current = null;
   };
@@ -248,7 +269,7 @@ const Viewer = () => {
       </header>
       {offline && <Examples source={source} load={load} />}
       <main>
-        {failed && <p role="alert">{messages[status]}</p>}
+        {failed && <Failure status={status} />}
         {!offline && local && (
           <p className="privacy">
             Local preview · Files and events stay in this tab.
@@ -260,7 +281,7 @@ const Viewer = () => {
             aria-busy={pending}
             onClickCapture={(click) => {
               if (
-                active.current &&
+                paused() &&
                 click.target instanceof Element &&
                 click.target.closest(
                   "button:not(form button[type=button], button[type=reset])"
@@ -271,7 +292,7 @@ const Viewer = () => {
               }
             }}
             onSubmitCapture={(submission) => {
-              if (active.current) {
+              if (paused()) {
                 submission.preventDefault();
                 submission.stopPropagation();
               }

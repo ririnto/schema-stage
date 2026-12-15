@@ -321,6 +321,97 @@ test("blocks duplicate submits, keeps focus and draft through failure and refres
   expect(requests).toHaveLength(2);
 });
 
+for (const failure of ["abort", "unavailable", "malformed"]) {
+  test(`pauses host events until a fresh read (${failure})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: failure === "unavailable" ? 1280 : 320,
+      height: 640,
+    });
+    const posts: string[] = [];
+    await page.route(`${form}events`, (route) => {
+      posts.push(route.request().method());
+      if (failure === "abort") {
+        return route.abort();
+      }
+      return failure === "unavailable"
+        ? route.fulfill({ status: 503 })
+        : route.fulfill({ contentType: "application/json", body: "{" });
+    });
+    await page.goto(form);
+    const subject = page.getByLabel("Subject");
+    const save = page.getByRole("button", { name: "Save" });
+    const reload = page.getByRole("button", { name: "Reload document" });
+    const alert = page.getByRole("alert");
+    await subject.fill("Draft");
+    await page.getByLabel("I have reviewed").check();
+    await save.press("Enter");
+    await expect(alert).toContainText("Could not confirm");
+    await expect(alert).toContainText("Reload document");
+    await expect(alert).toBeInViewport();
+    await expect(save).toBeFocused();
+    await expect(save).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await save.click();
+    await subject.press("Enter");
+    await page.evaluate(() => document.forms[0].requestSubmit());
+    await page.route(`${form}stage.json`, (route) =>
+      route.fulfill(failure === "abort" ? { json: {} } : { status: 503 })
+    );
+    await reload.press("Enter");
+    await expect(alert).toContainText("Reload failed");
+    await expect(subject).toHaveValue("Draft");
+    await save.press("Enter");
+    await page.evaluate(() => document.forms[0].requestSubmit());
+    await page.unroute(`${form}stage.json`);
+    const reads: Route[] = [];
+    await page.route(`${form}stage.json`, (route) => {
+      reads.push(route);
+    });
+    await reload.press("Enter");
+    await expect.poll(() => reads.length).toBe(1);
+    await save.press("Enter");
+    await page.evaluate(() => document.forms[0].requestSubmit());
+    await reads[0].continue();
+    await expect(alert).toHaveCount(0);
+    await expect(page.getByText("Loading document…")).toHaveCount(0);
+    await expect(subject).toHaveValue("Draft");
+    expect(posts).toEqual(["POST"]);
+    await page.unroute(`${form}events`);
+    await save.press("Enter");
+    await expect(page.getByText("Received", { exact: true })).toBeVisible();
+  });
+}
+
+test("a local file stays independent of an unconfirmed host event", async ({
+  page,
+}) => {
+  const posts: string[] = [];
+  await page.route(`${form}events`, (route) => {
+    posts.push(route.request().method());
+    return route.abort();
+  });
+  await page.goto(form);
+  const save = page.getByRole("button", { name: "Save" });
+  await page.getByLabel("I have reviewed").check();
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("Could not confirm");
+  await page.getByLabel("Local document").setInputFiles("examples/notes.json");
+  await page.getByLabel("Subject").fill("Local observation");
+  await page.getByLabel("I have reviewed").check();
+  await save.click();
+  await expect(page.locator("pre")).toContainText("Local observation");
+  await page.route(`${form}stage.json`, (route) =>
+    route.fulfill({ status: 204 })
+  );
+  await page.getByRole("button", { name: "Return to host" }).click();
+  await expect(page.getByText("No document available")).toBeVisible();
+  await expect(save).toHaveCount(0);
+  expect(posts).toEqual(["POST"]);
+});
+
 test("recovers from empty, invalid and failed requests without following redirects or replaying", async ({
   page,
   browserName,
@@ -365,6 +456,11 @@ test("recovers from empty, invalid and failed requests without following redirec
   await cell.click();
   await expect(page.getByRole("alert")).toContainText("Could not confirm");
   await expect(cell).toHaveAttribute("aria-pressed", "false");
+  await cell.press("Enter");
+  await page.getByRole("button", { name: "82 A" }).press("Space");
+  await page.getByRole("button", { name: "Reset selection" }).click();
+  await reload.click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   expect(visited.filter((address) => address.endsWith("/events"))).toHaveLength(
     1
   );
