@@ -8,12 +8,13 @@
     "check:changesets": "changeset status --allow-no-changes",
     "check:lint": "ultracite check",
     "check:schema": "node scripts/schema.ts --check",
-    "check:typecheck": "tsc && tsc -p apps/demo",
+    "check:typecheck": "tsc && tsc -p apps/demo && tsc -p apps/viewer",
     "check:unit": "vitest run tests/*.test.ts",
     "dev": "pnpm --filter @schema-stage/demo dev",
     "schema": "node scripts/schema.ts && ultracite fix packages/core/schema.json packages/core/meta-schema.json",
     "test": "run-s check:unit test:browser",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "viewer": "node scripts/viewer.ts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
@@ -33,7 +34,8 @@
     "typescript": "catalog:",
     "ultracite": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "packageManager": "pnpm@12.29.0"
 }
