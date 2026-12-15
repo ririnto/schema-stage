@@ -98,6 +98,68 @@ test("compact lines share one reading, focus target and point event", async ({
   ).toBeLessThanOrEqual(320);
 });
 
+for (const sparklines of [[], ["air", "wind", "humidity"]]) {
+  test(`keeps latest readings alongside inspection with ${sparklines.length} trends`, async ({
+    page,
+  }) => {
+    const events: unknown[] = [];
+    const station = structuredClone(compact.layout[0]);
+    station.series[1].samples = station.series[1].samples.map((sample) =>
+      sample.point === "h10"
+        ? { ...sample, display: "Approximately 6.0" }
+        : sample
+    );
+    station.series[0].samples = station.series[0].samples.map((sample) => {
+      if (sample.point === "h6") {
+        return { ...sample, display: "0".repeat(34) };
+      }
+      return sample.point === "h10"
+        ? { ...sample, display: "温".repeat(33) }
+        : sample;
+    });
+    const node = {
+      ...station,
+      compact: { sparklines, showLatest: true },
+    };
+    const next = {
+      ...node,
+      points: [...node.points, { id: "h13", at: "2026-02-12T13:00:00Z" }],
+    };
+    await page.route(`${root}stage.json`, (route) =>
+      route.fulfill({ json: { ...compact, layout: [node] } })
+    );
+    await page.route(`${root}events`, (route) => {
+      events.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ...compact, layout: [next] } });
+    });
+    await page.setViewportSize({ width: 320, height: 2000 });
+    await page.goto(root);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    const plot = page.getByRole("button", { name: /Pin reading/u });
+    await expect(plot.locator("path")).toHaveCount(sparklines.length);
+    await expect(plot).toContainText("Latest 5.25 °C");
+    const line = plot.locator("svg").first();
+    const width = await line.evaluate((el) => el.getBoundingClientRect().width);
+    await line.click({ position: { x: width / 3, y: 22 } });
+    await expect(plot).toHaveAccessibleName(
+      /Pinned .*08:00:00 UTC.*Temperature 0 °C.*Latest .*13:00:00 UTC.*Temperature Missing/u
+    );
+    await expect(plot).toContainText("Latest Missing (°C)");
+    const bounds = await plot.boundingBox();
+    await line.hover({ position: { x: (4 * width) / 7, y: 22 } });
+    await expect(plot).toContainText(
+      "Preview · Approximately 6.0 m/s · Resumed"
+    );
+    expect(await plot.boundingBox()).toEqual(bounds);
+    await plot.press("Escape");
+    await expect(plot).toContainText("Pinned · 0 °C");
+    await expect(plot).toBeFocused();
+    expect(events).toMatchObject([{ source: "weather", point: "h8" }]);
+  });
+}
+
 test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
   page,
 }) => {

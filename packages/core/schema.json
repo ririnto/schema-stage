@@ -861,17 +861,22 @@
               "const": "timeline"
             },
             "compact": {
-              "description": "Show readings side by side in series order. Draw sparklines only for the listed series IDs.",
+              "description": "Show readings side by side in series order.",
               "type": "object",
               "properties": {
                 "sparklines": {
-                  "minItems": 1,
                   "maxItems": 8,
                   "type": "array",
                   "items": {
                     "$ref": "#/$defs/Identifier"
                   },
-                  "uniqueItems": true
+                  "uniqueItems": true,
+                  "description": "Draw trends for these series IDs. Use an empty list to explore readings on a shared time axis without trends."
+                },
+                "showLatest": {
+                  "description": "Keep values at the latest timestamp visible while inspecting another time. Missing values stay missing.",
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": ["sparklines"],

@@ -327,14 +327,20 @@ const leaf = z.discriminatedUnion("type", [
         .strictObject({
           sparklines: z
             .array(identifier)
-            .min(1)
             .max(8)
-            .meta({ uniqueItems: true }),
+            .meta({ uniqueItems: true })
+            .describe(
+              "Draw trends for these series IDs. Use an empty list to explore readings on a shared time axis without trends."
+            ),
+          showLatest: z
+            .literal(true)
+            .optional()
+            .describe(
+              "Keep values at the latest timestamp visible while inspecting another time. Missing values stay missing."
+            ),
         })
         .optional()
-        .describe(
-          "Show readings side by side in series order. Draw sparklines only for the listed series IDs."
-        ),
+        .describe("Show readings side by side in series order."),
       previewWhilePinned: z
         .literal(true)
         .optional()
