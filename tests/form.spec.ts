@@ -546,6 +546,14 @@ test.describe("invalid submissions", () => {
     await expect(text).toHaveAttribute("aria-invalid", "true");
     await expect(text).toBeFocused();
     await expect(text).toBeInViewport({ ratio: 1 });
+    const hidden = await page.addStyleTag({
+      content: "textarea { visibility: hidden }",
+    });
+    await save.click();
+    await expect(confirm).toBeFocused();
+    await hidden.evaluate((style) => {
+      style.textContent = "";
+    });
     await text.fill("New notes");
     await expect(text).toBeFocused();
     await save.press("Enter");
