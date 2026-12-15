@@ -8,6 +8,45 @@ const root = "http://127.0.0.1:4174/";
 const [timeline] = weather.layout;
 const preview = new URL("../dist/preview.html", import.meta.url).href;
 
+for (const [width, size] of [
+  [390, 100],
+  [320, 200],
+  [1280, 100],
+]) {
+  test(`compact labels keep Korean words together at ${width}px and ${size}%`, async ({
+    page,
+  }) => {
+    const label = "해상 10미터 높이의 10분 평균 풍속";
+    const station = structuredClone(compact);
+    station.layout[0].series[1].label = label;
+    await page.route(`${root}stage.json`, (route) =>
+      route.fulfill({ json: station })
+    );
+    await page.goto(root);
+    const heading = page.getByText(label, { exact: true });
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate((percent) => {
+      document.documentElement.style.fontSize = `${percent}%`;
+    }, size);
+    const splits = await heading.evaluate((el) => {
+      const range = document.createRange();
+      let offset = 0;
+      return el.textContent.split(" ").filter((word) => {
+        range.setStart(el.childNodes[0], offset);
+        range.setEnd(el.childNodes[0], offset + word.length);
+        offset += word.length + 1;
+        return (
+          new Set([...range.getClientRects()].map((rect) => rect.top)).size > 1
+        );
+      });
+    });
+    expect(splits).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  });
+}
+
 test("compact lines share one reading, focus target and point event", async ({
   page,
 }) => {
