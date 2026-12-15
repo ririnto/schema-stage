@@ -89,6 +89,42 @@ const Notes = () => {
   );
 };
 
+const blank = parseStageDocument({
+  ...notes,
+  data: {},
+  schema: { ...notes.schema, required: ["subject", "notes", "reviewed"] },
+  layout: [
+    {
+      ...notes.layout[0],
+      fields: notes.layout[0].fields.map((field) =>
+        field.ref === "#/properties/subject"
+          ? { ...field, disabled: true }
+          : field
+      ),
+    },
+  ],
+});
+
+const Blank = () => {
+  const [draft, setDraft] = useState(() => createDraft(blank));
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      <SchemaStage
+        document={blank}
+        draft={draft}
+        onDraftChange={setDraft}
+        onEvent={async () => {
+          setCount((previous) => previous + 1);
+          await fetch("/examples/notes.json?save");
+          setDraft(createDraft(blank));
+        }}
+      />
+      <output>{count}</output>
+    </>
+  );
+};
+
 const ticket = {
   version: 1,
   id: "ticket",
@@ -221,6 +257,7 @@ const main = document.querySelector("main");
 if (main) {
   const pages = new Map([
     ["?notes", Notes],
+    ["?blank", Blank],
     ["?controlled", Controlled],
   ]);
   const Page = pages.get(location.search) ?? Schedule;

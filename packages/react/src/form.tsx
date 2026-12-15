@@ -108,6 +108,7 @@ const Control = ({
     "aria-invalid": Boolean(error),
     "aria-describedby": property.description ? `${id}-description` : undefined,
     "aria-errormessage": error ? `${id}-error` : undefined,
+    "data-invalid": field.invalid,
   };
   let input;
   if (property.type === "boolean") {
@@ -247,22 +248,34 @@ export const StageForm = ({
       }}
       onSubmit={async (submission) => {
         submission.preventDefault();
-        if (submitting.current || node.disabled || submitHeld) {
+        if (submitting.current || node.disabled || submitHeld || changed) {
           return;
         }
         setAttempted(true);
         setFailed(false);
-        if (event && submission.currentTarget.checkValidity()) {
-          submitting.current = true;
-          setPending(true);
-          try {
-            await onEvent(event);
-          } catch {
-            setFailed(true);
+        const form = submission.currentTarget;
+        if (!event || !form.checkValidity()) {
+          for (const control of form.querySelectorAll<HTMLElement>(
+            ":enabled:is([data-invalid=true], :invalid)"
+          )) {
+            control.focus({ preventScroll: true });
+            if (control.matches(":focus")) {
+              control.scrollIntoView({ block: "nearest", inline: "nearest" });
+              break;
+            }
           }
-          submitting.current = false;
-          setPending(false);
+          return;
         }
+        submitting.current = true;
+        setPending(true);
+        try {
+          await onEvent(event);
+          setAttempted(false);
+        } catch {
+          setFailed(true);
+        }
+        submitting.current = false;
+        setPending(false);
       }}
     >
       <h2 id={title}>{node.title}</h2>

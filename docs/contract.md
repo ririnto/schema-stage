@@ -170,6 +170,8 @@ Set a field's `disabled` flag to prevent editing and exclude it from required ch
 
 For a `submit` event, return the save promise from `onEvent`. The form blocks edits, resets and duplicate submissions until the promise settles. If the handler throws or the promise rejects, the form shows a generic error and allows retry. For other event types, the renderer does not await the handler. Handle failures in the host.
 
+When a submission fails validation, the form focuses the first enabled invalid control in display order and brings it into view. Editing a field or receiving a new draft does not move focus. A successful submission clears the previous validation attempt so a fresh draft can start with empty required fields.
+
 If the submit button has focus when a submission starts or `submitDisabled` becomes true, it keeps focus and reports `aria-disabled="true"`. The form ignores further submissions until both holds end. Moving focus away leaves the button natively disabled for the rest of the hold. The renderer never moves focus back. Disabling the whole form or requiring review disables the button natively.
 
 Set `reset` to a nonblank button label to let the user restore every field in that form, including hidden fields, from the latest data or defaults. Reset emits no event and keeps any pending review. In core, use `updateDraft(draft, { reset: formId })`. Edits to unknown, hidden, disabled or unbound fields and undeclared resets throw a `TypeError`.
