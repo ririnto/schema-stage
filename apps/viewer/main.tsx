@@ -163,7 +163,7 @@ const Viewer = () => {
     }
   }, [status]);
 
-  useEffect((): (() => void) | undefined => {
+  useEffect(() => {
     if (!source) {
       return undefined;
     }

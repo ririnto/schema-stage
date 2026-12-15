@@ -96,6 +96,7 @@ export default defineConfig({
     "typescript/require-await": "error",
     "eslint/no-useless-assignment": "error",
     "promise/no-return-in-finally": "error",
+    "unicorn/no-useless-undefined": "off",
     "unicorn/no-useless-iterator-to-array": "error",
     "typescript/prefer-optional-chain": "error"
   }
