@@ -860,6 +860,11 @@
               "type": "string",
               "const": "timeline"
             },
+            "previewWhilePinned": {
+              "description": "Preview other readings without replacing the pinned instant. Omit to keep the pointer locked after pinning.",
+              "type": "boolean",
+              "const": true
+            },
             "title": {
               "$ref": "#/$defs/Label"
             },
@@ -1423,6 +1428,7 @@
           "type": "timeline",
           "id": "harbor",
           "title": "Harbor weather",
+          "previewWhilePinned": true,
           "event": "inspect",
           "points": [
             {

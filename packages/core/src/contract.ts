@@ -323,6 +323,12 @@ const leaf = z.discriminatedUnion("type", [
     .strictObject({
       ...common,
       type: z.literal("timeline"),
+      previewWhilePinned: z
+        .literal(true)
+        .optional()
+        .describe(
+          "Preview other readings without replacing the pinned instant. Omit to keep the pointer locked after pinning."
+        ),
       title: label,
       event: identifier.optional(),
       points: z

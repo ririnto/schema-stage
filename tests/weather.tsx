@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import weather from "../examples/timeline.json" with { type: "json" };
 
-const [harbor] = weather.layout;
+const [{ previewWhilePinned, ...harbor }] = weather.layout;
 const [air, wind] = harbor.series;
 const other = { ...harbor, id: "other", title: "Other" };
 
@@ -23,7 +23,11 @@ export const Weather = () => {
       ? { ...point, at: "2026-02-12T09:15:00Z" }
       : point
   );
-  const node = { ...harbor, points };
+  const node = {
+    ...harbor,
+    points,
+    ...(version !== "initial" && { previewWhilePinned }),
+  };
   const layout =
     version === "reorder"
       ? [other, { ...node, title: "Updated", series: [wind, air] }]
@@ -55,7 +59,7 @@ export const Weather = () => {
         aria-label="Document"
         onChange={(e) => setVersion(e.target.value)}
       >
-        {["initial", "shift", "reorder", "replace"].map((name) => (
+        {["initial", "compare", "shift", "reorder", "replace"].map((name) => (
           <option key={name}>{name}</option>
         ))}
       </select>

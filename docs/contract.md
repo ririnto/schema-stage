@@ -176,6 +176,10 @@ Before the first timestamp, use a status such as `{"type":"status","id":"waiting
 
 The cursor starts at the last instant. Hover over either plot or focus the plots and use arrow keys, Home or End to explore. Click, tap, press Enter or press Space to pin. Only pinning sends the optional `point` event. Unpin or press Escape to return to the latest time. Moving with the keyboard starts a new preview. Each timeline keeps its own selection while mounted. A replacement document can update values or reorder series at the pinned timestamp. Removing that timestamp clears the local pin. A [React host](../packages/react/README.md#control-a-timeline) can also control previews and pins by UTC timestamp without changing the document or sending events.
 
+By default a pin locks the mouse readout, and keyboard navigation replaces the pin with a preview. Set `previewWhilePinned: true` on a timeline to keep the pin while exploring. The weather example enables this option. Pin 09:00 UTC, then hover over 15:00 UTC or use the arrow keys. **Preview** identifies the temporary reading. The solid line marks the pin, and a dashed line tracks the preview.
+
+Leave the plot with the mouse or move keyboard focus away to end the corresponding preview. Escape dismisses a preview first. Press Escape again or choose **Unpin** to clear the pin. Click, tap, press Enter or press Space to pin another reading. Only literal `true` is accepted. Omit the field for the default behavior.
+
 ### Grids, charts, tables and themes
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).

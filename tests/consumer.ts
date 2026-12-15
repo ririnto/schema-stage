@@ -173,5 +173,7 @@ const limited = renderToStaticMarkup(
     onEvent: unexpected,
   })
 );
+match(limited, /aria-pressed="true"/u);
+doesNotMatch(limited, /Preview/u);
 match(limited, /Wind speed ≤ 7\.5 m\/s/u);
 match(limited, /<strong>≤ 7\.5 m\/s<\/strong>/u);

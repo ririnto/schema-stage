@@ -18,6 +18,14 @@ describe("schema-stage CLI", () => {
     ).toBe(0);
   });
 
+  it("rejects an unsupported pinned preview setting", () => {
+    const [node] = timeline.layout;
+    const layout = [{ ...node, previewWhilePinned: "true" }];
+    expect(run(["check"], JSON.stringify({ ...timeline, layout })).status).toBe(
+      1
+    );
+  });
+
   it("checks timeline points and references in files and stdin", () => {
     expect(run(["check", "examples/first-reading.json"]).status).toBe(0);
     expect(run(["check", "examples/timeline.json"]).status).toBe(0);
