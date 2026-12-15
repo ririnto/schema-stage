@@ -11,9 +11,7 @@ const reveal = (grid: HTMLElement, target: Element | null) => {
   }
 };
 
-export const observeGrids = (
-  root: HTMLDivElement | null
-): (() => void) | undefined => {
+export const observeGrids = (root: HTMLDivElement | null) => {
   if (!root) {
     return undefined;
   }
