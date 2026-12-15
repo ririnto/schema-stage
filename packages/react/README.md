@@ -24,15 +24,22 @@ The [schedule form](https://github.com/ririnto/schema-stage/blob/main/examples/s
 
 ## Approve links
 
-Pass a `ReadonlyMap<string, string>` as `links`. For example, this host approves the destination ID `help`.
+Pass a `ReadonlyMap<string, { href: string; newTab?: boolean }>` as `links`. Each key matches a destination ID.
 
 ```tsx
-const links = new Map([["help", "https://example.org/guide"]]);
+const links = new Map([
+  ["start", { href: "/guide?q=one#details" }],
+  ["help", { href: "https://example.org/guide", newTab: true }],
+]);
 
 <SchemaStage document={document} links={links} onEvent={handleEvent} />;
 ```
 
-Keep the map under host control and limit it to destinations allowed for the current view. Use absolute HTTPS URLs without credentials, whitespace, control characters or backslashes. The renderer looks up each visible link on every render. Missing or invalid entries leave only the label. [Render again](https://react.dev/reference/react-dom/client/createRoot#updating-a-root-component) with the updated map to change or revoke access. The destination server still needs to authorize requests.
+Keep the map under host control and limit it to destinations allowed for the current view. Links open in the current tab by default. Set `newTab: true` only for HTTPS destinations. The renderer sets `target="_blank"` and [`rel="noopener noreferrer"`](https://html.spec.whatwg.org/multipage/links.html#link-type-noreferrer).
+
+Use an absolute HTTPS URL or a root path starting with a single slash. HTTP works only on the same HTTP origin, including the port. Root paths resolve against the page origin even when a `<base>` points elsewhere. During server rendering and [initial hydration](https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering), only absolute HTTPS links are active. Local links become active once the browser supplies its origin.
+
+Exclude credentials, whitespace, control characters and backslashes. The renderer looks up each visible link on every render. Missing or invalid entries leave only the label. [Render again](https://react.dev/reference/react-dom/client/createRoot#updating-a-root-component) with the updated map to change or revoke access. The destination server still needs to authorize requests.
 
 ## Control a draft
 

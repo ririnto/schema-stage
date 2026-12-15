@@ -1,4 +1,10 @@
-import { deepStrictEqual, match, ok, strictEqual } from "node:assert";
+import {
+  deepStrictEqual,
+  doesNotMatch,
+  match,
+  ok,
+  strictEqual,
+} from "node:assert";
 import { readFileSync } from "node:fs";
 
 import {
@@ -32,6 +38,44 @@ match(
   render(steps),
   /<button[^>]*aria-current="step"[^>]*aria-pressed="false"/u
 );
+const navigation = renderToStaticMarkup(
+  createElement(SchemaStage, {
+    document: {
+      ...steps,
+      layout: [
+        { type: "link", id: "local", label: "Start", destination: "start" },
+        { type: "link", id: "guide", label: "Help", destination: "help" },
+        {
+          type: "status",
+          id: "state",
+          label: "Ready",
+          live: { mode: "polite", name: "Progress" },
+        },
+        {
+          type: "status",
+          id: "notice",
+          label: "Stopped",
+          live: { mode: "assertive", name: "Warning" },
+        },
+      ],
+    },
+    links: new Map([
+      ["start", { href: "/start" }],
+      ["help", { href: "https://example.org/guide", newTab: true }],
+    ]),
+    onEvent: () => {
+      throw new Error("Rendering must not emit host events.");
+    },
+  })
+);
+doesNotMatch(navigation, /href="\/start"/u);
+match(navigation, /<span>Start<\/span>/u);
+match(
+  navigation,
+  /href="https:\/\/example\.org\/guide" target="_blank" rel="noopener noreferrer"/u
+);
+match(navigation, /role="status" aria-label="Progress">Ready/u);
+match(navigation, /role="alert" aria-label="Warning">Stopped/u);
 const [progress] = steps.layout;
 const cells = [
   { id: "a", label: "Open", annotation: "10", labelContext: "A & B" },

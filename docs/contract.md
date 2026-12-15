@@ -124,7 +124,7 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 | `group` | Nonempty `children` in display order | `title`, `description`, `columns` from 1 to 4 |
 | `text` | Display `value` | `variant` of `title`, `body`, or `caption`, and `tone` |
 | `metric` | `label` and display `value` | `annotation`, `tone` |
-| `status` | `label` | `tone`, `live` set to `"polite"` |
+| `status` | `label` | `tone`, `live` with `mode` and optional `name` |
 | `link` | `label`, `destination` identifier | Shared `when` condition |
 | `grid` | `title`, `columns` from 1 to 24, `event`, nonempty `cells` | `headers` with one label per column |
 | `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
@@ -143,7 +143,12 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
     "label": "Read the guide",
     "destination": "help"
   },
-  { "type": "status", "id": "progress", "label": "Ready", "live": "polite" }
+  {
+    "type": "status",
+    "id": "progress",
+    "label": "Ready",
+    "live": { "mode": "polite", "name": "Progress" }
+  }
 ]
 ```
 
@@ -151,7 +156,7 @@ Discover both options in `documentSchema.$defs.Node.oneOf`. The field meta-schem
 
 Use a nonblank label and a destination ID. The [React host](../packages/react/README.md#approve-links) maps the ID to an approved URL. The label names the [native anchor](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element). Navigation emits no Stage event. Without an approved destination the label appears as plain text.
 
-A status is static by default. Set `live` to `"polite"` to give the label the [status role](https://www.w3.org/TR/wai-aria-1.2/#status), which implies polite, atomic announcements. Keep the document and node IDs stable and update the label in place. Avoid repeating the message in another live region.
+A status is static by default. Set `live.mode` to `"polite"` for the [status role](https://www.w3.org/TR/wai-aria-1.2/#status) or `"assertive"` for an urgent [alert](https://www.w3.org/TR/wai-aria-1.2/#alert). Each role implies an atomic live region. Use `live.name` for a stable, nonblank accessible name such as “Progress”. The visible `label` carries the changing message. Keep the document and node IDs stable and update the label in place. Avoid repeating the message in another live region.
 
 ### Grids, charts, tables and themes
 

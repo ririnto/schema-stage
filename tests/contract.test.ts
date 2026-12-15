@@ -73,7 +73,12 @@ describe("the shipped draft 2020-12 contract", () => {
       layout: [
         link,
         statusNode,
-        { ...statusNode, id: "update", live: "polite" },
+        { ...statusNode, id: "update", live: { mode: "polite" } },
+        {
+          ...statusNode,
+          id: "named",
+          live: { mode: "assertive", name: "Progress" },
+        },
       ],
     };
     expect(validate(document)).toBe(true);
@@ -140,8 +145,14 @@ describe("the shipped draft 2020-12 contract", () => {
     { layout: [{ ...link, destination: "/path" }] },
     { layout: [{ ...link, destination: "constructor" }] },
     { layout: [{ ...link, href: "/path" }] },
+    { layout: [{ ...link, target: "_blank" }] },
+    { layout: [{ ...link, rel: "opener" }] },
     { layout: [{ ...link, event: "send" }] },
-    { layout: [{ ...statusNode, live: "assertive" }] },
+    { layout: [{ ...statusNode, live: "polite" }] },
+    { layout: [{ ...statusNode, live: { mode: "loud" } }] },
+    { layout: [{ ...statusNode, live: { name: "Progress" } }] },
+    { layout: [{ ...statusNode, live: { mode: "polite", name: " " } }] },
+    { layout: [{ ...statusNode, live: { mode: "polite", extra: true } }] },
     { layout: [{ ...statusNode, live: true }] },
     { layout: [{ ...grid, columns: 0 }] },
     {

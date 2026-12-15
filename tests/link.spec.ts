@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+
+import { Links } from "./links.tsx";
 
 const guide = "https://example.test/guide";
 
@@ -42,7 +46,9 @@ for (const action of ["middle", "ControlOrMeta"]) {
 for (const value of [
   "data:text/plain,test",
   "//example.test",
-  "/guide",
+  "///example.test",
+  "/\\\\example.test",
+  "http://127.0.0.1:4174/guide",
   "http://example.test",
   "https://user@example.test",
   "https:///example.test",
@@ -80,4 +86,67 @@ test.describe("Touch links", () => {
     await link.tap();
     await expect(page).toHaveURL(guide);
   });
+});
+
+test("hydrates local paths against the page origin despite a foreign base", async ({
+  page,
+}) => {
+  const initialHref = "/guide?q=one#details";
+  const html = renderToString(createElement(Links, { initialHref }));
+  expect(html).not.toContain("<a ");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydrat/iu.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
+  await page.route("**/tests/form.html?links", (route) => {
+    const script = new URL("/tests/form.tsx", route.request().url());
+    return route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><base href="https://other.test/" target="_blank">
+        <main>${html}</main><script type="module" src="${script}"></script>`,
+    });
+  });
+  await page.route("**/guide?q=one*", (route) =>
+    route.fulfill({ body: "Guide" })
+  );
+  await page.goto("/tests/form.html?links");
+  const url = new URL(initialHref, page.url()).href;
+  const link = page.getByRole("link");
+  await expect(link).toHaveAttribute("href", url);
+  await page.getByLabel("Host destination").fill(url);
+  await expect(link).toHaveAttribute("href", url);
+  await page.getByLabel("Host destination").fill(initialHref);
+  await link.click();
+  await expect(page).toHaveURL(url);
+  await page.goBack();
+  await expect(link).toHaveAttribute("href", url);
+  expect(errors).toEqual([]);
+});
+
+test("opens approved HTTPS links without an opener or referrer", async ({
+  page,
+  context,
+}) => {
+  await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
+  await page.goto("/tests/form.html?links");
+  const link = page.getByRole("link");
+  await page.getByLabel("New tab").check();
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  const opened = context.waitForEvent("page");
+  await link.click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(guide);
+  expect(await tab.evaluate(() => [window.opener, document.referrer])).toEqual([
+    null,
+    "",
+  ]);
+  await page.getByLabel("Host destination").fill("/guide");
+  await expect(link).toHaveCount(0);
+  await page.getByLabel("New tab").uncheck();
+  await expect(link).toHaveAttribute("target", "_self");
+  await expect(link).not.toHaveAttribute("rel");
 });

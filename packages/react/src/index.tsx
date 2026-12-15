@@ -6,14 +6,14 @@ import {
   resolveValue,
 } from "@schema-stage/core";
 import type { StageEvent, StageNode, StageDraft } from "@schema-stage/core";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { StageForm } from "./form.js";
 import { ThemeControl, useTheme } from "./theme.js";
 
 export type SchemaStageProps = {
   document: unknown;
-  links?: ReadonlyMap<string, string>;
+  links?: ReadonlyMap<string, { href: string; newTab?: boolean }>;
   onEvent:
     | ((event: StageEvent) => void)
     | ((event: StageEvent) => Promise<void>);
@@ -214,23 +214,80 @@ const Grid = ({
   );
 };
 
-const linkHref = (links: SchemaStageProps["links"], destination: string) => {
+const subscribeOrigin = () => () => null;
+const browserOrigin = () => window.location.origin;
+const serverOrigin = () => null;
+
+const parseDestination = (href: string, origin: string | null) => {
+  if (href.startsWith("/")) {
+    if (!origin || href.startsWith("//")) {
+      return null;
+    }
+    const url = new URL(href, origin);
+    return url.origin === origin ? url : null;
+  }
+  return /^https?:\/\/[^/?#]/iu.test(href) ? new URL(href) : null;
+};
+
+const resolveLink = (
+  links: SchemaStageProps["links"],
+  destination: string,
+  origin: string | null
+) => {
   try {
-    const value = links?.get(destination);
+    const entry = links?.get(destination);
+    if (!entry) {
+      return null;
+    }
+    const { href, newTab = false } = entry;
     if (
-      typeof value !== "string" ||
-      !/^https:\/\/[^/\\?#]/iu.test(value) ||
-      /[\s\\\p{Cc}]/u.test(value)
+      typeof href !== "string" ||
+      typeof newTab !== "boolean" ||
+      /[\s\\\p{Cc}]/u.test(href)
     ) {
       return null;
     }
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password
-      ? url.href
-      : null;
+    const url = parseDestination(href, origin);
+    if (!url || url.username || url.password) {
+      return null;
+    }
+    if (
+      url.protocol !== "https:" &&
+      (url.protocol !== "http:" || url.origin !== origin || newTab)
+    ) {
+      return null;
+    }
+    return { href: url.href, newTab };
   } catch {
     return null;
   }
+};
+
+const Link = ({
+  node,
+  links,
+}: {
+  node: Extract<StageNode, { type: "link" }>;
+  links: SchemaStageProps["links"];
+}) => {
+  const origin = useSyncExternalStore(
+    subscribeOrigin,
+    browserOrigin,
+    serverOrigin
+  );
+  const link = resolveLink(links, node.destination, origin);
+  return link ? (
+    <a
+      className="stage-link"
+      href={link.href}
+      target={link.newTab ? "_blank" : "_self"}
+      rel={link.newTab ? "noopener noreferrer" : undefined}
+    >
+      {node.label}
+    </a>
+  ) : (
+    <span>{node.label}</span>
+  );
 };
 
 const Text = ({
@@ -250,6 +307,8 @@ const Text = ({
     </Element>
   );
 };
+
+const liveRoles = { polite: "status", assertive: "alert" } as const;
 
 const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   const { draft, onChange, onEvent, theme } = view;
@@ -283,20 +342,14 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       );
     }
     case "link": {
-      const href = linkHref(view.links, node.destination);
-      return href ? (
-        <a className="stage-link" href={href}>
-          {node.label}
-        </a>
-      ) : (
-        <span>{node.label}</span>
-      );
+      return <Link node={node} links={view.links} />;
     }
     case "status": {
       return (
         <span
           className="stage-status"
-          role={node.live === "polite" ? "status" : undefined}
+          role={node.live ? liveRoles[node.live.mode] : undefined}
+          aria-label={node.live?.name}
           data-tone={node.tone}
         >
           {node.label}

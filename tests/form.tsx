@@ -6,12 +6,12 @@ import {
 import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
 import { useState } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 
 import "@schema-stage/react/style.css";
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
-import steps from "../examples/steps.json" with { type: "json" };
+import { Links } from "./links.tsx";
 
 const Schedule = () => {
   const [disabled, setDisabled] = useState(false);
@@ -254,55 +254,16 @@ const Controlled = () => {
   );
 };
 
-const resources = {
-  ...steps,
-  events: [],
-  layout: [
-    {
-      id: "resources",
-      type: "group",
-      children: [
-        {
-          type: "link",
-          id: "guide",
-          destination: "help",
-          label: "Read the guide",
-        },
-        {
-          type: "link",
-          id: "more",
-          destination: "unknown",
-          label: "More",
-        },
-      ],
-    },
-  ],
-};
-
-const Links = () => {
-  const [href, setHref] = useState("https://example.test/guide");
-  return (
-    <>
-      <SchemaStage
-        document={resources}
-        links={href ? new Map([["help", href]]) : undefined}
-        onEvent={() => {
-          throw new Error("Links must not emit events.");
-        }}
-      />
-      <input
-        aria-label="Host destination"
-        value={href}
-        onChange={(event) => setHref(event.target.value)}
-      />
-    </>
-  );
-};
-
 const main = document.querySelector("main");
-if (main) {
+if (main && main.hasChildNodes()) {
+  hydrateRoot(main, <Links initialHref="/guide?q=one#details" />, {
+    onRecoverableError(error) {
+      throw error;
+    },
+  });
+} else if (main) {
   const pages = new Map([
-    ["?links", Links],
+    ["?links", () => <Links />],
     ["?notes", Notes],
     ["?blank", Blank],
     ["?controlled", Controlled],

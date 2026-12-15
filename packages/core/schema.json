@@ -496,8 +496,19 @@
               "$ref": "#/$defs/Label"
             },
             "live": {
-              "type": "string",
-              "const": "polite"
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": ["polite", "assertive"]
+                },
+                "name": {
+                  "description": "A stable accessible name for the status.",
+                  "$ref": "#/$defs/Label"
+                }
+              },
+              "required": ["mode"],
+              "additionalProperties": false
             },
             "tone": {
               "$ref": "#/$defs/Tone"
@@ -505,7 +516,7 @@
           },
           "required": ["id", "type", "label"],
           "additionalProperties": false,
-          "description": "Show a status label. Set live to polite to announce updates."
+          "description": "Show a status label. Use polite updates or assertive alerts."
         },
         {
           "type": "object",
