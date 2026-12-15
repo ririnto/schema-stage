@@ -344,10 +344,19 @@ const leaf = z.discriminatedUnion("type", [
             unit: label,
             samples: z
               .array(
-                z.strictObject({
-                  point: identifier,
-                  value: z.number().nullable(),
-                })
+                z.union([
+                  z.strictObject({
+                    point: identifier,
+                    value: z.number(),
+                    breakBefore: z
+                      .literal(true)
+                      .optional()
+                      .describe(
+                        "Start a new line here. The preceding timeline point must have a measurement in this series."
+                      ),
+                  }),
+                  z.strictObject({ point: identifier, value: z.null() }),
+                ])
               )
               .min(1)
               .max(2048)

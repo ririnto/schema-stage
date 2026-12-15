@@ -382,6 +382,44 @@ describe("timeline measurements", () => {
     ).toThrow(TypeError);
   });
 
+  const before = { point: "a", value: -1 };
+  const resumed = { ...reading, breakBefore: true };
+  const withSamples = (samples: unknown[]) => ({
+    ...base,
+    layout: [{ ...node, series: [{ ...row, samples }] }],
+  });
+
+  it("allows a break before the final zero even with reversed samples one second apart", () => {
+    const input = withSamples([resumed, before]);
+    expect(validate(input)).toBe(true);
+    expect(parseStageDocument(input)).toEqual(input);
+  });
+
+  it.each([false, null, 1, "true", {}])(
+    "rejects an invalid break marker %j",
+    (breakBefore) => {
+      const input = withSamples([before, { ...reading, breakBefore }]);
+      expect(validate(input)).toBe(false);
+      expect(() => parseStageDocument(input)).toThrow(TypeError);
+    }
+  );
+
+  it("rejects a break on a null measurement", () => {
+    const input = withSamples([before, { ...resumed, value: null }]);
+    expect(validate(input)).toBe(false);
+    expect(() => parseStageDocument(input)).toThrow(TypeError);
+  });
+
+  it.each([
+    [{ ...before, breakBefore: true }, reading],
+    [resumed],
+    [{ ...before, value: null }, resumed],
+    [before, { ...resumed, point: "unknown" }],
+    [before, reading, resumed],
+  ])("rejects an unresolved or duplicate break boundary %#", (...samples) => {
+    expect(() => parseStageDocument(withSamples(samples))).toThrow(TypeError);
+  });
+
   it("keeps null out of ordinary bar charts", () => {
     const chart = {
       type: "chart",

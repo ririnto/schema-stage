@@ -29,7 +29,7 @@ Run `pnpm build` from the repository root after installing dependencies. Copy ju
 
 - **Matrix** opens the [signal atlas](../../examples/matrix.json). Select a cell or chart peak to see the event below the document.
 - **Notes** opens the [observation form](../../examples/notes.json). Edit the text, confirm the review and choose **Save** to inspect the submitted values.
-- **Timeline** compares [synthetic weather readings](../../examples/timeline.json). Pin 09:00 UTC to see a temperature of 0 °C and a missing wind reading. The event below identifies the instant.
+- **Timeline** compares [synthetic weather readings](../../examples/timeline.json). Pin 09:00 UTC to see a temperature of 0 °C and a missing wind reading. Compare 14:00 and 15:00 UTC. The wind sensor resumes at 7 m/s after a pause while temperature readings continue. The event below identifies the selected instant.
 - **Open file** replaces the example with a Stage JSON document. Picking a file or switching examples clears the previous draft and event, even if the new document is invalid.
 
 **Latest event** shows what a host would receive. The offline viewer never sends that event or applies a host response. Its content security policy allows only the bundled script by hash, permits inline styles for layout and blocks network connections. The hosted files remain separate in `apps/viewer/dist/`.

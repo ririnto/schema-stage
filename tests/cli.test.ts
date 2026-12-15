@@ -22,9 +22,17 @@ describe("schema-stage CLI", () => {
     expect(run(["check", "examples/timeline.json"]).status).toBe(0);
     const [node] = timeline.layout;
     const [series] = node.series;
-    const [sample] = series.samples;
+    const [sample, next] = series.samples;
+    const resumed = { ...next, breakBefore: true };
     for (const samples of [
       [sample, sample],
+      [sample, next, resumed],
+      [sample, { ...resumed, point: "unknown" }],
+      [sample, { ...resumed, value: null }],
+      [sample, { ...resumed, breakBefore: "true" }],
+      [resumed],
+      [{ ...sample, breakBefore: true }, next],
+      [{ ...sample, value: null }, resumed],
       [{ ...sample, point: "unknown" }],
       [{ ...sample, value: "0" }],
     ]) {
