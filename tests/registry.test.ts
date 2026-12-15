@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { holdingTag, packages, version } from "../.github/scripts/archive.ts";
+import { packages, version } from "../.github/scripts/archive.ts";
 import { confirmTags, publication } from "../.github/scripts/registry.ts";
 
 vi.mock("node:timers/promises", () => ({
@@ -14,9 +14,8 @@ const pkg = {
   dependencies: { zod: "^4.0.0" },
   bytes: Buffer.from("archive"),
 };
-const holding = holdingTag(version, "42");
 const prior = "0.1.0";
-const held = { latest: prior, [holding]: version };
+const current = { latest: version };
 const manifest = {
   name: pkg.name,
   version,
@@ -67,10 +66,19 @@ it("requires agreement on absence and a known lower latest", async () => {
     .mockResolvedValueOnce(listing(tags, false))
     .mockResolvedValueOnce(listing(tags, false))
     .mockResolvedValueOnce(Response.json(tags));
-  await expect(publication(pkg, holding)).resolves.toEqual({
-    state: "missing",
-    latest: prior,
-  });
+  await expect(publication(pkg)).resolves.toBe(prior);
+});
+
+it("does not republish when evidence disappears during a preflight read", async () => {
+  const tags = { latest: prior };
+  for (const response of [Response.json(manifest), missing()]) {
+    registry
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce(listing(tags, false))
+      .mockResolvedValueOnce(listing(tags, false))
+      .mockResolvedValueOnce(Response.json(tags));
+  }
+  await expect(publication(pkg)).rejects.toThrow("Inconsistent absence");
 });
 
 it("waits through stale 404s, staging metadata, missing bytes and tag propagation", async () => {
@@ -90,21 +98,18 @@ it("waits through stale 404s, staging metadata, missing bytes and tag propagatio
     .mockResolvedValueOnce(Response.json(old))
     .mockResolvedValueOnce(Response.json(manifest))
     .mockResolvedValueOnce(listing(old, false))
-    .mockResolvedValueOnce(listing(held))
-    .mockResolvedValueOnce(Response.json(held));
+    .mockResolvedValueOnce(listing(current))
+    .mockResolvedValueOnce(Response.json(current));
   for (const bytes of [missing(), new Response(pkg.bytes)]) {
     registry
       .mockResolvedValueOnce(Response.json(manifest))
-      .mockResolvedValueOnce(listing(held))
-      .mockResolvedValueOnce(listing(held))
-      .mockResolvedValueOnce(Response.json(held))
+      .mockResolvedValueOnce(listing(current))
+      .mockResolvedValueOnce(listing(current))
+      .mockResolvedValueOnce(Response.json(current))
       .mockResolvedValueOnce(bytes);
   }
   registry.mockResolvedValueOnce(Response.json(attestations));
-  await expect(publication(pkg, holding, "held")).resolves.toEqual({
-    state: "held",
-    latest: prior,
-  });
+  await expect(publication(pkg, prior)).resolves.toBe(version);
 });
 
 const published = (readAttestations: () => Response) => {
@@ -116,12 +121,12 @@ const published = (readAttestations: () => Response) => {
       return Promise.resolve(new Response(pkg.bytes));
     }
     if (String(url).endsWith("/dist-tags")) {
-      return Promise.resolve(Response.json(held));
+      return Promise.resolve(Response.json(current));
     }
     return Promise.resolve(
       String(url).endsWith(`/${version}`)
         ? Response.json(manifest)
-        : listing(held)
+        : listing(current)
     );
   });
 };
@@ -131,16 +136,13 @@ it("waits for the exact version's attestations after the archive is available", 
     .fn(() => Response.json(attestations))
     .mockImplementationOnce(missing);
   published(read);
-  await expect(publication(pkg, holding, "held")).resolves.toEqual({
-    state: "held",
-    latest: prior,
-  });
+  await expect(publication(pkg, prior)).resolves.toBe(version);
   expect(read).toHaveBeenCalledTimes(2);
 });
 
 it("times out if a published archive's attestations never appear", async () => {
   published(missing);
-  await expect(publication(pkg, holding)).rejects.toThrow("Timed out");
+  await expect(publication(pkg)).rejects.toThrow("Timed out");
 });
 
 it.each([
@@ -157,7 +159,7 @@ it.each([
   async (response) => {
     const read = vi.fn(() => response);
     published(read);
-    await expect(publication(pkg, holding)).rejects.toThrow();
+    await expect(publication(pkg)).rejects.toThrow();
     expect(read).toHaveBeenCalledOnce();
   }
 );
@@ -166,31 +168,29 @@ it("does not infer absence from a timeout or a failed read", async () => {
   registry
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockImplementation(() => Promise.resolve(missing()));
-  await expect(publication(pkg, holding)).rejects.toThrow("HTTP 503");
-  await expect(publication(pkg, holding)).rejects.toThrow("Timed out");
+  await expect(publication(pkg)).rejects.toThrow("HTTP 503");
+  await expect(publication(pkg)).rejects.toThrow("Timed out");
 });
 
 it.each([
   { latest: "0.10.0" },
   { latest: "invalid" },
-  { latest: prior, [holding]: prior },
-  { latest: prior, "holding-unknown": version },
-  { latest: prior },
-])("rejects conflicting, unowned or regressive tags %o", async (tags) => {
+  { latest: prior, beta: version },
+  {},
+])("rejects conflicting or regressive tags %o", async (tags) => {
   registry
     .mockResolvedValueOnce(Response.json(manifest))
     .mockResolvedValueOnce(listing(tags))
     .mockResolvedValueOnce(listing(tags))
     .mockResolvedValueOnce(Response.json(tags));
-  await expect(publication(pkg, holding)).rejects.toThrow(
-    /Refusing|Unknown|Conflicting|Unexpected|Unowned/u
+  await expect(publication(pkg)).rejects.toThrow(
+    /Refusing|Unknown|Unexpected/u
   );
 });
 
 it.each([
   { dist: { ...manifest.dist, integrity: "different" } },
   { dist: { ...manifest.dist, tarball: "invalid" } },
-  { dist: { ...manifest.dist, attestations: undefined } },
   {
     dist: {
       ...manifest.dist,
@@ -205,10 +205,10 @@ it.each([
 ])("rejects inconsistent registry metadata %o", async (change) => {
   registry
     .mockResolvedValueOnce(Response.json({ ...manifest, ...change }))
-    .mockResolvedValueOnce(listing(held))
-    .mockResolvedValueOnce(listing(held))
-    .mockResolvedValueOnce(Response.json(held));
-  await expect(publication(pkg, holding)).rejects.toThrow(
+    .mockResolvedValueOnce(listing(current))
+    .mockResolvedValueOnce(listing(current))
+    .mockResolvedValueOnce(Response.json(current));
+  await expect(publication(pkg)).rejects.toThrow(
     expect.objectContaining({ code: "ERR_ASSERTION" })
   );
 });
@@ -216,18 +216,48 @@ it.each([
 it("rejects different bytes even when metadata claims the expected digest", async () => {
   registry
     .mockResolvedValueOnce(Response.json(manifest))
-    .mockResolvedValueOnce(listing(held))
-    .mockResolvedValueOnce(listing(held))
-    .mockResolvedValueOnce(Response.json(held))
+    .mockResolvedValueOnce(listing(current))
+    .mockResolvedValueOnce(listing(current))
+    .mockResolvedValueOnce(Response.json(current))
     .mockResolvedValueOnce(new Response("different"));
-  await expect(publication(pkg, holding)).rejects.toThrow(
-    "Published bytes differ"
-  );
+  await expect(publication(pkg)).rejects.toThrow("Published bytes differ");
 });
 
-it("stops when a tag moves during the verification of another package", async () => {
-  registry.mockResolvedValueOnce(Response.json({ ...held, latest: version }));
-  await expect(
-    confirmTags(pkg, holding, { state: "held", latest: prior })
-  ).rejects.toThrow("Dist-tags changed");
+it("stops when a tag moves during verification", async () => {
+  registry.mockResolvedValueOnce(Response.json(current));
+  await expect(confirmTags(pkg, prior)).rejects.toThrow("Dist-tags changed");
+});
+
+it("does not infer a missing release when only the alias lags", async () => {
+  const tags = { latest: prior };
+  registry.mockImplementation((url) => {
+    if (String(url).endsWith("/dist-tags")) {
+      return Promise.resolve(Response.json(tags));
+    }
+    return Promise.resolve(
+      String(url).endsWith(version) ? Response.json(manifest) : listing(tags)
+    );
+  });
+  await expect(publication(pkg)).rejects.toThrow("Timed out");
+});
+
+it("waits for attestation metadata before accepting a published version", async () => {
+  published(() => Response.json(attestations));
+  registry.mockResolvedValueOnce(
+    Response.json({
+      ...manifest,
+      dist: { ...manifest.dist, attestations: undefined },
+    })
+  );
+  await expect(publication(pkg, prior)).resolves.toBe(version);
+});
+
+it("rejects a different prior tag while waiting for publication", async () => {
+  const tags = { latest: prior };
+  registry
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(listing(tags, false))
+    .mockResolvedValueOnce(listing(tags, false))
+    .mockResolvedValueOnce(Response.json(tags));
+  await expect(publication(pkg, "0.2.0")).rejects.toThrow("Unexpected latest");
 });

@@ -1,6 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import cli from "../../apps/cli/package.json" with { type: "json" };
 import core from "../../packages/core/package.json" with { type: "json" };
@@ -11,12 +13,7 @@ export const { version } = core;
 
 export const stable = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 
-const internal = (dependencies: Record<string, string> = {}) =>
-  Object.fromEntries(
-    Object.entries(dependencies).filter(([name]) =>
-      packages.some((pkg) => pkg.name === name)
-    )
-  );
+type Package = (typeof packages)[number];
 
 export const checkPackages = () => {
   ok(stable.test(version), "Expected a stable release version");
@@ -26,17 +23,19 @@ export const checkPackages = () => {
   for (const pkg of packages) {
     strictEqual(pkg.version, version, `Unexpected version for ${pkg.name}`);
     deepStrictEqual(
-      internal(pkg.dependencies),
-      pkg === core ? {} : { [core.name]: "workspace:*" }
+      pkg.dependencies,
+      pkg === core ? { zod: "catalog:" } : { [core.name]: "workspace:*" }
     );
+    ok(!("tag" in pkg || "publishConfig" in pkg || "private" in pkg));
+    ok(!("optionalDependencies" in pkg || "bundledDependencies" in pkg));
+    if ("peerDependencies" in pkg) {
+      deepStrictEqual(Object.keys(pkg.peerDependencies), ["react"]);
+    }
   }
 };
 
 export const archivePath = (name: string, release: string) =>
   `./artifacts/${name.replace("@", "").replace("/", "-")}-${release}.tgz`;
-
-export const holdingTag = (release: string, run: string) =>
-  `holding-${release}-${run}`;
 
 export interface Archive {
   bytes: Buffer;
@@ -47,36 +46,91 @@ export interface Archive {
   version: string;
 }
 
-export const packed = ({
-  name,
-  repository,
-}: (typeof packages)[number]): Archive => {
-  const archive = archivePath(name, version);
-  const source = execFileSync(
-    "tar",
-    ["-xOf", archive, "package/package.json"],
-    { encoding: "utf-8" }
-  );
-  const manifest = JSON.parse(source);
-  strictEqual(manifest.name, name);
-  strictEqual(manifest.version, version);
-  deepStrictEqual(manifest.repository, repository);
+const members = (pkg: Package) => [
+  "package.json",
+  "README.md",
+  ...pkg.files.flatMap((file) =>
+    file === "dist"
+      ? readdirSync(path.join(pkg.repository.directory, "src")).flatMap(
+          (source) => {
+            const stem = path.parse(source).name;
+            return [`dist/${stem}.js`, `dist/${stem}.d.ts`];
+          }
+        )
+      : [file]
+  ),
+];
+
+const sameFiles = (actual: string[], expected: string[]) =>
+  actual.length === expected.length &&
+  isDeepStrictEqual(new Set(actual), new Set(expected));
+
+const inspect = (pkg: Package, archive: string): Archive => {
+  const { name, repository } = pkg;
+  ok(lstatSync(archive).isFile(), `Expected regular archive for ${name}`);
+  const bytes = readFileSync(archive);
+  const options = { input: bytes, encoding: "utf-8" } as const;
+  const entries = execFileSync("tar", ["-tzf", "-"], options)
+    .trimEnd()
+    .split("\n");
   ok(
-    !(source.includes("workspace:") || source.includes("catalog:")),
-    `Unresolved dependency in ${name}`
+    sameFiles(
+      entries,
+      members(pkg).map((file) => `package/${file}`)
+    ),
+    `Unexpected archive contents for ${name}`
   );
-  deepStrictEqual(
-    internal(manifest.dependencies),
-    name === core.name ? {} : { [core.name]: version }
+  const listing = execFileSync("tar", ["-tvzf", "-"], options);
+  ok(
+    listing
+      .trimEnd()
+      .split("\n")
+      .every((entry) => entry.startsWith("-")),
+    `Expected regular files for ${name}`
   );
-  deepStrictEqual(internal(manifest.peerDependencies), {});
-  deepStrictEqual(internal(manifest.optionalDependencies), {});
+  const manifest = JSON.parse(
+    execFileSync("tar", ["-xOzf", "-", "package/package.json"], options)
+  );
+  const dependencies =
+    name === core.name
+      ? { zod: manifest.dependencies.zod }
+      : { [core.name]: version };
+  if (name === core.name) {
+    const catalog = readFileSync("pnpm-workspace.yaml", "utf-8").split("\n");
+    const { zod } = manifest.dependencies;
+    ok(
+      typeof zod === "string" &&
+        zod.startsWith("^") &&
+        stable.test(zod.slice(1)) &&
+        catalog.includes(`  zod: ${zod}`),
+      "Unexpected Zod dependency"
+    );
+  }
+  ok(
+    isDeepStrictEqual(manifest, { ...pkg, dependencies }),
+    `Unexpected packed manifest for ${name}`
+  );
   return {
     name,
     version,
-    bytes: readFileSync(archive),
+    bytes,
     dependencies: manifest.dependencies,
     peerDependencies: manifest.peerDependencies,
     repository,
   };
+};
+
+export const packed = (pkg: Package) =>
+  inspect(pkg, archivePath(pkg.name, version));
+
+export const checkedArchives = (directory = "artifacts") => {
+  checkPackages();
+  const files = packages.map(({ name }) =>
+    path.basename(archivePath(name, version))
+  );
+  ok(lstatSync(directory).isDirectory(), "Expected an artifact directory");
+  ok(sameFiles(readdirSync(directory), files), "Unexpected release archives");
+  return packages.map((pkg, index) =>
+    inspect(pkg, path.join(directory, files[index]))
+  );
 };
