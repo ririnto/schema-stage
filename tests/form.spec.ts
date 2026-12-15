@@ -75,12 +75,14 @@ test("keeps exact instants, resets by keyboard and blocks busy or disabled submi
   await expect(events).toHaveText("[]");
   await page.getByText("Toggle submission").click();
   await expect(save).toBeDisabled();
+  await expect(save).toHaveJSProperty("disabled", true);
   await note.fill("Edited");
   await note.press("Enter");
   await expect(events).toHaveText("[]");
   await page.getByText("Toggle submission").click();
   await page.getByText("Toggle form").click();
   await expect(save).toBeDisabled();
+  await expect(save).toHaveJSProperty("disabled", true);
   await expect(reset).toBeDisabled();
   await expect(note).toBeDisabled();
   await page.getByText("Toggle form").click();
@@ -269,4 +271,148 @@ test("requires a fresh check when an optional confirmation becomes required", as
   await save.click();
   await expect(page.getByRole("alert")).toContainText(/check|confirm/iu);
   await expect(events).not.toContainText("reviewed");
+});
+
+for (const outcome of ["success", "failure"] as const) {
+  test(`keeps keyboard focus during a pending submission through ${outcome}`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.emulateMedia({
+      colorScheme: outcome === "success" ? "light" : "dark",
+    });
+    if (outcome === "failure") {
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+    const requests: import("@playwright/test").Route[] = [];
+    await page.route("**/schedule.json?refresh", (route) => {
+      requests.push(route);
+    });
+    await page.goto("/tests/form.html");
+    const save = page.getByRole("button", { name: "Save" });
+    const note = page.getByLabel("Note");
+    await note.focus();
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(save).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => requests.length).toBe(1);
+    await expect(note).toBeDisabled();
+    await expect(save).toBeDisabled();
+    await expect(page.locator("button:focus-visible")).toHaveText("Save");
+    await expect(save).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
+    await page.evaluate(() => document.forms[0].requestSubmit());
+    await expect(page.locator("button:focus-visible")).toHaveText("Save");
+    if (outcome === "failure") {
+      await requests[0].abort();
+      await expect(page.getByRole("alert")).toContainText("Submission failed");
+    } else {
+      await requests[0].fulfill({ json: {} });
+    }
+    await expect(save).toBeEnabled();
+    await expect(page.locator("button:focus-visible")).toHaveText("Save");
+    expect(
+      JSON.parse((await page.locator("output").textContent()) ?? "")
+    ).toHaveLength(1);
+    await page.keyboard.press("Space");
+    await expect.poll(() => requests.length).toBe(2);
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    const other = page.getByText("Toggle form");
+    await expect(other).toBeFocused();
+    await requests[1].fulfill({ json: {} });
+    await expect(save).toBeEnabled();
+    await expect(other).toBeFocused();
+  });
+}
+
+test("preserves focus through a submission-only hold and respects reset", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/tests/form.html");
+  const toggle = page.getByText("Toggle submission");
+  const save = page.getByRole("button", { name: "Save" });
+  const note = page.getByLabel("Note");
+  const reset = page.getByRole("button", { name: "Restore" });
+  await note.fill("Later");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(save).toBeFocused();
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toBeDisabled();
+  await expect(note).toBeEnabled();
+  await expect(page.locator("button:focus-visible")).toHaveText("Save");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await page.evaluate(() => document.forms[0].requestSubmit());
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toBeEnabled();
+  await expect(page.locator("button:focus-visible")).toHaveText("Save");
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toBeDisabled();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(reset).toBeFocused();
+  await expect(save).toHaveJSProperty("disabled", true);
+  await page.keyboard.press("Space");
+  await expect(note).toHaveValue("Morning");
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toBeEnabled();
+  await expect(reset).toBeFocused();
+  await expect(page.locator("output")).toHaveText("[]");
+});
+
+test("keeps a pointer submission locked across overlapping holds", async ({
+  page,
+}) => {
+  const requests: import("@playwright/test").Route[] = [];
+  await page.route("**/schedule.json?refresh", (route) => {
+    requests.push(route);
+  });
+  await page.goto("/tests/form.html");
+  const save = page.getByRole("button", { name: "Save" });
+  const toggle = page.getByText("Toggle submission");
+  await save.click();
+  await expect.poll(() => requests.length).toBe(1);
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await save.click({ force: true });
+  await requests[0].fulfill({ json: {} });
+  await expect(page.getByLabel("Note")).toBeEnabled();
+  await expect(save).toBeDisabled();
+  await save.click({ force: true });
+  await page.evaluate(() => document.forms[0].requestSubmit());
+  await page.getByLabel("Note").focus();
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toBeEnabled();
+  await expect(page.getByLabel("Note")).toBeFocused();
+  expect(
+    JSON.parse((await page.locator("output").textContent()) ?? "")
+  ).toHaveLength(1);
+});
+
+test("requires native disabling when a changed definition interrupts a hold", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/tests/form.html");
+  const save = page.getByRole("button", { name: "Save" });
+  const toggle = page.getByText("Toggle submission");
+  await page.getByLabel("Note").focus();
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(save).toBeFocused();
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toBeDisabled();
+  await page
+    .getByText("Refresh schedule")
+    .evaluate((button: HTMLButtonElement) => button.click());
+  await expect(save).toHaveJSProperty("disabled", true);
+  await expect(save).not.toBeFocused();
+  const review = page.getByText("Accept changes");
+  await review.focus();
+  await toggle.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(review).toBeFocused();
+  await expect(save).toBeDisabled();
+  await review.press("Enter");
+  await expect(save).toBeEnabled();
+  await expect(save).not.toBeFocused();
+  await expect(page.locator("output")).toHaveText("[]");
 });

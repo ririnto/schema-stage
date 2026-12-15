@@ -59,7 +59,10 @@
   max-width: 100%;
 }
 
-.schema-stage :is(button, select, input[type="checkbox"]):enabled,
+.schema-stage
+  :is(button, select, input[type="checkbox"]):enabled:not(
+    [aria-disabled="true"]
+  ),
 .stage-theme label {
   cursor: pointer;
 }
@@ -72,7 +75,7 @@
   padding: 0;
 }
 
-.schema-stage button:disabled {
+.schema-stage button:is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
   opacity: 0.65;
 }
@@ -416,7 +419,7 @@
     .stage-button,
     .stage-review button,
     td button
-  ):enabled:hover {
+  ):enabled:not([aria-disabled="true"]):hover {
   box-shadow: inset 0 0 0 2px var(--stage-accent);
 }
 

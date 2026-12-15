@@ -158,6 +158,8 @@ Initial data takes precedence over defaults. Missing values are allowed while ed
 
 Set a field's `disabled` flag to prevent editing and exclude it from required checks and submitted values. On the form, `disabled` locks all controls and `submitDisabled` blocks only submission. Both default to false. Return a promise from `onEvent` to lock the submitting form until the promise settles. A rejection displays an error and allows retry.
 
+If the submit button has focus when a submission starts or `submitDisabled` becomes true, it keeps focus and reports `aria-disabled="true"`. The form ignores further submissions until both holds end. Moving focus away leaves the button natively disabled for the rest of the hold. The renderer never moves focus back. Disabling the whole form or requiring review disables the button natively.
+
 Set `reset` to a nonblank button label to let the user restore every field in that form, including hidden fields, from the latest data or defaults. Reset emits no event and keeps any pending review. In core, use `updateDraft(draft, { reset: formId })`. Edits to unknown, hidden, disabled or unbound fields and undeclared resets throw a `TypeError`.
 
 Supply a new immutable document when the backend responds. With the same document ID, edits and cleared values stay with the same form ID and property name. Unedited fields refresh from the new data or defaults. If a selection disappears, the user must choose an available option or explicitly reset the form. Changes to labels, choice order, or field order preserve valid state. Read-only properties refresh. An unsupported value blocks submission until corrected. The renderer never chooses a fallback option for it.
