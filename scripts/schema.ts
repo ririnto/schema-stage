@@ -2,6 +2,7 @@ import { deepStrictEqual } from "node:assert";
 import { readFile, writeFile } from "node:fs/promises";
 
 import controls from "../examples/controls.json" with { type: "json" };
+import schedule from "../examples/schedule.json" with { type: "json" };
 import { stageDocument, stageSchema } from "../packages/core/src/contract.ts";
 
 await Promise.all(
@@ -10,20 +11,20 @@ await Promise.all(
       file: "schema.json",
       id: "document",
       source: stageDocument,
-      example: controls,
+      examples: [controls, schedule],
     },
     {
       file: "meta-schema.json",
       id: "meta-schema",
       source: stageSchema,
-      example: controls.schema,
+      examples: [controls.schema, schedule.schema],
     },
-  ].map(async ({ file, id, source, example }) => {
+  ].map(async ({ file, id, source, examples }) => {
     const path = new URL(`../packages/core/${file}`, import.meta.url);
     const schema = {
       $id: `urn:schema-stage:v${stageDocument.shape.version.value}:${id}`,
       ...source.toJSONSchema({ target: "draft-2020-12" }),
-      examples: [example],
+      examples,
     };
     if (process.argv.includes("--check")) {
       deepStrictEqual(

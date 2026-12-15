@@ -25,6 +25,10 @@ Validate the field schema inside a view against [meta-schema.json](https://githu
 
 Pass a new document to `reconcileDraft` to keep valid edits under the same document ID. Check the form's `changed` flag and optional `event` before dispatching a submission.
 
+Only visible, enabled form fields accept edits. Use `updateDraft(draft, { reset: formId })` when the form declares a `reset` label. This restores the latest initial values and preserves any required review.
+
+For hosts that prohibit code generation from strings, configure the shared Zod instance with [`z.config({ jitless: true })`](https://zod.dev/compile#content-security-policy) before loading the library. The library leaves global settings to the host.
+
 ## Upgrading from 0.1
 
 Documents still use `"version": 1`. In 0.2, `StageProperty` and the properties of `StageDocument` distinguish text, date-time and choice controls. In TypeScript, check for `oneOf` and `format` before using `type` to read length or numeric bounds. A numeric choice field, for example, has `oneOf` and omits `minimum` and `maximum`.

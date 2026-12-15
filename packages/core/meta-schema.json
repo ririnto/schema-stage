@@ -123,7 +123,7 @@
       "required": ["title", "type", "format"],
       "additionalProperties": false,
       "title": "Date and time input",
-      "description": "Edit in UTC. Supply seconds and a Z suffix or numeric UTC offset."
+      "description": "Supply seconds and a Z suffix or numeric UTC offset."
     },
     "number": {
       "oneOf": [
@@ -417,6 +417,34 @@
         }
       },
       "required": ["label", "style/name~1"]
+    },
+    {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "title": "Start",
+          "format": "date-time"
+        },
+        "reference": {
+          "type": "string",
+          "title": "Reference",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "title": "Note",
+          "default": "Morning"
+        },
+        "room": {
+          "type": "string",
+          "title": "Room",
+          "default": "Atrium"
+        }
+      },
+      "required": ["start"]
     }
   ]
 }

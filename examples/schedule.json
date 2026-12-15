@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "schedule",
+  "events": ["save"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "start": {
+        "type": "string",
+        "title": "Start",
+        "format": "date-time"
+      },
+      "reference": {
+        "type": "string",
+        "title": "Reference",
+        "format": "date-time"
+      },
+      "note": { "type": "string", "title": "Note", "default": "Morning" },
+      "room": { "type": "string", "title": "Room", "default": "Atrium" }
+    },
+    "required": ["start"]
+  },
+  "data": {
+    "start": "2026-01-14T14:00:00.123456789+01:00",
+    "reference": "2026-01-14T13:00:00.123456789Z"
+  },
+  "layout": [
+    {
+      "type": "form",
+      "id": "meeting",
+      "title": "Schedule",
+      "fields": [
+        { "ref": "#/properties/start", "timeZone": "local" },
+        { "ref": "#/properties/reference" },
+        { "ref": "#/properties/note" },
+        { "ref": "#/properties/room", "disabled": true }
+      ],
+      "submit": "Save",
+      "reset": "Restore",
+      "event": "save"
+    }
+  ]
+}

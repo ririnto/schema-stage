@@ -31,3 +31,11 @@ for (const { $ref } of meta.$defs.Property.oneOf) {
   ok(html.includes(control === "select" ? "<select" : `type="${control}"`));
 }
 match(html, /value="bold" selected=""/u);
+
+const [, schedule] = schema.examples;
+deepStrictEqual(schedule.schema, meta.examples[1]);
+const form = render(schedule);
+match(form, /Start \(local time\)/u);
+match(form, /<input[^>]*disabled=""[^>]*type="datetime-local"[^>]*value=""/u);
+match(form, /type="reset"/u);
+match(form, /Reference \(UTC\)/u);

@@ -18,4 +18,6 @@ export function View({ document, onEvent }: SchemaStageProps) {
 
 The renderer validates the document and shows an alert if validation fails. Handle the typed `StageEvent` union from `@schema-stage/core` in the host. The host owns authorization, transport, and state outside the view.
 
+The [schedule form](https://github.com/ririnto/schema-stage/blob/main/examples/schedule.json) uses `timeZone: "local"` on a date-time binding. UTC remains the default. Return the submission promise from `onEvent` to lock that form while saving. Use `submitDisabled` to block submission while allowing edits, or `disabled` to lock the whole form.
+
 See the [matrix](https://github.com/ririnto/schema-stage/blob/main/examples/matrix.json), [filtered view](https://github.com/ririnto/schema-stage/blob/main/examples/filtered.json), and [contract](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md).

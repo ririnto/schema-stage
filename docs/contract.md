@@ -97,7 +97,11 @@ Set `schema.$schema` to `https://json-schema.org/draft/2020-12/schema`, `type` t
 
 A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The distinct constants match the property type. String constants and titles must contain a non-whitespace character. The array sets the order. Choices cannot also declare length, range, or date-time constraints. Values never undergo type coercion.
 
-Date-time strings include seconds and a UTC offset, for example `2025-04-10T15:30:00+02:00`. The editor shows UTC. Unchanged values retain their original offset. Edited values use the `Z` suffix.
+Date-time strings include seconds and a UTC offset, for example `2025-04-10T15:30:00+02:00`. The editor shows UTC by default. Set `timeZone` on the field binding to `"local"` to use the browser's time zone, or to `"UTC"` for explicit UTC. Only date-time fields accept this option. The parser and CLI check the referenced property. See the [schedule example](../examples/schedule.json).
+
+The local input stays blank and disabled until hydration. It shows the zone name alongside the editor. If the clock skips a time, the user must enter another time. If the clock repeats a time, the user must choose a UTC offset. An existing instant already identifies its occurrence. For example, in New York, `2026-11-01T01:30:00-05:00` selects the second occurrence of 01:30.
+
+Submitting without editing preserves the original string, including the offset and all nine fractional digits when supplied. Edited values use the `Z` suffix and the native input's precision, at most milliseconds.
 
 In a binding, encode one JSON Pointer token. Replace `~` with `~0` and then `/` with `~1`. For example, `style/name~1` becomes `#/properties/style~1name~01`. Keep the original key in `properties`, `required`, `data`, and submitted values. A literal slash in the token would introduce an unsupported nested path.
 
@@ -119,7 +123,7 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 | `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
 | `table` | `title`, nonempty `columns`, `rows` | `actionsLabel` for the action column, `empty` for a table with no rows |
 | `button` | `label`, `event` | `tone`, `disabled` |
-| `form` | `title`, nonempty `fields`, `submit` label, `event` | Each field has `ref` and optional `when` |
+| `form` | `title`, nonempty `fields`, `submit` label, `event` | `reset`, `disabled`, `submitDisabled`. Each field has `ref` and optional `when`, `disabled`, `timeZone` |
 | `theme` | `label`, `oneOf`, `default` | At most one per document |
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
@@ -146,8 +150,12 @@ The host maps these IDs to allowed operations. Check authorization in the host a
 
 Initial data takes precedence over defaults. Missing values are allowed while editing. A required active field needs a value at submission. Empty required text blocks submission. Zero and `false` are valid. Hidden fields stay in the draft and are excluded from the event.
 
-Supply a new immutable document when the backend responds. With the same document ID, edits and cleared values stay bound to property names. Changes to labels, choice order, or field order preserve valid state. Read-only properties refresh. An unsupported value blocks submission until corrected. The renderer never chooses a fallback option for it.
+Set a field's `disabled` flag to prevent editing and exclude it from required checks and submitted values. On the form, `disabled` locks all controls and `submitDisabled` blocks only submission. Both default to false. Return a promise from `onEvent` to lock the submitting form until the promise settles. A rejection displays an error and allows retry.
 
-Adding or removing a field, changing a condition or event ID, or changing which fields are active through replacement data requires explicit review of that form. A new field can display its initial data or default during review. Accepting changes only enables a later valid submission. Change the document ID to reset the draft.
+Set `reset` to a nonblank button label to let the user restore every field in that form, including hidden fields, from the latest data or defaults. Reset emits no event and keeps any pending review. In core, use `updateDraft(draft, { reset: formId })`. Edits to unknown, hidden, disabled or unbound fields and undeclared resets throw a `TypeError`.
+
+Supply a new immutable document when the backend responds. With the same document ID, edits and cleared values stay with the same form ID and property name. Unedited fields refresh from the new data or defaults. If a selection disappears, the user must choose an available option or explicitly reset the form. Changes to labels, choice order, or field order preserve valid state. Read-only properties refresh. An unsupported value blocks submission until corrected. The renderer never chooses a fallback option for it.
+
+Adding or removing a field, changing a condition or event ID, or changing which fields are active through replacement data requires explicit review of that form. Review also applies when initial values, required status, field availability, time zone, type or bounds change. A change to the available choices requires review when the selection remains valid. A new field can display its initial data or default during review. Accepting changes only enables a later valid submission. Change the document ID to reset the draft.
 
 The same state operations are available without React. Pass a validated document to `createDraft(document)`. Use `updateDraft(draft, { field, value })` for edits and `reconcileDraft(draft, replacement)` for new documents. Each returns the next draft. Inspect `getFormState(draft, formId)` for fields, the `changed` flag, and the optional submit `event`. After a user reviews changed fields, call `updateDraft(draft, { accept: formId })`. Use `resolveValue` and `matchesCondition` for display bindings and visibility.

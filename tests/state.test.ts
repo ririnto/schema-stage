@@ -227,3 +227,150 @@ it("round-trips escaped property names in controls, conditions, and submitted va
   expect(getFormState(next, "settings").event?.values[key]).toBe("plain");
   expect(matchesCondition(next, { ...binding, const: "bold" })).toBe(false);
 });
+
+it("refreshes unedited data but keeps explicit edits for review", () => {
+  const original = createDraft(documentFor());
+  const replacement = documentFor();
+  replacement.data.count = 7;
+  const next = reconcileDraft(original, replacement);
+  expect(next.values.count).toBe(7);
+  expect(getFormState(next, "options").event).toBeUndefined();
+  const edited = updateDraft(original, { field: "count", value: 2 });
+  const reviewed = updateDraft(reconcileDraft(edited, replacement), {
+    accept: "options",
+  });
+  expect(getFormState(reviewed, "options").event?.values.count).toBe(2);
+});
+
+it("rejects edits outside active controls and undeclared resets", () => {
+  const view = documentFor(choices, controls.slice(1));
+  const draft = createDraft(view);
+  for (const field of ["scope", "unknown", "after"]) {
+    expect(() => updateDraft(draft, { field, value: "test" })).toThrow(
+      TypeError
+    );
+  }
+  expect(() => updateDraft(draft, { reset: "options" })).toThrow(TypeError);
+  expect(() => updateDraft(draft, { accept: "unknown" })).toThrow(TypeError);
+});
+
+it("resets only the requested form, including its hidden fields", () => {
+  const source = documentFor();
+  const view = parseStageDocument({
+    ...source,
+    layout: [
+      { ...source.layout[0], fields: controls.slice(1), reset: "Restore" },
+      { ...source.layout[0], id: "other", fields: controls.slice(0, 1) },
+    ],
+  });
+  let draft = createDraft(view);
+  draft = updateDraft(draft, { field: "scope", value: "narrow" });
+  draft = updateDraft(draft, { field: "enabled", value: true });
+  draft = updateDraft(draft, { field: "after", value: "2026-11-01T01:00:00Z" });
+  draft = updateDraft(draft, { field: "count", value: 4 });
+  draft = updateDraft(draft, { field: "enabled", value: false });
+  const reset = updateDraft(draft, { reset: "options" });
+  expect(reset.values.after).toBeUndefined();
+  expect(getFormState(reset, "options").event?.values).toEqual({
+    enabled: false,
+    count: 0,
+  });
+  expect(getFormState(reset, "other").event?.values.scope).toBe("narrow");
+});
+
+it("does not substitute a default for an unavailable initial choice", () => {
+  const original = documentFor();
+  original.data.scope = "narrow";
+  const draft = reconcileDraft(
+    createDraft(original),
+    documentFor([choices[0]])
+  );
+  const reviewed = updateDraft(draft, { accept: "options" });
+  expect(reviewed.values.scope).toBe("narrow");
+  expect(getFormState(reviewed, "options").event).toBeUndefined();
+});
+
+it("requires review when the same binding changes its definition", () => {
+  const original = documentFor();
+  const replacement = documentFor();
+  replacement.schema.properties.count = { type: "number", title: "Amount" };
+  const draft = reconcileDraft(createDraft(original), replacement);
+  expect(getFormState(draft, "options").changed).toBe(true);
+  expect(getFormState(draft, "options").event).toBeUndefined();
+});
+
+it("refreshes an unedited valid choice and reviews changed choice sets", () => {
+  const original = createDraft(documentFor());
+  const replacement = documentFor();
+  replacement.data.scope = "narrow";
+  const next = reconcileDraft(original, replacement);
+  expect(getFormState(next, "options").event).toBeUndefined();
+  expect(
+    getFormState(updateDraft(next, { accept: "options" }), "options").event
+      ?.values.scope
+  ).toBe("narrow");
+  expect(
+    getFormState(reconcileDraft(original, documentFor([choices[0]])), "options")
+      .changed
+  ).toBe(true);
+});
+
+it("omits disabled required fields and rejects disabled operations", () => {
+  const source = documentFor();
+  const view = parseStageDocument({
+    ...source,
+    layout: [
+      {
+        ...source.layout[0],
+        fields: [{ ...controls[0], disabled: true }, ...controls.slice(1)],
+        reset: "Restore",
+      },
+    ],
+  });
+  const draft = createDraft(view);
+  expect(getFormState(draft, "options").event?.values).toEqual({
+    count: 0,
+    enabled: false,
+  });
+  expect(() => updateDraft(draft, { field: "scope", value: "narrow" })).toThrow(
+    TypeError
+  );
+  const locked = createDraft(
+    parseStageDocument({
+      ...view,
+      layout: [{ ...view.layout[0], disabled: true }],
+    })
+  );
+  expect(getFormState(locked, "options").event).toBeUndefined();
+  expect(() => updateDraft(locked, { reset: "options" })).toThrow(TypeError);
+  expect(() => updateDraft(locked, { field: "count", value: 4 })).toThrow(
+    TypeError
+  );
+});
+
+it("requires review after bounds change and discards edits moved to a different form", () => {
+  const draft = updateDraft(createDraft(documentFor()), {
+    field: "count",
+    value: 4,
+  });
+  const replacement = documentFor();
+  replacement.schema.properties.count = {
+    type: "integer",
+    title: "Count",
+    maximum: 6,
+  };
+  expect(
+    getFormState(reconcileDraft(draft, replacement), "options").changed
+  ).toBe(true);
+  const moved = reconcileDraft(
+    draft,
+    parseStageDocument({
+      ...replacement,
+      layout: [{ ...replacement.layout[0], id: "newForm" }],
+    })
+  );
+  expect(
+    getFormState(updateDraft(moved, { accept: "newForm" }), "newForm").event
+      ?.values.count
+  ).toBe(0);
+});

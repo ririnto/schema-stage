@@ -36,7 +36,20 @@ const when = z
   .strictObject({ ref: reference, const: scalar })
   .meta({ id: "Condition" });
 const field = z
-  .strictObject({ ref: reference, when: when.optional() })
+  .strictObject({
+    ref: reference,
+    when: when.optional(),
+    timeZone: z
+      .enum(["UTC", "local"])
+      .optional()
+      .describe(
+        "Display and edit a date-time in UTC (default) or the user's local time zone."
+      ),
+    disabled: z
+      .boolean()
+      .optional()
+      .describe("Exclude this field from editing and submission."),
+  })
   .meta({ id: "Field" });
 
 const propertyLabel = { title: label, description: label.optional() };
@@ -79,8 +92,7 @@ const property = z
       .meta({
         id: "datetime-local",
         title: "Date and time input",
-        description:
-          "Edit in UTC. Supply seconds and a Z suffix or numeric UTC offset.",
+        description: "Supply seconds and a Z suffix or numeric UTC offset.",
       }),
     z
       .discriminatedUnion("type", [
@@ -258,6 +270,17 @@ const leaf = z.discriminatedUnion("type", [
       title: label,
       fields: z.array(field).min(1),
       submit: label,
+      reset: label
+        .optional()
+        .describe("Show a button to restore this form's initial values."),
+      disabled: z
+        .boolean()
+        .optional()
+        .describe("Disable editing, reset and submission."),
+      submitDisabled: z
+        .boolean()
+        .optional()
+        .describe("Block submission while allowing edits."),
       event: identifier,
     })
     .describe("Bind fields to properties and submit their active values."),
