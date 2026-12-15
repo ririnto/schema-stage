@@ -14,20 +14,20 @@ await Promise.all(
       file: "schema.json",
       id: "document",
       source: stageDocument,
-      examples: [controls, schedule, notes, steps, timeline],
+      examples: [controls, schedule, notes, steps, timeline]
     },
     {
       file: "meta-schema.json",
       id: "meta-schema",
       source: stageSchema,
-      examples: [controls.schema, schedule.schema, notes.schema],
-    },
+      examples: [controls.schema, schedule.schema, notes.schema]
+    }
   ].map(async ({ file, id, source, examples }) => {
     const path = new URL(`../packages/core/${file}`, import.meta.url);
     const schema = {
       $id: `urn:schema-stage:v${stageDocument.shape.version.value}:${id}`,
       ...source.toJSONSchema({ target: "draft-2020-12" }),
-      examples,
+      examples
     };
     if (process.argv.includes("--check")) {
       deepStrictEqual(

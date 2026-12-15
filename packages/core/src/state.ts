@@ -6,7 +6,7 @@ import type {
   StageNode,
   StageProperty,
   StageValue,
-  StageValues,
+  StageValues
 } from "./contract.js";
 
 type Form = Extract<StageNode, { type: "form" }> & {
@@ -269,7 +269,7 @@ export const updateDraft = (
         return {
           ...draft,
           edited: new Set(draft.edited).add(edit.field),
-          values: { ...draft.values, [edit.field]: edit.value },
+          values: { ...draft.values, [edit.field]: edit.value }
         };
       }
     }
@@ -327,7 +327,7 @@ export const getFormState = (draft: StageDraft, id: string) => {
         invalid,
         timeZone: field.timeZone,
         multiline: field.multiline,
-        disabled: Boolean(form.disabled || field.disabled),
+        disabled: Boolean(form.disabled || field.disabled)
       };
     });
   const changed = draft.changed.has(id);

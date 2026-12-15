@@ -47,7 +47,7 @@ export const DateTime = ({
   input,
   local,
   value,
-  update,
+  update
 }: {
   input: InputHTMLAttributes<HTMLInputElement>;
   local: boolean;

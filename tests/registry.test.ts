@@ -6,13 +6,13 @@ import { packages, version } from "../.github/scripts/archive.ts";
 import { confirmTags, publication } from "../.github/scripts/registry.ts";
 
 vi.mock("node:timers/promises", () => ({
-  setTimeout: () => Promise.resolve(),
+  setTimeout: () => Promise.resolve()
 }));
 
 const pkg = {
   ...packages[0],
   dependencies: { zod: "^4.0.0" },
-  bytes: Buffer.from("archive"),
+  bytes: Buffer.from("archive")
 };
 const prior = "0.1.0";
 const current = { latest: version };
@@ -26,17 +26,17 @@ const manifest = {
     tarball: `https://registry.npmjs.org/@schema-stage/core/-/core-${version}.tgz`,
     attestations: {
       provenance: { predicateType: "https://slsa.dev/provenance/v1" },
-      url: `https://registry.npmjs.org/-/npm/v1/attestations/@schema-stage%2fcore@${version}`,
-    },
-  },
+      url: `https://registry.npmjs.org/-/npm/v1/attestations/@schema-stage%2fcore@${version}`
+    }
+  }
 };
 const attestations = {
   attestations: [
     {
       ...manifest.dist.attestations.provenance,
-      bundle: { dsseEnvelope: { payload: "e30=" } },
-    },
-  ],
+      bundle: { dsseEnvelope: { payload: "e30=" } }
+    }
+  ]
 };
 const listing = (tags: Record<string, string | undefined>, published = true) =>
   Response.json({
@@ -44,8 +44,8 @@ const listing = (tags: Record<string, string | undefined>, published = true) =>
     "dist-tags": tags,
     versions: {
       [prior]: { name: pkg.name, version: prior },
-      ...(published && { [version]: manifest }),
-    },
+      ...(published && { [version]: manifest })
+    }
   });
 const missing = () => new Response(null, { status: 404 });
 const registry = vi.fn<typeof fetch>();
@@ -152,8 +152,8 @@ it.each([
   Response.json({ attestations: [{ predicateType: "other", bundle: {} }] }),
   Response.json({ attestations: [manifest.dist.attestations.provenance] }),
   Response.json({
-    attestations: [...attestations.attestations, ...attestations.attestations],
-  }),
+    attestations: [...attestations.attestations, ...attestations.attestations]
+  })
 ])(
   "fails immediately on an invalid attestation response %#",
   async (response) => {
@@ -176,7 +176,7 @@ it.each([
   { latest: "0.10.0" },
   { latest: "invalid" },
   { latest: prior, beta: version },
-  {},
+  {}
 ])("rejects conflicting or regressive tags %o", async (tags) => {
   registry
     .mockResolvedValueOnce(Response.json(manifest))
@@ -196,12 +196,12 @@ it.each([
       ...manifest.dist,
       attestations: {
         ...manifest.dist.attestations,
-        url: `${manifest.dist.attestations.url}-other`,
-      },
-    },
+        url: `${manifest.dist.attestations.url}-other`
+      }
+    }
   },
   { dependencies: {} },
-  { repository: {} },
+  { repository: {} }
 ])("rejects inconsistent registry metadata %o", async (change) => {
   registry
     .mockResolvedValueOnce(Response.json({ ...manifest, ...change }))
@@ -246,7 +246,7 @@ it("waits for attestation metadata before accepting a published version", async 
   registry.mockResolvedValueOnce(
     Response.json({
       ...manifest,
-      dist: { ...manifest.dist, attestations: undefined },
+      dist: { ...manifest.dist, attestations: undefined }
     })
   );
   await expect(publication(pkg, prior)).resolves.toBe(version);

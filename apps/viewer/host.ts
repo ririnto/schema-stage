@@ -24,14 +24,14 @@ export const requestStage = async (
     method: event ? "POST" : "GET",
     ...(event && {
       body: JSON.stringify(event),
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" }
     }),
     cache: "no-store",
     credentials: "same-origin",
     mode: "same-origin",
     referrerPolicy: "origin",
     redirect: "error",
-    signal,
+    signal
   });
   if (response.status === 204) {
     return null;

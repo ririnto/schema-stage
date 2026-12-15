@@ -34,10 +34,9 @@ const filterRecords = ({ values }: Extract<StageEvent, { type: "submit" }>) => {
       );
       return {
         ...node,
-        rows:
-          limited && typeof count === "number" ? rows.slice(0, count) : rows,
+        rows: limited && typeof count === "number" ? rows.slice(0, count) : rows
       };
-    }),
+    })
   };
 };
 
@@ -78,10 +77,10 @@ const App = () => {
                 ? {
                     ...node,
                     value: row.cells.map((cell) => cell.value).join("  ·  "),
-                    tone: "accent",
+                    tone: "accent"
                   }
                 : node
-            ),
+            )
           });
         }
         break;

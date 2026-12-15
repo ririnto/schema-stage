@@ -63,18 +63,18 @@ const checkSource = (
   deepStrictEqual(statement.subject, [
     {
       name: `pkg:npm/${name.replace("@", "%40")}@${version}`,
-      digest: { sha512: createHash("sha512").update(bytes).digest("hex") },
-    },
+      digest: { sha512: createHash("sha512").update(bytes).digest("hex") }
+    }
   ]);
   const { buildDefinition, runDetails } = statement.predicate;
   strictEqual(buildDefinition.internalParameters.github.event_name, "push");
   deepStrictEqual(buildDefinition.externalParameters.workflow, {
     repository,
     ref,
-    path: workflow,
+    path: workflow
   });
   deepStrictEqual(buildDefinition.resolvedDependencies, [
-    { uri: `git+${repository}@${ref}`, digest: { gitCommit: run.sha } },
+    { uri: `git+${repository}@${ref}`, digest: { gitCommit: run.sha } }
   ]);
   strictEqual(
     runDetails.builder.id,
@@ -103,7 +103,7 @@ export const verifyProvenance = (archives: Archive[], run: Run) => {
         "--no-fund",
         "--prefer-online",
         "--save-exact",
-        ...archives.map(({ name, version }) => `${name}@${version}`),
+        ...archives.map(({ name, version }) => `${name}@${version}`)
       ],
       { cwd }
     );
@@ -115,7 +115,7 @@ export const verifyProvenance = (archives: Archive[], run: Run) => {
           "signatures",
           "--json",
           "--include-attestations",
-          "--prefer-online",
+          "--prefer-online"
         ],
         { cwd, encoding: "utf-8" }
       )

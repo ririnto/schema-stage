@@ -90,7 +90,7 @@ const inventory = <T>(id: string, key: "jobs" | "artifacts"): T[] => {
   const pages: ({ total_count: number } & Record<typeof key, T[]>)[] =
     JSON.parse(
       execFileSync("gh", ["api", "--paginate", "--slurp", path], {
-        encoding: "utf-8",
+        encoding: "utf-8"
       })
     );
   const items = pages.flatMap((page) => page[key]);
@@ -106,7 +106,7 @@ if (import.meta.main) {
     GITHUB_RUN_ID: id,
     GITHUB_SHA: sha,
     GITHUB_REF_NAME: tag,
-    PACKAGE_ARTIFACT: output,
+    PACKAGE_ARTIFACT: output
   } = process.env;
   const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
   ok(

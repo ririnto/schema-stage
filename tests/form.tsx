@@ -1,7 +1,7 @@
 import {
   createDraft,
   parseStageDocument,
-  updateDraft,
+  updateDraft
 } from "@schema-stage/core";
 import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
@@ -28,7 +28,7 @@ const Schedule = () => {
           data: updated
             ? { ...schedule.data, start: "2026-11-01T01:30:00.987654321-05:00" }
             : schedule.data,
-          layout: [{ ...schedule.layout[0], disabled, submitDisabled }],
+          layout: [{ ...schedule.layout[0], disabled, submitDisabled }]
         }}
         onEvent={async (event) => {
           setEvents((previous) => [...previous, event]);
@@ -62,7 +62,7 @@ const Notes = () => {
         document={{
           ...notes,
           schema: { ...notes.schema, required },
-          layout: [{ ...notes.layout[0], fields }],
+          layout: [{ ...notes.layout[0], fields }]
         }}
         onEvent={(event) => setEvents((previous) => [...previous, event])}
       />
@@ -102,9 +102,9 @@ const blank = parseStageDocument({
         field.ref === "#/properties/subject"
           ? { ...field, disabled: true }
           : field
-      ),
-    },
-  ],
+      )
+    }
+  ]
 });
 
 const Blank = () => {
@@ -141,12 +141,12 @@ const ticket = {
         title: "Category",
         oneOf: [
           { const: "question", title: "Question" },
-          { const: "request", title: "Request" },
-        ],
+          { const: "request", title: "Request" }
+        ]
       },
-      notes: { type: "string", title: "Notes" },
+      notes: { type: "string", title: "Notes" }
     },
-    required: ["category"],
+    required: ["category"]
   },
   data: { category: "question", notes: "Initial" },
   layout: [
@@ -156,13 +156,13 @@ const ticket = {
       title: "Ticket",
       fields: [
         { ref: "#/properties/category" },
-        { ref: "#/properties/notes", multiline: true },
+        { ref: "#/properties/notes", multiline: true }
       ],
       submit: "Send",
       reset: "Restore",
-      event: "save",
-    },
-  ],
+      event: "save"
+    }
+  ]
 };
 
 const Controlled = () => {
@@ -191,15 +191,15 @@ const Controlled = () => {
                     ...category,
                     oneOf: [
                       category.oneOf[0],
-                      { const: "other", title: "Other" },
-                    ],
+                      { const: "other", title: "Other" }
+                    ]
                   }
-                : category,
-            },
+                : category
+            }
           },
           layout: [
-            { ...ticket.layout[0], disabled, event: updated ? "send" : "save" },
-          ],
+            { ...ticket.layout[0], disabled, event: updated ? "send" : "save" }
+          ]
         }}
         draft={draft}
         onDraftChange={(next) => {
@@ -260,7 +260,7 @@ if (main && main.hasChildNodes()) {
   hydrateRoot(main, <Links inline initialHref="/guide?q=one#details" />, {
     onRecoverableError(error) {
       throw error;
-    },
+    }
   });
 } else if (main) {
   const pages = new Map([
@@ -269,7 +269,7 @@ if (main && main.hasChildNodes()) {
     ["?links", () => <Links />],
     ["?notes", Notes],
     ["?blank", Blank],
-    ["?controlled", Controlled],
+    ["?controlled", Controlled]
   ]);
   const Page = pages.get(location.search) ?? Schedule;
   createRoot(main).render(<Page />);

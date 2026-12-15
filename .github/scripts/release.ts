@@ -7,7 +7,7 @@ import {
   checkPackages,
   checkedArchives,
   stable,
-  version,
+  version
 } from "./archive.ts";
 import type { Archive } from "./archive.ts";
 import { verifyProvenance } from "./provenance.ts";
@@ -19,7 +19,7 @@ const checkRef = (sha: string) => {
   strictEqual(process.env.GITHUB_REF, tag);
   strictEqual(
     execFileSync("git", ["rev-parse", "HEAD"], {
-      encoding: "utf-8",
+      encoding: "utf-8"
     }).trim(),
     sha
   );
@@ -87,7 +87,7 @@ export const publishRelease = async (archives: Archive[], run: Run) => {
         "public",
         "--ignore-scripts",
         "--fetch-retries=0",
-        archivePath(pkg.name, version),
+        archivePath(pkg.name, version)
       ],
       { stdio: "inherit" }
     );

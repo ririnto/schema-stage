@@ -42,7 +42,7 @@ for (const width of [320, 390, 1440]) {
 }
 
 test("selects a reading, follows a chart peak and restores the original selection", async ({
-  page,
+  page
 }) => {
   await page.goto("./");
   const grid = page.getByRole("region", { name: "Signal matrix" });
@@ -69,7 +69,7 @@ test("selects a reading, follows a chart peak and restores the original selectio
 });
 
 test("follows OS changes, preserves focus and input, and persists explicit keyboard choices", async ({
-  page,
+  page
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
@@ -97,13 +97,13 @@ test("follows OS changes, preserves focus and input, and persists explicit keybo
 });
 
 test("keeps theme changes local when the storage API is inaccessible", async ({
-  page,
+  page
 }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", {
       get() {
         throw new DOMException("Storage unavailable", "SecurityError");
-      },
+      }
     });
   });
   await page.goto("./");
@@ -122,7 +122,7 @@ test("keeps theme changes local when the storage API is inaccessible", async ({
 });
 
 test("validates conditional limits, filters rows and delivers row actions through a replacement", async ({
-  page,
+  page
 }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Records" }).click();

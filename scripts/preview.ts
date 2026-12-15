@@ -12,8 +12,8 @@ const result = await build({
   build: {
     write: false,
     modulePreload: false,
-    rolldownOptions: { input: fileURLToPath(new URL("main.tsx", root)) },
-  },
+    rolldownOptions: { input: fileURLToPath(new URL("main.tsx", root)) }
+  }
 });
 ok(
   "output" in result && result.output.length === 2,

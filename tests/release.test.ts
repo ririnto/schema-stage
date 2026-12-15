@@ -14,12 +14,12 @@ vi.mock("node:crypto", async (load) => ({
     constructor(bytes: Buffer) {
       this.subjectAltName = bytes.toString("utf-8");
     }
-  },
+  }
 }));
 vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
 vi.mock("../.github/scripts/registry.ts", () => ({
   confirmTags: vi.fn(),
-  publication: vi.fn(),
+  publication: vi.fn()
 }));
 
 const archives = packages.map(({ name, repository }) => ({
@@ -27,7 +27,7 @@ const archives = packages.map(({ name, repository }) => ({
   version,
   repository,
   dependencies: {},
-  bytes: Buffer.from(name),
+  bytes: Buffer.from(name)
 }));
 const run = { id: "42", sha: "a".repeat(40), attempt: 1 };
 const retry = { ...run, attempt: 2 };
@@ -45,8 +45,8 @@ const report = () => ({
       subject: [
         {
           name: `pkg:npm/${name.replace("@", "%40")}@${version}`,
-          digest: { sha512: createHash("sha512").update(bytes).digest("hex") },
-        },
+          digest: { sha512: createHash("sha512").update(bytes).digest("hex") }
+        }
       ],
       predicate: {
         buildDefinition: {
@@ -55,20 +55,20 @@ const report = () => ({
             workflow: {
               repository,
               ref,
-              path: ".github/workflows/publish.yaml",
-            },
+              path: ".github/workflows/publish.yaml"
+            }
           },
           resolvedDependencies: [
-            { uri: `git+${repository}@${ref}`, digest: { gitCommit: run.sha } },
-          ],
+            { uri: `git+${repository}@${ref}`, digest: { gitCommit: run.sha } }
+          ]
         },
         runDetails: {
           builder: { id: "https://github.com/actions/runner/github-hosted" },
           metadata: {
-            invocationId: `${repository}/actions/runs/${run.id}/attempts/1`,
-          },
-        },
-      },
+            invocationId: `${repository}/actions/runs/${run.id}/attempts/1`
+          }
+        }
+      }
     };
     return {
       name,
@@ -83,19 +83,17 @@ const report = () => ({
               certificate: {
                 rawBytes: Buffer.from(
                   `URI:${repository}/.github/workflows/publish.yaml@${ref}`
-                ).toString("base64"),
-              },
+                ).toString("base64")
+              }
             },
             dsseEnvelope: {
-              payload: Buffer.from(JSON.stringify(statement)).toString(
-                "base64"
-              ),
-            },
-          },
-        },
-      ],
+              payload: Buffer.from(JSON.stringify(statement)).toString("base64")
+            }
+          }
+        }
+      ]
     };
-  }),
+  })
 });
 
 const audit = vi.fn(report);
@@ -149,7 +147,7 @@ it.each([0, 1, 2, 3])(
           "public",
           "--ignore-scripts",
           "--fetch-retries=0",
-          archivePath(name, version),
+          archivePath(name, version)
         ])
     );
   }
@@ -181,7 +179,7 @@ it.each([
   [prior, version, prior],
   [version, prior, version],
   [prior, prior, version],
-  [prior, prior, "0.2.0"],
+  [prior, prior, "0.2.0"]
 ])("rejects conflicting or out-of-order groups %s %s %s", async (...tags) => {
   snapshot(...tags);
   await expect(publishRelease(archives, retry)).rejects.toThrow(
@@ -217,7 +215,7 @@ it("preserves audit failures during recovery", async () => {
 
 it.each([
   { ...retry, id: "43" },
-  { ...retry, sha: "b".repeat(40) },
+  { ...retry, sha: "b".repeat(40) }
 ])("rejects provenance from another run or commit %o", async (source) => {
   snapshot(version, prior, prior);
   await expect(publishRelease(archives, source)).rejects.toThrow();

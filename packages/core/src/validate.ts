@@ -4,7 +4,7 @@ import type {
   StageDocument,
   StageNode,
   StageProperty,
-  StageValue,
+  StageValue
 } from "./contract.js";
 import { parseFieldValue, propertyName } from "./state.js";
 
@@ -78,7 +78,7 @@ const checkProperty = (name: string, property: StageProperty) => {
 const checkTimeline = ({
   compact,
   points,
-  series,
+  series
 }: Extract<StageNode, { type: "timeline" }>) => {
   const ids = new Set<string>();
   let previous = "";

@@ -23,7 +23,7 @@ const examples = offline
   ? ([
       { kind: "example", label: "Matrix", text: matrix },
       { kind: "example", label: "Notes", text: notes },
-      { kind: "example", label: "Timeline", text: timeline },
+      { kind: "example", label: "Timeline", text: timeline }
     ] as const)
   : null;
 const initial: Source | null =
@@ -47,12 +47,12 @@ const messages = {
   invalid: "Invalid Stage document.",
   unavailable: "Could not load the document.",
   unconfirmed: "Could not confirm the result.",
-  reloadFailed: "Reload failed. The result is still unknown.",
+  reloadFailed: "Reload failed. The result is still unknown."
 };
 
 const Examples = ({
   source,
-  load,
+  load
 }: {
   source: Source | null;
   load: (next: Source) => void;
@@ -77,7 +77,7 @@ const Examples = ({
 const HostButton = ({
   local,
   sending,
-  load,
+  load
 }: {
   local: boolean;
   sending: boolean;
@@ -141,7 +141,7 @@ const Viewer = () => {
     "invalid",
     "unavailable",
     "unconfirmed",
-    "reloadFailed",
+    "reloadFailed"
   ].includes(status);
   const paused = () =>
     active.current || pending || (!local && needsReload.current);
@@ -156,7 +156,7 @@ const Viewer = () => {
       button.scrollIntoView({
         block: "nearest",
         inline: "nearest",
-        behavior: "instant",
+        behavior: "instant"
       });
     }
   }, [status]);
