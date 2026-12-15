@@ -101,8 +101,10 @@ it(
         { cwd }
       );
       writeFileSync(
-        path.join(cwd, "view.ts"),
-        `import type { SchemaStageProps } from "@schema-stage/react";
+        path.join(cwd, "view.tsx"),
+        `import { createDraft, parseStageDocument, updateDraft } from "@schema-stage/core";
+import { SchemaStage, type SchemaStageProps } from "@schema-stage/react";
+import { useState } from "react";
 import "@schema-stage/react/style.css";
 
 type Handler = SchemaStageProps["onEvent"];
@@ -112,6 +114,18 @@ const pending: ReturnType<Handler> = Promise.resolve();
 const save: Handler = async event => {
   if (event.type === "submit") await pending;
 };
+
+function Ticket({ document }: { document: unknown }) {
+  const [draft, setDraft] = useState(() => createDraft(parseStageDocument(document)));
+  return <SchemaStage document={document} draft={draft} onEvent={save}
+    onDraftChange={next => setDraft(updateDraft(next, { field: "category", value: undefined }))} />;
+}
+
+type Base = { document: unknown; onEvent: Handler };
+type MissingChange = Base & { draft: ReturnType<typeof createDraft> };
+type MissingDraft = Base & { onDraftChange: () => void };
+type ExpectNever<T extends never> = T;
+type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaStageProps>>;
 `
       );
       execFileSync(
@@ -122,7 +136,9 @@ const save: Handler = async event => {
           "nodenext",
           "--noUncheckedSideEffectImports",
           "--strict",
-          "view.ts",
+          "--jsx",
+          "react-jsx",
+          "view.tsx",
         ],
         { cwd, stdio: "inherit" }
       );

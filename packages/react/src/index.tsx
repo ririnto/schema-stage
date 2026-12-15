@@ -11,12 +11,15 @@ import { useId, useMemo, useState } from "react";
 import { StageForm } from "./form.js";
 import { ThemeControl, useTheme } from "./theme.js";
 
-export interface SchemaStageProps {
+export type SchemaStageProps = {
   document: unknown;
   onEvent:
     | ((event: StageEvent) => void)
     | ((event: StageEvent) => Promise<void>);
-}
+} & (
+  | { draft: StageDraft; onDraftChange: (draft: StageDraft) => void }
+  | { draft?: never; onDraftChange?: never }
+);
 
 interface ViewProps {
   draft: StageDraft;
@@ -290,25 +293,39 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   }
 };
 
-export const SchemaStage = ({ document, onEvent }: SchemaStageProps) => {
+export const SchemaStage = (props: SchemaStageProps) => {
   const parsed = useMemo(() => {
     try {
-      return parseStageDocument(document);
+      return parseStageDocument(props.document);
     } catch {
       return null;
     }
-  }, [document]);
-  const [draft, setDraft] = useState(() =>
-    parsed ? createDraft(parsed) : null
-  );
+  }, [props.document]);
   const theme = useTheme(parsed?.layout ?? []);
-  if (!parsed) {
+  const [snapshot, setSnapshot] = useState(() => ({
+    source: props.draft,
+    current: props.draft ?? (parsed ? createDraft(parsed) : undefined),
+  }));
+  const uncontrolled =
+    props.draft === undefined && props.onDraftChange === undefined;
+  if (
+    !parsed ||
+    (!uncontrolled &&
+      (!props.draft || typeof props.onDraftChange !== "function"))
+  ) {
     return <div role="alert">Unable to display this document.</div>;
   }
-  const current = draft ? reconcileDraft(draft, parsed) : createDraft(parsed);
-  if (current !== draft) {
-    setDraft(current);
+  const previous =
+    snapshot.source === props.draft ? snapshot.current : props.draft;
+  const current = previous
+    ? reconcileDraft(previous, parsed)
+    : createDraft(parsed);
+  if (current !== snapshot.current || snapshot.source !== props.draft) {
+    setSnapshot({ source: props.draft, current });
   }
+  const onChange =
+    props.onDraftChange ??
+    ((next: StageDraft) => setSnapshot({ source: undefined, current: next }));
   return (
     <div
       key={parsed.id}
@@ -321,8 +338,8 @@ export const SchemaStage = ({ document, onEvent }: SchemaStageProps) => {
           key={node.id}
           node={node}
           draft={current}
-          onChange={setDraft}
-          onEvent={onEvent}
+          onChange={onChange}
+          onEvent={props.onEvent}
           theme={theme}
         />
       ))}

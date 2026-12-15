@@ -1,7 +1,11 @@
 import { deepStrictEqual, match, ok, strictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
 
-import { parseStageDocument } from "@schema-stage/core";
+import {
+  createDraft,
+  parseStageDocument,
+  updateDraft,
+} from "@schema-stage/core";
 import meta from "@schema-stage/core/meta-schema.json" with { type: "json" };
 import schema from "@schema-stage/core/schema.json" with { type: "json" };
 import { SchemaStage } from "@schema-stage/react";
@@ -41,3 +45,23 @@ match(form, /Reference \(UTC\)/u);
 
 deepStrictEqual(notes.schema, meta.examples[2]);
 match(render(notes), /<textarea[^>]*>First bloom\nTwo new leaves<\/textarea>/u);
+
+const draft = updateDraft(createDraft(parseStageDocument(notes)), {
+  field: "notes",
+  value: "Water the seedlings",
+});
+const unexpected = () => {
+  throw new Error("Rendering must not call the host.");
+};
+const controlled = (document: unknown) =>
+  renderToStaticMarkup(
+    createElement(SchemaStage, {
+      document,
+      draft,
+      onDraftChange: unexpected,
+      onEvent: unexpected,
+    })
+  );
+match(controlled(notes), /<textarea[^>]*>Water the seedlings<\/textarea>/u);
+match(controlled({ ...notes, id: "other" }), /First bloom/u);
+match(controlled({ ...notes, extra: true }), /role="alert"/u);
