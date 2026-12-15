@@ -1,6 +1,6 @@
 {
   "name": "@schema-stage/core",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Validate schema-stage documents and manage interactive view state.",
   "repository": {
     "type": "git",
