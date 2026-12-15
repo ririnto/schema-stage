@@ -94,6 +94,7 @@ Each map key controls one timeline in the matching document. Omit the prop or a 
 
 - `{ at, pinned: false }` previews an exact UTC timestamp. Leaving a mouse preview, resetting or pressing Escape requests `null`, which shows the latest reading unpinned.
 - `{ at, pinned: true }` pins the instant. Only explicit activation on the plot sends the declared `point` event, even for a repeat pin. Host changes and rendering call neither handler.
+- With `previewWhilePinned: true`, inspection over a pin stays inside the plot. The controlled cursor keeps the pinned time. The preview calls neither `onChange` nor `onEvent`. Changing the pin or removing either instant dismisses the preview.
 - Pass changes back on the next render. An absent timestamp shows the latest reading unpinned. The host still owns its value. Drop removed instants on refresh to prevent reselection if they return. Reset host state when switching documents or timelines, for example by [keying the host](https://react.dev/learn/preserving-and-resetting-state) by their IDs.
 
 ## Control a draft

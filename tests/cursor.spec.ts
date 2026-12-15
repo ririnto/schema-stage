@@ -80,6 +80,121 @@ test("a sibling selector and two plots share only their own inspection", async (
   await expect(output).toHaveText("clear changes=6 events=t0930");
 });
 
+test("inspection over a controlled pin stays local until activation", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?weather");
+  const version = page.getByLabel("Document", { exact: true });
+  const selector = page.getByLabel("Instant");
+  await version.selectOption("compare");
+  await selector.selectOption(at);
+  const plots = page.getByRole("button", { name: /Pin reading/u });
+  const plot = plots.first();
+  const output = page.locator("output");
+  const width = await plot.evaluate((el) => el.getBoundingClientRect().width);
+  const position = { x: width * 0.75, y: 80 };
+  await selector.focus();
+  await plot.hover({ position });
+  await expect(selector).toBeFocused();
+  await expect(plot).toHaveAccessibleName(
+    /Preview.*15:00:00 UTC.*7 m\/s · Resumed.*Pinned.*09:00:00 UTC/u
+  );
+  await expect(plot).toHaveAttribute("aria-pressed", "false");
+  await expect(plots.last()).toHaveAccessibleName(/18:00:00 UTC/u);
+  await page.mouse.move(0, 0);
+  await expect(plot).toHaveAccessibleName(
+    /09:00:00 UTC, Air temperature 0 °C, Wind speed Missing/u
+  );
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await plot.press("ArrowRight");
+  await expect(plot).toHaveAccessibleName(/Preview.*09:30:00 UTC/u);
+  await page.keyboard.down("Escape");
+  await page.keyboard.down("Escape");
+  await page.keyboard.up("Escape");
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await plot.press("End");
+  await plot.press("Tab");
+  await expect(plot).not.toBeFocused();
+  await expect(plot).toHaveAccessibleName(/09:00:00 UTC/u);
+  await expect(output).toHaveText(`${at} pin changes=0 events=`);
+  await plot.click({ position });
+  await expect(output).toHaveText(
+    "2026-02-12T15:00:00Z pin changes=1 events=t1500"
+  );
+  await plot.press("ArrowRight");
+  await expect(plot).toHaveAccessibleName(
+    /Preview.*16:00:00 UTC.*≤ 7\.5 m\/s/u
+  );
+  await plot.press("Space");
+  await expect(output).toHaveText(
+    "2026-02-12T16:00:00Z pin changes=2 events=t1500,t1600"
+  );
+  await plot.press("Escape");
+  await expect(output).toHaveText("clear changes=3 events=t1500,t1600");
+});
+
+test("a canceled pointer leaves the pinned reading available for assistive activation", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?weather");
+  await page.getByLabel("Document", { exact: true }).selectOption("compare");
+  await page.getByLabel("Instant").selectOption(at);
+  const plot = page.getByRole("button", { name: /Pin reading/u }).first();
+  await plot.press("End");
+  await plot.dispatchEvent("pointerdown", { pointerType: "touch" });
+  await plot.dispatchEvent("pointercancel", { pointerType: "touch" });
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("output")).toHaveText(
+    `${at} pin changes=0 events=`
+  );
+  await plot.dispatchEvent("click", { detail: 0 });
+  await expect(page.locator("output")).toHaveText(
+    `${at} pin changes=0 events=t0900`
+  );
+});
+
+test("a refresh or host replacement cannot revive an old preview or press", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?weather");
+  const version = page.getByLabel("Document", { exact: true });
+  const selector = page.getByLabel("Instant");
+  await version.selectOption("compare");
+  const pin = "2026-02-12T15:00:00Z";
+  await selector.selectOption(pin);
+  const plot = page.getByRole("button", { name: /Pin reading/u }).first();
+  const width = await plot.evaluate((el) => el.getBoundingClientRect().width);
+  const position = { x: width / 4, y: 80 };
+  await plot.hover({ position });
+  await expect(plot).toHaveAccessibleName(/Preview.*09:00:00 UTC/u);
+  await version.selectOption("shift");
+  await expect(plot).toHaveAccessibleName(
+    /Pin reading, 2026-02-12 · 15:00:00 UTC/u
+  );
+  await version.selectOption("compare");
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await plot.press("Home");
+  await page.keyboard.down("Space");
+  await selector.selectOption("2026-02-12T06:00:00Z");
+  await page.keyboard.up("Space");
+  await expect(plot).toHaveAccessibleName(/06:00:00 UTC/u);
+  await plot.hover({ position: { ...position, x: width * 0.75 } });
+  await page.mouse.down();
+  await selector.selectOption(at);
+  await page.mouse.up();
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("output")).toHaveText(
+    `${at} pin changes=0 events=`
+  );
+  await plot.press("End");
+  await version.selectOption("shift");
+  await expect(plot).toHaveAttribute("aria-pressed", "false");
+  await expect(plot).not.toHaveAccessibleName(/Preview/u);
+  await version.selectOption("replace");
+  await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+  await expect(plot).toHaveAttribute("aria-pressed", "false");
+});
+
 test("a fractional pointer position pins the previewed instant", async ({
   page,
 }) => {

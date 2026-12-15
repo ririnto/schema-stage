@@ -14,6 +14,7 @@
       "type": "timeline",
       "id": "harbor",
       "title": "Harbor weather",
+      "previewWhilePinned": true,
       "event": "inspect",
       "points": [
         {

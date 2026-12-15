@@ -24,7 +24,7 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
     })),
   };
   const layout = [
-    { ...timeline, series },
+    { ...timeline, previewWhilePinned: undefined, series },
     { type: "group", id: "nested", columns: 1, children: [second] },
     {
       type: "chart",
@@ -208,11 +208,21 @@ test("a pinned sample can change its readout without moving the plot", async ({
   await expect(plot).toBeFocused();
   expect(await geometry()).toEqual(before);
   await plot.press("ArrowLeft");
-  await expect(plot).toHaveAccessibleName(/Wind speed 7\.5 m\/s$/u);
+  await expect(plot).toHaveAccessibleName(
+    /Wind speed 7\.5 m\/s, Pinned .*18:00:00 UTC$/u
+  );
   await plot.press("Home");
   await expect(plot).toHaveAccessibleName(
     /0\.0 °C, Wind speed Missing \(m\/s\)/u
   );
+  await plot.press("Escape");
+  await expect(plot).toHaveAttribute("aria-pressed", "true");
+  await expect(plot).toHaveAccessibleName(
+    /18:00:00 UTC, Air temperature 12\.35/u
+  );
+  await expect(plot).toBeFocused();
+  await plot.press("Escape");
+  await expect(plot).toHaveAttribute("aria-pressed", "false");
 });
 
 test("keeps a first reading selectable as more observations arrive", async ({

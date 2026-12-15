@@ -336,6 +336,15 @@ describe("timeline measurements", () => {
     series: [row],
   };
 
+  it.each([false, 1, "true", null, { action: "preview" }])(
+    "rejects unsupported previewWhilePinned settings %j",
+    (previewWhilePinned) => {
+      const input = { ...base, layout: [{ ...node, previewWhilePinned }] };
+      expect(validate(input)).toBe(false);
+      expect(() => parseStageDocument(input)).toThrow(TypeError);
+    }
+  );
+
   it("keeps zero, null and omitted readings distinct across independent timelines", () => {
     const samples = [reading, { point: "a", value: null }];
     const document = {
