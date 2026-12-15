@@ -66,6 +66,8 @@ Read the [document and event reference](docs/contract.md) for supported nodes, f
 
 ## Explore the supported JSON
 
+See [links and status updates](docs/contract.md#links-and-status-updates) for host-approved navigation and opt-in announcements.
+
 Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON Schemas can go in `document.schema`. Open the [document schema](packages/core/schema.json) to see the layout nodes, data and event structure. The [controls example](examples/controls.json) shows the field types. The [schedule example](examples/schedule.json) shows local and UTC date-time editing, a disabled field and a reset button. To use these options, upgrade the parser, CLI and renderer together to 0.3.0 or later.
 
 The [notes example](examples/notes.json) uses a multiline field and a required confirmation. To use these options, upgrade the parser, CLI and renderer together to 0.4.0 or later.

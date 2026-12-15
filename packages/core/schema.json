@@ -495,13 +495,41 @@
             "label": {
               "$ref": "#/$defs/Label"
             },
+            "live": {
+              "type": "string",
+              "const": "polite"
+            },
             "tone": {
               "$ref": "#/$defs/Tone"
             }
           },
           "required": ["id", "type", "label"],
           "additionalProperties": false,
-          "description": "Show a status label with an optional tone."
+          "description": "Show a status label. Set live to polite to announce updates."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
+              "const": "link"
+            },
+            "label": {
+              "$ref": "#/$defs/Label"
+            },
+            "destination": {
+              "$ref": "#/$defs/Identifier"
+            }
+          },
+          "required": ["id", "type", "label", "destination"],
+          "additionalProperties": false,
+          "description": "Link to a destination the host resolves by identifier."
         },
         {
           "type": "object",

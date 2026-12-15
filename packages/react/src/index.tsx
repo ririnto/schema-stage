@@ -13,6 +13,7 @@ import { ThemeControl, useTheme } from "./theme.js";
 
 export type SchemaStageProps = {
   document: unknown;
+  links?: ReadonlyMap<string, string>;
   onEvent:
     | ((event: StageEvent) => void)
     | ((event: StageEvent) => Promise<void>);
@@ -22,6 +23,7 @@ export type SchemaStageProps = {
 );
 
 interface ViewProps {
+  links: SchemaStageProps["links"];
   draft: StageDraft;
   onChange: (draft: StageDraft) => void;
   onEvent: SchemaStageProps["onEvent"];
@@ -212,6 +214,43 @@ const Grid = ({
   );
 };
 
+const linkHref = (links: SchemaStageProps["links"], destination: string) => {
+  try {
+    const value = links?.get(destination);
+    if (
+      typeof value !== "string" ||
+      !/^https:\/\/[^/\\?#]/iu.test(value) ||
+      /[\s\\\p{Cc}]/u.test(value)
+    ) {
+      return null;
+    }
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+const Text = ({
+  node,
+  draft,
+}: {
+  node: Extract<StageNode, { type: "text" }>;
+  draft: StageDraft;
+}) => {
+  const Element = node.variant === "title" ? "h1" : "p";
+  return (
+    <Element
+      className={`stage-text stage-${node.variant ?? "body"}`}
+      data-tone={node.tone}
+    >
+      {String(resolveValue(draft, node.value) ?? "")}
+    </Element>
+  );
+};
+
 const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   const { draft, onChange, onEvent, theme } = view;
   if (!matchesCondition(draft, node.when)) {
@@ -232,15 +271,7 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       );
     }
     case "text": {
-      const Element = node.variant === "title" ? "h1" : "p";
-      return (
-        <Element
-          className={`stage-text stage-${node.variant ?? "body"}`}
-          data-tone={node.tone}
-        >
-          {String(resolveValue(draft, node.value) ?? "")}
-        </Element>
-      );
+      return <Text node={node} draft={draft} />;
     }
     case "metric": {
       return (
@@ -251,9 +282,23 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
         </div>
       );
     }
+    case "link": {
+      const href = linkHref(view.links, node.destination);
+      return href ? (
+        <a className="stage-link" href={href}>
+          {node.label}
+        </a>
+      ) : (
+        <span>{node.label}</span>
+      );
+    }
     case "status": {
       return (
-        <span className="stage-status" data-tone={node.tone}>
+        <span
+          className="stage-status"
+          role={node.live === "polite" ? "status" : undefined}
+          data-tone={node.tone}
+        >
           {node.label}
         </span>
       );
@@ -351,6 +396,7 @@ export const SchemaStage = (props: SchemaStageProps) => {
         <Node
           key={node.id}
           node={node}
+          links={props.links}
           draft={current}
           onChange={onChange}
           onEvent={props.onEvent}

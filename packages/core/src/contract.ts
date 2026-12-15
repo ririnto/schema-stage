@@ -216,9 +216,18 @@ const leaf = z.discriminatedUnion("type", [
       ...common,
       type: z.literal("status"),
       label,
+      live: z.literal("polite").optional(),
       tone: tone.optional(),
     })
-    .describe("Show a status label with an optional tone."),
+    .describe("Show a status label. Set live to polite to announce updates."),
+  z
+    .strictObject({
+      ...common,
+      type: z.literal("link"),
+      label,
+      destination: identifier,
+    })
+    .describe("Link to a destination the host resolves by identifier."),
   z
     .strictObject({
       ...common,
