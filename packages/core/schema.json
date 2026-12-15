@@ -907,17 +907,39 @@
                     "maxItems": 2048,
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "point": {
-                          "$ref": "#/$defs/Identifier"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "point": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "value": {
+                              "type": "number"
+                            },
+                            "breakBefore": {
+                              "description": "Start a new line here. The preceding timeline point must have a measurement in this series.",
+                              "type": "boolean",
+                              "const": true
+                            }
+                          },
+                          "required": ["point", "value"],
+                          "additionalProperties": false
                         },
-                        "value": {
-                          "type": ["number", "null"]
+                        {
+                          "type": "object",
+                          "properties": {
+                            "point": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["point", "value"],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": ["point", "value"],
-                      "additionalProperties": false
+                      ]
                     },
                     "description": "Reference each timeline point at most once. Omitted points and null values leave gaps."
                   }
@@ -1560,7 +1582,8 @@
                 },
                 {
                   "point": "t1500",
-                  "value": 7
+                  "value": 7,
+                  "breakBefore": true
                 },
                 {
                   "point": "t1600",

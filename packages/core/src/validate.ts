@@ -92,12 +92,24 @@ const checkTimeline = ({
     "series id"
   );
   for (const { id, samples } of series) {
-    unique(
-      samples.map(({ point }) => point),
-      `sample for ${id}`
+    const byPoint = new Map(samples.map((sample) => [sample.point, sample]));
+    requireValid(
+      byPoint.size === samples.length,
+      `Duplicate sample for ${id}.`
     );
-    for (const { point } of samples) {
+    for (const point of byPoint.keys()) {
       requireValid(ids.has(point), `Unknown timeline point ${point}.`);
+    }
+    let measured = false;
+    for (const point of ids) {
+      const sample = byPoint.get(point);
+      if (sample && sample.value !== null && sample.breakBefore) {
+        requireValid(
+          measured,
+          `Missing preceding measurement for ${id} at ${point}.`
+        );
+      }
+      measured = typeof sample?.value === "number";
     }
   }
 };

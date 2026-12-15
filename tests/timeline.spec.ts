@@ -13,7 +13,15 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
     ...row,
     samples: [...row.samples.slice(3), ...row.samples.slice(0, 3)],
   }));
-  const second = { ...timeline, id: "other", title: "Other", series };
+  const second = {
+    ...timeline,
+    id: "other",
+    title: "Other",
+    series: series.map((row) => ({
+      ...row,
+      samples: row.samples.map(({ point, value }) => ({ point, value })),
+    })),
+  };
   const layout = [
     { ...timeline, series },
     { type: "group", id: "nested", columns: 1, children: [second] },
@@ -52,7 +60,11 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
     .evaluateAll((paths) =>
       paths.map((path) => path.getAttribute("d")?.match(/M/gu)?.length)
     );
-  expect(segments).toEqual([2, 2]);
+  expect(segments).toEqual([2, 3]);
+  await expect(plot.locator("path").nth(1)).toHaveAttribute("d", /M75,/u);
+  await expect(plot.locator("path").first()).toHaveAttribute("d", /L75,/u);
+  const other = page.getByRole("region", { name: "Other" });
+  await expect(other.locator("path").nth(1)).toHaveAttribute("d", /L75,/u);
   expect(posts).toEqual([]);
   await plot.click({ position });
   await expect(first.getByRole("button", { name: "Unpin" })).toBeVisible();
@@ -66,6 +78,10 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
   await expect(page.getByRole("region", { name: "Bars" })).toContainText("4");
   await first.getByRole("button", { name: "Unpin" }).click();
   await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
+  await plot.hover({ position: { x: (width * 3) / 4, y: 220 } });
+  await expect(plot).toHaveAccessibleName(
+    /15:00:00 UTC, Air temperature 6 °C, Wind speed 7 m\/s · Resumed/u
+  );
   await plot.hover({ position: { x: (width * 7) / 12, y: 220 } });
   await expect(plot).toHaveAccessibleName(
     /13:00:00 UTC, Air temperature Missing .*Wind speed 8 m\/s/u
@@ -73,6 +89,49 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
   expect(posts).toEqual([
     { type: "point", event: "inspect", source: "harbor", point: "t0900" },
   ]);
+});
+
+test("keeps both ends of a one-second pause selectable without a connecting stroke", async ({
+  page,
+}) => {
+  const [air, wind] = timeline.series;
+  const [first, last] = timeline.points;
+  const points = [first, { ...last, at: "2026-02-12T06:00:01Z" }];
+  const series = [
+    {
+      ...wind,
+      samples: [
+        { point: last.id, value: 0, breakBefore: true },
+        { point: first.id, value: 5 },
+      ],
+    },
+    { ...air, samples: air.samples.slice(0, 2) },
+  ];
+  const layout = [{ ...timeline, points, series, event: undefined }];
+  await page.goto(`${root}#local`);
+  await page.getByLabel("Local document").setInputFiles({
+    name: "pause.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ ...weather, events: [], layout })),
+  });
+  const plot = page.getByRole("button", { name: /Pin reading/u });
+  await expect(plot.locator("path").first()).toHaveAttribute(
+    "d",
+    /^M0,[\d.]+h0M100,[\d.]+h0$/u
+  );
+  await expect(plot.locator("path").nth(1)).toHaveAttribute("d", /L100,/u);
+  await plot.press("Home");
+  await plot.press("Enter");
+  await expect(plot).toHaveAccessibleName(
+    /06:00:00 UTC, Wind speed 5 m\/s, Air temperature -3 °C/u
+  );
+  await plot.press("ArrowRight");
+  await plot.press("Space");
+  await expect(plot).toHaveAccessibleName(
+    /06:00:01 UTC, Wind speed 0 m\/s · Resumed, Air temperature -4 °C/u
+  );
+  await expect(plot).toBeFocused();
+  await expect(page.locator("pre")).toHaveText("No events yet.");
 });
 
 test("pins by keyboard across a refresh and forgets a removed instant", async ({
@@ -216,6 +275,14 @@ test.describe("touch exploration", () => {
       };
       await checkTheme("light");
       await checkTheme("dark");
+      await plot.tap({ position: { x: (x * 8) / 3, y: 220 } });
+      await expect(plot).toHaveAccessibleName(
+        /14:00:00 UTC, Air temperature 7 °C, Wind speed 5 m\/s/u
+      );
+      await expect(page.locator("pre")).toContainText('"point": "t1400"');
+      await plot.tap({ position: { x: x * 3, y: 220 } });
+      await expect(plot).toContainText("7 m/s · Resumed");
+      await expect(page.locator("pre")).toContainText('"point": "t1500"');
       await page.getByRole("button", { name: "Unpin" }).tap();
       await expect(plot).toHaveAccessibleName(/18:00:00 UTC/u);
       expect(requests).toEqual([]);

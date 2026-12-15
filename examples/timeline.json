@@ -180,7 +180,8 @@
             },
             {
               "point": "t1500",
-              "value": 7
+              "value": 7,
+              "breakBefore": true
             },
             {
               "point": "t1600",

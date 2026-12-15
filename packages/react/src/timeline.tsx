@@ -15,6 +15,11 @@ const prepare = ({ points, series }: TimelineNode) => {
   const x = points.map(({ at }) => ((Date.parse(at) - start) / duration) * 100);
   const plots = series.map(({ id, label, unit, samples }) => {
     const byPoint = new Map(samples.map(({ point, value }) => [point, value]));
+    const resumes = new Set(
+      samples
+        .filter((sample) => sample.value !== null && sample.breakBefore)
+        .map((sample) => sample.point)
+    );
     const values = points.map((point) => byPoint.get(point.id) ?? null);
     const measured = values.filter((value) => value !== null);
     const scale = Math.max(...measured.map(Math.abs)) || 1;
@@ -30,11 +35,11 @@ const prepare = ({ points, series }: TimelineNode) => {
         if (v === null) {
           return "";
         }
-        const move = i === 0 || y[i - 1] === null;
+        const move = i === 0 || y[i - 1] === null || resumes.has(points[i].id);
         return `${move ? "M" : "L"}${x[i]},${v}${move ? "h0" : ""}`;
       })
       .join("");
-    return { id, label, unit, values, path, y, zero: height(0) };
+    return { id, label, unit, values, resumes, path, y, zero: height(0) };
   });
   return { x, plots };
 };
@@ -75,7 +80,10 @@ export const Timeline = ({
   };
   const reading = plots.map((plot) => {
     const value = plot.values[index];
-    return value === null ? `Missing (${plot.unit})` : `${value} ${plot.unit}`;
+    if (value === null) {
+      return `Missing (${plot.unit})`;
+    }
+    return `${value} ${plot.unit}${plot.resumes.has(active.id) ? " · Resumed" : ""}`;
   });
   const sameDay = points[0].at.slice(0, 10) === points[last].at.slice(0, 10);
   const summary = [
