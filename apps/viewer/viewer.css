@@ -26,6 +26,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 .bar,
+.examples,
 main {
   max-width: 1080px;
   padding-inline: clamp(14px, 4vw, 44px);
@@ -249,4 +250,63 @@ main
   line-height: 1.8;
   float: right;
   color: var(--stage-muted);
+}
+
+.examples + main {
+  padding-top: 24px;
+}
+.examples,
+.examples fieldset {
+  display: flex;
+  align-items: center;
+}
+.examples {
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+}
+.examples fieldset {
+  margin: 0;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 3px;
+}
+.examples button {
+  appearance: none;
+  background: transparent;
+  color: var(--muted);
+  font:
+    600 0.9rem system-ui,
+    sans-serif;
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.examples button[aria-pressed="true"] {
+  background: light-dark(#e7eeff, #293f61);
+  color: var(--accent);
+}
+.examples button:hover {
+  color: var(--accent);
+}
+.examples button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.examples p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 540px) {
+  .examples fieldset {
+    width: 100%;
+  }
+  .examples button {
+    flex: 1;
+  }
 }

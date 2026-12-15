@@ -12,7 +12,7 @@ Render an interactive view from a JSON document. The backend supplies the layout
 
 Serve [the viewer](apps/viewer) from a static directory. Supply a document at `./stage.json` and receive events at `./events`. The same build works under different paths. Open a local file to preview a document without sending its contents or events.
 
-After `pnpm install --frozen-lockfile` and `pnpm build`, run `pnpm viewer` to try the two [example mounts](apps/viewer/README.md#try-the-viewer).
+Run `pnpm install --frozen-lockfile` and `pnpm build`. Open `dist/preview.html` directly to [try the examples offline](apps/viewer/README.md#offline-preview), or run `pnpm viewer` to try the two [example mounts](apps/viewer/README.md#try-the-viewer).
 
 ## Install
 

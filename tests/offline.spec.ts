@@ -1,0 +1,124 @@
+import { expect, test } from "@playwright/test";
+
+import notes from "../examples/notes.json" with { type: "json" };
+
+const preview = new URL("../dist/preview.html", import.meta.url).href;
+
+test.use({ offline: true });
+
+for (const width of [320, 390, 1280]) {
+  test(`opens the bundled examples offline at ${width}px`, async ({
+    page,
+    browserName,
+  }) => {
+    const requests: string[] = [];
+    const errors: string[] = [];
+    page.on("request", (request) => {
+      if (request.url() !== preview) {
+        requests.push(request.url());
+      }
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        errors.push(message.text());
+      }
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(preview);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    const matrix = page.getByRole("button", { name: "Matrix", exact: true });
+    const notesButton = page.getByRole("button", {
+      name: "Notes",
+      exact: true,
+    });
+    await expect(matrix).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.locator('meta[http-equiv="Content-Security-Policy"]')
+    ).toHaveAttribute("content", /default-src 'none'/u);
+    await expect(
+      page.getByRole("region", { name: "Signal matrix" })
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+    await page.getByRole("radio", { name: "System" }).press("ArrowRight");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    await page.getByRole("button", { name: "B1 71" }).press("Enter");
+    await expect(page.locator("pre")).toContainText('"cell": "B1"');
+    await matrix.focus();
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(notesButton).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(notesButton).toHaveAttribute("aria-pressed", "true");
+    await expect(matrix).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByLabel("Subject")).toHaveValue("Garden");
+    await expect(notesButton).toBeFocused();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    await expect(page.locator("pre")).toHaveText("No events yet.");
+    await expect(
+      page.getByRole("button", { name: "Return to host" })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Reload document" })
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    expect(requests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("isolates file, example, invalid document and event state", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url() !== preview) {
+      requests.push(request.url());
+    }
+  });
+  await page.goto(preview);
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await page.getByLabel("Subject").fill("Unsaved example");
+  await page.getByLabel("I have reviewed").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("pre")).toContainText("Unsaved example");
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open file" }).press("Enter");
+  const chooser = await chooserPromise;
+  await chooser.setFiles({
+    name: "local-document.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...notes,
+        data: { ...notes.data, subject: "Fresh file" },
+      })
+    ),
+  });
+  await expect(page.getByLabel("Subject")).toHaveValue("Fresh file");
+  await expect(page.locator("pre")).toHaveText("No events yet.");
+  await expect(page.getByText("local-document.json")).toHaveCount(0);
+  await page.getByLabel("Subject").fill("Unsaved file");
+  await page.getByLabel("I have reviewed").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("pre")).toContainText("Unsaved file");
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(page.getByLabel("Subject")).toHaveValue("Garden");
+  await expect(page.locator("pre")).toHaveText("No events yet.");
+  await page.getByLabel("Local document").setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(page.getByRole("alert")).toContainText("Invalid Stage");
+  await expect(page.getByLabel("Subject")).toHaveCount(0);
+  await expect(page.getByText("Unsaved example")).toHaveCount(0);
+  await expect(page.getByText("broken.json")).toHaveCount(0);
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(page.getByLabel("Subject")).toHaveValue("Garden");
+  await expect(page.locator("pre")).toHaveText("No events yet.");
+  expect(requests).toEqual([]);
+});
