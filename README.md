@@ -58,7 +58,9 @@ Read the [document and event reference](docs/contract.md) for supported nodes, f
 
 ## Explore the supported JSON
 
-Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON Schemas can go in `document.schema`. Open the [document schema](packages/core/schema.json) to see the layout nodes, data and event structure. The [controls example](examples/controls.json) uses every supported form control. The [schedule example](examples/schedule.json) shows local and UTC date-time editing, a disabled field and a reset button. To use these options, upgrade the parser, CLI and renderer together to 0.3.0 or later.
+Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON Schemas can go in `document.schema`. Open the [document schema](packages/core/schema.json) to see the layout nodes, data and event structure. The [controls example](examples/controls.json) shows the field types. The [schedule example](examples/schedule.json) shows local and UTC date-time editing, a disabled field and a reset button. To use these options, upgrade the parser, CLI and renderer together to 0.3.0 or later.
+
+The [notes example](examples/notes.json) uses a multiline field and a required confirmation. These options require a build from this revision or a later release that includes them.
 
 Both files are self-contained Draft 2020-12 JSON Schemas. To save a copy from a checkout, run `pnpm build` first.
 

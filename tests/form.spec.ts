@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 
 test.use({
@@ -145,4 +146,127 @@ test("unlocks the form after a failed submission", async ({ page }) => {
   await expect(page.getByLabel("Note")).toBeEnabled();
   await save.click();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+for (const colorScheme of ["dark", "light"] as const) {
+  test(`edits notes and confirms by keyboard in ${colorScheme} mode`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/tests/form.html?notes");
+    const text = page.getByRole("textbox", { name: "Notes" });
+    const confirm = page.getByRole("checkbox", {
+      name: "I have reviewed these notes",
+    });
+    const events = page.locator("output");
+    const save = page.getByRole("button", { name: "Save" });
+    await expect(text).toHaveValue(notes.data.notes);
+    await expect(confirm).not.toBeChecked();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await save.click();
+    await expect(events).toHaveText("[]");
+    await expect(confirm).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("alert")).toContainText(/check|confirm/iu);
+    await confirm.press("Space");
+    await text.fill("🌱");
+    await text.press("Enter");
+    await expect(text).toBeFocused();
+    await expect(events).toHaveText("[]");
+    await expect(text).toHaveAttribute("aria-invalid", "true");
+    await page.keyboard.type("A");
+    await expect(text).toHaveValue("🌱\nA");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await confirm.press("Space");
+    await save.click();
+    await expect(events).toHaveText("[]");
+    await expect(page.getByRole("alert")).toContainText(/check|confirm/iu);
+    await confirm.press("Space");
+    const limit = "🌱".repeat(120);
+    await text.fill(`${limit}!`);
+    await expect(text).toHaveValue(`${limit}!`);
+    await save.click();
+    await expect(events).toHaveText("[]");
+    await expect(page.getByRole("alert")).toContainText("120");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(320);
+    await text.press("Backspace");
+    await expect(text).toHaveValue(limit);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await text.fill("First");
+    await text.press("Enter");
+    await page.keyboard.type("Second");
+    await page.getByLabel("Subject").press("Enter");
+    await expect(events).toHaveText(
+      JSON.stringify([
+        {
+          type: "submit",
+          event: "save",
+          source: "entry",
+          values: {
+            subject: "Garden",
+            notes: "First\nSecond",
+            pinned: false,
+            reviewed: true,
+          },
+        },
+      ])
+    );
+    await page.getByRole("button", { name: "Restore" }).press("Space");
+    await expect(text).toHaveValue(notes.data.notes);
+    await expect(confirm).not.toBeChecked();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+}
+
+test("keeps line breaks visible and editable after an editor change", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?notes");
+  const text = page.getByRole("textbox", { name: "Notes" });
+  await text.fill("Blue\nGreen");
+  await page.getByText("Use default editors").click();
+  await expect(text).toHaveValue("Blue\nGreen");
+  await text.press("ControlOrMeta+End");
+  await page.keyboard.type(" leaves");
+  await expect(text).toHaveValue("Blue\nGreen leaves");
+  await text.fill("Edited");
+  await expect(text).toBeFocused();
+  await page.keyboard.type(" again");
+  await expect(text).toHaveValue("Edited again");
+});
+
+test("requires a fresh check when an optional confirmation becomes required", async ({
+  page,
+}) => {
+  await page.goto("/tests/form.html?notes");
+  const toggle = page.getByText("Toggle confirmation requirement");
+  const accept = page.getByText("Accept changes");
+  const confirm = page.getByRole("checkbox", {
+    name: "I have reviewed these notes",
+  });
+  const save = page.getByRole("button", { name: "Save" });
+  await toggle.click();
+  await accept.click();
+  await confirm.check();
+  await confirm.uncheck();
+  await save.click();
+  const events = page.locator("output");
+  await expect(events).toHaveText(
+    JSON.stringify([
+      {
+        type: "submit",
+        event: "save",
+        source: "entry",
+        values: { ...notes.data, pinned: false },
+      },
+    ])
+  );
+  await confirm.check();
+  await toggle.click();
+  await expect(confirm).not.toBeChecked();
+  await accept.click();
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText(/check|confirm/iu);
+  await expect(events).not.toContainText("reviewed");
 });

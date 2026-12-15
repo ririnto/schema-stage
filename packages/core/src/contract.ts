@@ -49,6 +49,10 @@ const field = z
       .boolean()
       .optional()
       .describe("Exclude this field from editing and submission."),
+    multiline: z
+      .boolean()
+      .optional()
+      .describe("Use a multiline editor for a plain string field."),
   })
   .meta({ id: "Field" });
 
@@ -80,7 +84,7 @@ const property = z
         id: "text",
         title: "Text input",
         description:
-          "A single line of text. Length limits count Unicode code points.",
+          "Text with optional length limits measured in Unicode code points.",
       }),
     z
       .strictObject({
@@ -116,16 +120,25 @@ const property = z
           "A number or safe integer with optional inclusive bounds. Integers use a step of one.",
       }),
     z
-      .strictObject({
-        ...propertyLabel,
-        type: z.literal("boolean"),
-        default: z.boolean().optional(),
-      })
+      .union([
+        z.strictObject({
+          ...propertyLabel,
+          type: z.literal("boolean"),
+          const: z.never().optional(),
+          default: z.boolean().optional(),
+        }),
+        z.strictObject({
+          ...propertyLabel,
+          type: z.literal("boolean"),
+          const: z.literal(true),
+          default: z.literal(true).optional(),
+        }),
+      ])
       .meta({
         id: "checkbox",
         title: "Checkbox",
         description:
-          "Use an explicit false default for an initially unchecked value.",
+          "Use const: true to accept only an affirmative value. Const does not supply an initial value.",
       }),
     z
       .discriminatedUnion("type", [

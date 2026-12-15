@@ -7,6 +7,7 @@ import {
   reconcileDraft,
   updateDraft,
 } from "@schema-stage/core";
+import type { StageProperty } from "@schema-stage/core";
 import { describe, expect, it } from "vitest";
 
 import example from "../examples/controls.json" with { type: "json" };
@@ -64,6 +65,40 @@ const documentFor = (options = choices, fields = controls) =>
       },
     ],
   });
+
+const confirmation = {
+  type: "boolean",
+  title: "Confirm",
+  const: true,
+} as const;
+const ordinaryBoolean = { type: "boolean", title: "Confirm" } as const;
+const confirmationDocument = (
+  property: StageProperty = confirmation,
+  required = true,
+  disabled = false
+) => {
+  const source = documentFor();
+  return parseStageDocument({
+    ...source,
+    schema: {
+      ...source.schema,
+      properties: { confirmed: property },
+      required: required ? ["confirmed"] : [],
+    },
+    data: {},
+    layout: [
+      {
+        type: "form",
+        id: "options",
+        title: "Options",
+        event: "apply",
+        submit: "Save",
+        reset: "Restore",
+        fields: [{ ref: "#/properties/confirmed", disabled }],
+      },
+    ],
+  });
+};
 
 describe("form drafts", () => {
   it("keeps a valid selection through presentation changes and submitted zero and false values", () => {
@@ -373,4 +408,142 @@ it("requires review after bounds change and discards edits moved to a different 
     getFormState(updateDraft(moved, { accept: "newForm" }), "newForm").event
       ?.values.count
   ).toBe(0);
+});
+
+it("requires an affirmative value without initializing a confirmation from const", () => {
+  const draft = createDraft(confirmationDocument());
+  expect(getFormState(draft, "options")).toMatchObject({
+    event: undefined,
+    fields: [{ value: undefined, required: true, invalid: true }],
+  });
+  const rejected = updateDraft(draft, { field: "confirmed", value: false });
+  expect(getFormState(rejected, "options").event).toBeUndefined();
+  const confirmed = updateDraft(rejected, { field: "confirmed", value: true });
+  expect(getFormState(confirmed, "options").event?.values).toEqual({
+    confirmed: true,
+  });
+  const reset = updateDraft(confirmed, { reset: "options" });
+  expect(getFormState(reset, "options").event).toBeUndefined();
+  expect(getFormState(reset, "options").fields[0].value).toBeUndefined();
+});
+
+it("accepts false for an ordinary required boolean", () => {
+  const draft = createDraft(confirmationDocument(ordinaryBoolean));
+  expect(getFormState(draft, "options").event).toBeUndefined();
+  const answered = updateDraft(draft, { field: "confirmed", value: false });
+  expect(getFormState(answered, "options").event?.values).toEqual({
+    confirmed: false,
+  });
+});
+
+it("uses explicitly declared true data and defaults and omits disabled confirmation", () => {
+  const doc = confirmationDocument();
+  const draft = createDraft(
+    parseStageDocument({ ...doc, data: { confirmed: true } })
+  );
+  const withDefault = createDraft(
+    confirmationDocument({ ...confirmation, default: true })
+  );
+  expect(getFormState(draft, "options").event?.values).toEqual({
+    confirmed: true,
+  });
+  expect(getFormState(withDefault, "options").event?.values).toEqual({
+    confirmed: true,
+  });
+  const disabled = createDraft(
+    confirmationDocument({ ...confirmation, default: true }, true, true)
+  );
+  expect(getFormState(disabled, "options").event?.values).toEqual({});
+  expect(() =>
+    updateDraft(disabled, { field: "confirmed", value: false })
+  ).toThrow(TypeError);
+});
+
+it("omits an absent optional confirmation and rejects an explicit false draft", () => {
+  const draft = createDraft(confirmationDocument(confirmation, false));
+  expect(getFormState(draft, "options").event?.values).toEqual({});
+  const rejected = updateDraft(draft, { field: "confirmed", value: false });
+  expect(getFormState(rejected, "options").event).toBeUndefined();
+  const cleared = updateDraft(rejected, {
+    field: "confirmed",
+    value: undefined,
+  });
+  expect(getFormState(cleared, "options").event?.values).toEqual({});
+});
+
+it.each([
+  ["an ordinary boolean", ordinaryBoolean, true],
+  ["an optional confirmation", confirmation, false],
+] as const)(
+  "drops an earlier affirmative edit on %s before requiring confirmation",
+  (_, property, required) => {
+    const draft = updateDraft(
+      createDraft(confirmationDocument(property, required)),
+      { field: "confirmed", value: true }
+    );
+    const next = reconcileDraft(draft, confirmationDocument());
+    expect(getFormState(next, "options").changed).toBe(true);
+    const reviewed = updateDraft(next, { accept: "options" });
+    expect(getFormState(reviewed, "options").event).toBeUndefined();
+    expect(getFormState(reviewed, "options").fields[0].value).toBeUndefined();
+    const renewed = updateDraft(reviewed, { field: "confirmed", value: true });
+    expect(getFormState(renewed, "options").event?.values).toEqual({
+      confirmed: true,
+    });
+  }
+);
+
+it("uses fresh initial data when a definition begins requiring confirmation", () => {
+  const draft = updateDraft(
+    createDraft(confirmationDocument(ordinaryBoolean)),
+    { field: "confirmed", value: false }
+  );
+  const next = reconcileDraft(
+    draft,
+    parseStageDocument({
+      ...confirmationDocument(),
+      data: { confirmed: true },
+    })
+  );
+  expect(getFormState(next, "options").event).toBeUndefined();
+  const reviewed = updateDraft(next, { accept: "options" });
+  expect(getFormState(reviewed, "options").event?.values).toEqual({
+    confirmed: true,
+  });
+});
+
+it("keeps multiline edits through review and validates their code-point length", () => {
+  const source = confirmationDocument({
+    type: "string",
+    title: "Notes",
+    minLength: 3,
+    maxLength: 4,
+  });
+  const multiline = parseStageDocument({
+    ...source,
+    layout: [
+      {
+        ...source.layout[0],
+        fields: [{ ref: "#/properties/confirmed", multiline: true }],
+      },
+    ],
+  });
+  const draft = createDraft(multiline);
+  expect(getFormState(draft, "options").fields[0].multiline).toBe(true);
+  for (const value of ["😀\n", "😀\nabc"]) {
+    expect(
+      getFormState(updateDraft(draft, { field: "confirmed", value }), "options")
+        .event
+    ).toBeUndefined();
+  }
+  const edited = updateDraft(draft, { field: "confirmed", value: "😀\nab" });
+  expect(getFormState(edited, "options").event?.values).toEqual({
+    confirmed: "😀\nab",
+  });
+  const next = reconcileDraft(edited, source);
+  expect(getFormState(next, "options").event).toBeUndefined();
+  const reviewed = updateDraft(next, { accept: "options" });
+  expect(getFormState(reviewed, "options").event?.values).toEqual({
+    confirmed: "😀\nab",
+  });
 });

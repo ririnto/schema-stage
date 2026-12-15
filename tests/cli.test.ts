@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import notes from "../examples/notes.json" with { type: "json" };
+
 const cli = "packages/cli/dist/index.js";
 const run = (args: string[], input?: string) =>
   spawnSync(process.execPath, [cli, ...args], { encoding: "utf-8", input });
@@ -13,6 +15,24 @@ describe("schema-stage CLI", () => {
     expect(
       run(["check"], readFileSync("examples/filtered.json", "utf-8")).status
     ).toBe(0);
+  });
+
+  it("checks confirmation values and multiline bindings", () => {
+    expect(run(["check", "examples/notes.json"]).status).toBe(0);
+    for (const invalid of [
+      { ...notes, data: { ...notes.data, reviewed: false } },
+      {
+        ...notes,
+        layout: [
+          {
+            ...notes.layout[0],
+            fields: [{ ref: "#/properties/pinned", multiline: true }],
+          },
+        ],
+      },
+    ]) {
+      expect(run(["check"], JSON.stringify(invalid)).status).toBe(1);
+    }
   });
 
   it("reports safe diagnostics for each invalid input", () => {

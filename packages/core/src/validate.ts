@@ -114,6 +114,30 @@ const checkLayout = (document: StageDocument) => {
     requireValid(events.has(event), `Undeclared event ${event}.`);
   };
 
+  const checkForm = (
+    node: Extract<StageNode, { type: "form" }>,
+    conditional: boolean
+  ) => {
+    for (const field of node.fields) {
+      const name = binding(field.ref);
+      const property = properties[name];
+      requireValid(
+        !field.timeZone || "format" in property,
+        `Time zone requires a date-time field ${name}.`
+      );
+      requireValid(
+        field.multiline === undefined ||
+          (property.type === "string" &&
+            !("format" in property) &&
+            !("oneOf" in property)),
+        `Multiline requires a plain string field ${name}.`
+      );
+      requireValid(!controls.has(name), `Duplicate form field ${name}.`);
+      controls.set(name, !conditional && !node.when && !field.when);
+      checkCondition(field.when);
+    }
+  };
+
   const checkTable = (node: Extract<StageNode, { type: "table" }>) => {
     unique(
       node.columns.map((column) => column.id),
@@ -162,16 +186,7 @@ const checkLayout = (document: StageDocument) => {
         break;
       }
       case "form": {
-        for (const field of node.fields) {
-          const name = binding(field.ref);
-          requireValid(
-            !field.timeZone || "format" in properties[name],
-            `Time zone requires a date-time field ${name}.`
-          );
-          requireValid(!controls.has(name), `Duplicate form field ${name}.`);
-          controls.set(name, !conditional && !node.when && !field.when);
-          checkCondition(field.when);
-        }
+        checkForm(node, conditional);
         break;
       }
       case "metric":

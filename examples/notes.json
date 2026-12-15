@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "notes",
+  "events": ["save"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "subject": { "type": "string", "title": "Subject" },
+      "notes": {
+        "type": "string",
+        "title": "Notes",
+        "description": "Use a separate line for each observation.",
+        "minLength": 3,
+        "maxLength": 120
+      },
+      "pinned": {
+        "type": "boolean",
+        "title": "Pin this note",
+        "default": false
+      },
+      "reviewed": {
+        "type": "boolean",
+        "title": "I have reviewed these notes",
+        "const": true
+      }
+    },
+    "required": ["notes", "pinned", "reviewed"]
+  },
+  "data": { "subject": "Garden", "notes": "First bloom\nTwo new leaves" },
+  "layout": [
+    {
+      "type": "form",
+      "id": "entry",
+      "title": "Observation",
+      "fields": [
+        { "ref": "#/properties/subject" },
+        { "ref": "#/properties/notes", "multiline": true },
+        { "ref": "#/properties/pinned" },
+        { "ref": "#/properties/reviewed" }
+      ],
+      "submit": "Save",
+      "reset": "Restore",
+      "event": "save"
+    }
+  ]
+}
