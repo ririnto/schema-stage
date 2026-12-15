@@ -1,5 +1,13 @@
 # @schema-stage/core
 
+## 0.9.0
+
+### Minor Changes
+
+- de3adfe: Set `breakBefore: true` on a measured timeline sample to resume a line after a pause. Both endpoints stay selectable and other series continue independently.
+- 54c29e9: Compare time series on one shared timeline. Pin an instant to read values together. Missing samples leave gaps and measured zeros stay visible.
+- 6c7f8d2: Display a timeline from its first timestamp. Select a reading without drawing a trend or inventing an earlier point.
+
 ## 0.8.1
 
 ### Patch Changes
