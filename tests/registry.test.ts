@@ -31,6 +31,14 @@ const manifest = {
     },
   },
 };
+const attestations = {
+  attestations: [
+    {
+      ...manifest.dist.attestations.provenance,
+      bundle: { dsseEnvelope: { payload: "e30=" } },
+    },
+  ],
+};
 const listing = (tags: Record<string, string | undefined>, published = true) =>
   Response.json({
     name: pkg.name,
@@ -92,11 +100,67 @@ it("waits through stale 404s, staging metadata, missing bytes and tag propagatio
       .mockResolvedValueOnce(Response.json(held))
       .mockResolvedValueOnce(bytes);
   }
+  registry.mockResolvedValueOnce(Response.json(attestations));
   await expect(publication(pkg, holding, "held")).resolves.toEqual({
     state: "held",
     latest: prior,
   });
 });
+
+const published = (readAttestations: () => Response) => {
+  registry.mockImplementation((url) => {
+    if (url === manifest.dist.attestations.url) {
+      return Promise.resolve(readAttestations());
+    }
+    if (url === manifest.dist.tarball) {
+      return Promise.resolve(new Response(pkg.bytes));
+    }
+    if (String(url).endsWith("/dist-tags")) {
+      return Promise.resolve(Response.json(held));
+    }
+    return Promise.resolve(
+      String(url).endsWith(`/${version}`)
+        ? Response.json(manifest)
+        : listing(held)
+    );
+  });
+};
+
+it("waits for the exact version's attestations after the archive is available", async () => {
+  const read = vi
+    .fn(() => Response.json(attestations))
+    .mockImplementationOnce(missing);
+  published(read);
+  await expect(publication(pkg, holding, "held")).resolves.toEqual({
+    state: "held",
+    latest: prior,
+  });
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it("times out if a published archive's attestations never appear", async () => {
+  published(missing);
+  await expect(publication(pkg, holding)).rejects.toThrow("Timed out");
+});
+
+it.each([
+  new Response(null, { status: 503 }),
+  new Response("invalid JSON"),
+  Response.json({ attestations: [] }),
+  Response.json({ attestations: [{ predicateType: "other", bundle: {} }] }),
+  Response.json({ attestations: [manifest.dist.attestations.provenance] }),
+  Response.json({
+    attestations: [...attestations.attestations, ...attestations.attestations],
+  }),
+])(
+  "fails immediately on an invalid attestation response %#",
+  async (response) => {
+    const read = vi.fn(() => response);
+    published(read);
+    await expect(publication(pkg, holding)).rejects.toThrow();
+    expect(read).toHaveBeenCalledOnce();
+  }
+);
 
 it("does not infer absence from a timeout or a failed read", async () => {
   registry
@@ -127,6 +191,15 @@ it.each([
   { dist: { ...manifest.dist, integrity: "different" } },
   { dist: { ...manifest.dist, tarball: "invalid" } },
   { dist: { ...manifest.dist, attestations: undefined } },
+  {
+    dist: {
+      ...manifest.dist,
+      attestations: {
+        ...manifest.dist.attestations,
+        url: `${manifest.dist.attestations.url}-other`,
+      },
+    },
+  },
   { dependencies: {} },
   { repository: {} },
 ])("rejects inconsistent registry metadata %o", async (change) => {
