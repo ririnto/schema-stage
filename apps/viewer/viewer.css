@@ -330,6 +330,7 @@ main
     width: 100%;
   }
   .examples button {
+    padding-inline: 6px;
     flex: 1;
   }
 }

@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "id": "weather",
+  "events": ["inspect"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "data": {},
+  "layout": [
+    {
+      "type": "timeline",
+      "id": "harbor",
+      "title": "Harbor weather",
+      "event": "inspect",
+      "points": [
+        {
+          "id": "t0600",
+          "at": "2026-02-12T06:00:00Z"
+        },
+        {
+          "id": "t0700",
+          "at": "2026-02-12T07:00:00Z"
+        },
+        {
+          "id": "t0800",
+          "at": "2026-02-12T08:00:00Z"
+        },
+        {
+          "id": "t0900",
+          "at": "2026-02-12T09:00:00Z"
+        },
+        {
+          "id": "t0930",
+          "at": "2026-02-12T09:30:00Z"
+        },
+        {
+          "id": "t1000",
+          "at": "2026-02-12T10:00:00Z"
+        },
+        {
+          "id": "t1100",
+          "at": "2026-02-12T11:00:00Z"
+        },
+        {
+          "id": "t1200",
+          "at": "2026-02-12T12:00:00Z"
+        },
+        {
+          "id": "t1300",
+          "at": "2026-02-12T13:00:00Z"
+        },
+        {
+          "id": "t1400",
+          "at": "2026-02-12T14:00:00Z"
+        },
+        {
+          "id": "t1500",
+          "at": "2026-02-12T15:00:00Z"
+        },
+        {
+          "id": "t1600",
+          "at": "2026-02-12T16:00:00Z"
+        },
+        {
+          "id": "t1700",
+          "at": "2026-02-12T17:00:00Z"
+        },
+        {
+          "id": "t1800",
+          "at": "2026-02-12T18:00:00Z"
+        }
+      ],
+      "series": [
+        {
+          "id": "air",
+          "label": "Air temperature",
+          "unit": "°C",
+          "samples": [
+            {
+              "point": "t0600",
+              "value": -3
+            },
+            {
+              "point": "t0700",
+              "value": -4
+            },
+            {
+              "point": "t0800",
+              "value": -2
+            },
+            {
+              "point": "t0900",
+              "value": 0
+            },
+            {
+              "point": "t0930",
+              "value": 1
+            },
+            {
+              "point": "t1000",
+              "value": 2
+            },
+            {
+              "point": "t1100",
+              "value": 4
+            },
+            {
+              "point": "t1200",
+              "value": 5
+            },
+            {
+              "point": "t1400",
+              "value": 7
+            },
+            {
+              "point": "t1500",
+              "value": 6
+            },
+            {
+              "point": "t1600",
+              "value": 4
+            },
+            {
+              "point": "t1700",
+              "value": 3
+            },
+            {
+              "point": "t1800",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "wind",
+          "label": "Wind speed",
+          "unit": "m/s",
+          "samples": [
+            {
+              "point": "t0600",
+              "value": 5
+            },
+            {
+              "point": "t0700",
+              "value": 6
+            },
+            {
+              "point": "t0800",
+              "value": 4
+            },
+            {
+              "point": "t0900",
+              "value": null
+            },
+            {
+              "point": "t0930",
+              "value": 2
+            },
+            {
+              "point": "t1000",
+              "value": 0
+            },
+            {
+              "point": "t1100",
+              "value": 3
+            },
+            {
+              "point": "t1200",
+              "value": 6
+            },
+            {
+              "point": "t1300",
+              "value": 8
+            },
+            {
+              "point": "t1400",
+              "value": 5
+            },
+            {
+              "point": "t1500",
+              "value": 7
+            },
+            {
+              "point": "t1600",
+              "value": 5
+            },
+            {
+              "point": "t1700",
+              "value": 2
+            },
+            {
+              "point": "t1800",
+              "value": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

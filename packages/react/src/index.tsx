@@ -10,6 +10,7 @@ import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { StageForm } from "./form.js";
 import { ThemeControl, useTheme } from "./theme.js";
+import { Timeline } from "./timeline.js";
 
 export type SchemaStageProps = {
   document: unknown;
@@ -311,6 +312,17 @@ const Text = ({
 
 const liveRoles = { polite: "status", assertive: "alert" } as const;
 
+const Status = ({ node }: { node: Extract<StageNode, { type: "status" }> }) => (
+  <span
+    className="stage-status"
+    role={node.live ? liveRoles[node.live.mode] : undefined}
+    aria-label={node.live?.name}
+    data-tone={node.tone}
+  >
+    {node.label}
+  </span>
+);
+
 const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   const { draft, onChange, onEvent, theme } = view;
   if (!matchesCondition(draft, node.when)) {
@@ -346,16 +358,7 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       return <Link node={node} links={view.links} />;
     }
     case "status": {
-      return (
-        <span
-          className="stage-status"
-          role={node.live ? liveRoles[node.live.mode] : undefined}
-          aria-label={node.live?.name}
-          data-tone={node.tone}
-        >
-          {node.label}
-        </span>
-      );
+      return <Status node={node} />;
     }
     case "theme": {
       return (
@@ -386,6 +389,9 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
     }
     case "table": {
       return <Table node={node} draft={draft} onEvent={onEvent} />;
+    }
+    case "timeline": {
+      return <Timeline node={node} onEvent={onEvent} />;
     }
     case "chart": {
       return <Chart node={node} onEvent={onEvent} />;

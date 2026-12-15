@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 
 import matrix from "../../examples/matrix.json?raw";
 import notes from "../../examples/notes.json?raw";
+import timeline from "../../examples/timeline.json?raw";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 
@@ -22,6 +23,7 @@ const examples = offline
   ? ([
       { kind: "example", label: "Matrix", text: matrix },
       { kind: "example", label: "Notes", text: notes },
+      { kind: "example", label: "Timeline", text: timeline },
     ] as const)
   : null;
 const initial: Source | null =

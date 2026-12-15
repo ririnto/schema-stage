@@ -33,7 +33,8 @@ const checkJson = (input: unknown, depth = 0): void => {
     }
   } else {
     requireValid(
-      typeof input === "string" ||
+      input === null ||
+        typeof input === "string" ||
         typeof input === "boolean" ||
         Number.isFinite(input),
       "Expected a JSON scalar."
@@ -71,6 +72,33 @@ const checkProperty = (name: string, property: StageProperty) => {
       minimum === undefined || maximum === undefined || minimum <= maximum,
       `Invalid range for ${name}.`
     );
+  }
+};
+
+const checkTimeline = ({
+  points,
+  series,
+}: Extract<StageNode, { type: "timeline" }>) => {
+  const ids = new Set<string>();
+  let previous = "";
+  for (const { id, at } of points) {
+    requireValid(!ids.has(id), `Duplicate point id ${id}.`);
+    requireValid(at > previous, "Timeline times must strictly increase.");
+    ids.add(id);
+    previous = at;
+  }
+  unique(
+    series.map(({ id }) => id),
+    "series id"
+  );
+  for (const { id, samples } of series) {
+    unique(
+      samples.map(({ point }) => point),
+      `sample for ${id}`
+    );
+    for (const { point } of samples) {
+      requireValid(ids.has(point), `Unknown timeline point ${point}.`);
+    }
   }
 };
 
@@ -210,6 +238,10 @@ const checkLayout = (document: StageDocument) => {
           node.points.map((point) => point.id),
           "point id"
         );
+        break;
+      }
+      case "timeline": {
+        checkTimeline(node);
         break;
       }
       case "table": {

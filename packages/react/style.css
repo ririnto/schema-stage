@@ -557,6 +557,68 @@
   font-size: 0.8rem;
 }
 
+.schema-stage .stage-timeline {
+  grid-template-rows: auto;
+  gap: 12px;
+}
+.stage-time-heading,
+.stage-time-head,
+.stage-time-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.stage-time-head {
+  font-size: 0.875rem;
+  color: var(--stage-muted);
+}
+.schema-stage .stage-time-head button {
+  padding-inline: 12px;
+  background: var(--stage-soft);
+  color: var(--stage-accent);
+  font-weight: 650;
+}
+.schema-stage button.stage-time-plots {
+  display: grid;
+  gap: 14px;
+  cursor: crosshair;
+  text-align: start;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage-time-row {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--stage-line);
+  padding-top: 12px;
+}
+.stage-time-heading {
+  font-weight: 600;
+}
+.stage-time-heading strong {
+  color: var(--stage-tone);
+  font-size: 1.125rem;
+}
+.stage-time-row svg {
+  color: var(--stage-tone);
+  overflow: visible;
+  display: block;
+}
+.stage-time-axis,
+.stage-timeline small {
+  font-size: 0.8rem;
+  color: var(--stage-muted);
+}
+
+.stage-time-axis {
+  flex-wrap: nowrap;
+}
+.stage-time-axis time:last-child {
+  text-align: right;
+}
+
 .stage-table {
   overflow-x: auto;
 }

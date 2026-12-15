@@ -70,6 +70,8 @@ See [links and status updates](docs/contract.md#links-and-status-updates) for ho
 
 Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON Schemas can go in `document.schema`. Open the [document schema](packages/core/schema.json) to see the layout nodes, data and event structure. The [controls example](examples/controls.json) shows the field types. The [schedule example](examples/schedule.json) shows local and UTC date-time editing, a disabled field and a reset button. To use these options, upgrade the parser, CLI and renderer together to 0.3.0 or later.
 
+Open **Timeline** in the offline preview to compare [two weather series](examples/timeline.json). The [timeline contract](docs/contract.md#timelines) defines how to align readings by time, preserve gaps and report a pinned instant. Use matching builds of core, React and the CLI. Version 0.8.1 predates this node.
+
 The [notes example](examples/notes.json) uses a multiline field and a required confirmation. To use these options, upgrade the parser, CLI and renderer together to 0.4.0 or later.
 
 Both files are self-contained Draft 2020-12 JSON Schemas. To save a copy from a checkout, run `pnpm build` first.

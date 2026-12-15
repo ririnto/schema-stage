@@ -10,6 +10,7 @@ import matrix from "../examples/matrix.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 import steps from "../examples/steps.json" with { type: "json" };
+import timeline from "../examples/timeline.json" with { type: "json" };
 
 const ajv = new Ajv2020({ strict: true });
 const validate = ajv.compile(schema);
@@ -53,7 +54,7 @@ const table = {
 };
 
 describe("the shipped draft 2020-12 contract", () => {
-  it.each([matrix, filtered, controls, schedule, notes, steps, base])(
+  it.each([matrix, filtered, controls, schedule, notes, steps, timeline, base])(
     "accepts $id with both validators",
     (document) => {
       expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
@@ -304,12 +305,93 @@ describe("the standalone field meta-schema", () => {
         "group",
         "form",
         "chart",
+        "timeline",
         "table",
         "link",
         "status",
       ])
     );
     expect(meta.$defs).not.toHaveProperty("Node");
+  });
+});
+
+describe("timeline measurements", () => {
+  const first = { id: "a", at: "2024-02-29T23:59:59Z" };
+  const last = { id: "b", at: "2024-03-01T00:00:00Z" };
+  const reading = { point: "b", value: 0 };
+  const row = { id: "air", label: "Air", unit: "°C", samples: [reading] };
+  const node = {
+    type: "timeline",
+    id: "weather",
+    title: "Weather",
+    points: [first, last],
+    series: [row],
+  };
+
+  it("keeps zero, null and omitted readings distinct across independent timelines", () => {
+    const samples = [reading, { point: "a", value: null }];
+    const document = {
+      ...base,
+      layout: [
+        node,
+        { ...node, id: "second", event: "send", series: [{ ...row, samples }] },
+      ],
+    };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
+  it.each([
+    { points: [first] },
+    { points: Array.from({ length: 2049 }, () => first) },
+    ...[
+      "2023-02-29T00:00:00Z",
+      "2024-03-01T00:00:00+01:00",
+      "2024-03-01T00:00Z",
+      "2024-03-01T00:00:00.123Z",
+    ].map((at) => ({ points: [first, { ...last, at }] })),
+    { series: [] },
+    { series: Array.from({ length: 9 }, () => row) },
+    { series: [{ ...row, unit: " " }] },
+    { series: [{ ...row, samples: [] }] },
+    {
+      series: [
+        { ...row, samples: Array.from({ length: 2049 }, () => reading) },
+      ],
+    },
+    { series: [{ ...row, samples: [{ point: "a" }] }] },
+    { series: [{ ...row, samples: [{ ...reading, value: "0" }] }] },
+    { series: [{ ...row, samples: [{ ...reading, extra: true }] }] },
+  ])("rejects malformed or unbounded input %# in both validators", (change) => {
+    const input = { ...base, layout: [{ ...node, ...change }] };
+    expect(validate(input)).toBe(false);
+    expect(() => parseStageDocument(input)).toThrow(TypeError);
+  });
+
+  it.each([
+    { points: [last, first] },
+    { points: [first, { ...last, at: first.at }] },
+    { points: [first, { ...last, id: first.id }] },
+    { series: [row, row] },
+    { series: [{ ...row, samples: [reading, { ...reading, value: null }] }] },
+    { series: [{ ...row, samples: [{ point: "other", value: -1 }] }] },
+    { event: "unknown" },
+  ])("rejects conflicting times or references %#", (change) => {
+    expect(() =>
+      parseStageDocument({ ...base, layout: [{ ...node, ...change }] })
+    ).toThrow(TypeError);
+  });
+
+  it("keeps null out of ordinary bar charts", () => {
+    const chart = {
+      type: "chart",
+      id: "bars",
+      title: "Bars",
+      points: [{ id: "a", label: "A", value: null }],
+    };
+    const input = { ...base, layout: [chart] };
+    expect(validate(input)).toBe(false);
+    expect(() => parseStageDocument(input)).toThrow(TypeError);
   });
 });
 

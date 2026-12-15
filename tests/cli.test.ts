@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import notes from "../examples/notes.json" with { type: "json" };
+import timeline from "../examples/timeline.json" with { type: "json" };
 
 const cli = "apps/cli/dist/index.js";
 const run = (args: string[], input?: string) =>
@@ -15,6 +16,23 @@ describe("schema-stage CLI", () => {
     expect(
       run(["check"], readFileSync("examples/filtered.json", "utf-8")).status
     ).toBe(0);
+  });
+
+  it("checks timeline points and references in files and stdin", () => {
+    expect(run(["check", "examples/timeline.json"]).status).toBe(0);
+    const [node] = timeline.layout;
+    const [series] = node.series;
+    const [sample] = series.samples;
+    for (const samples of [
+      [sample, sample],
+      [{ ...sample, point: "unknown" }],
+      [{ ...sample, value: "0" }],
+    ]) {
+      const layout = [{ ...node, series: [{ ...series, samples }] }];
+      const result = run(["check"], JSON.stringify({ ...timeline, layout }));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toBe("Input 1: schema mismatch\n");
+    }
   });
 
   it("checks confirmation values and multiline bindings", () => {
