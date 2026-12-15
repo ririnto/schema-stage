@@ -248,3 +248,102 @@ test("pauses competing actions until the host responds without moving keyboard f
   await requests[1].continue();
   await expect(second).toHaveAttribute("aria-pressed", "true");
 });
+
+const positions = (controls: Element[]) =>
+  controls.map((control) => {
+    const { left, right, top, bottom } = control.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+
+for (const width of [320, 390, 1280]) {
+  test(`keeps help, confirmations and actions in reading order at ${width}px`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto(form);
+    const entry = page.getByRole("form");
+    await expect(entry).toBeVisible();
+    const [subject, notesBox, help, pin, review, save, restore] = await entry
+      .locator("input, textarea, small, button")
+      .evaluateAll(positions);
+    expect(subject.left).toBe(notesBox.left);
+    expect(subject.bottom).toBeLessThan(notesBox.top);
+    expect(notesBox.bottom).toBeLessThan(help.top);
+    expect(help.bottom).toBeLessThan(pin.top);
+    expect(pin.left).toBe(review.left);
+    expect(pin.bottom).toBeLessThan(review.top);
+    expect(review.bottom).toBeLessThan(save.top);
+    expect(save.top).toBe(restore.top);
+    expect(save.right).toBeLessThan(restore.left);
+    const confirmation = entry.getByLabel("I have reviewed");
+    await expect(confirmation).toHaveAccessibleName(
+      "I have reviewed these notes *"
+    );
+    const label = entry.getByText("I have reviewed these notes");
+    const [text, marker] = await label.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = [...range.getClientRects()];
+      return [lines[0].bottom, lines.at(-1)?.top];
+    });
+    expect(marker).toBeLessThan(text);
+    await confirmation.focus();
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    await page.keyboard.press(tab);
+    await expect(entry.getByRole("button", { name: "Save" })).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(entry.getByRole("button", { name: "Restore" })).toBeFocused();
+  });
+}
+
+test("aligns five short fields even when the first has help text", async ({
+  page,
+}) => {
+  const properties = {
+    title: {
+      type: "string",
+      title: "Title",
+      description: "Use a short, descriptive title.",
+    },
+    location: { type: "string", title: "Location" },
+    reference: { type: "string", title: "Reference" },
+    collection: { type: "string", title: "Collection" },
+    contact: { type: "string", title: "Contact" },
+  };
+  await page.route(`${form}stage.json`, (route) =>
+    route.fulfill({
+      json: {
+        ...notes,
+        data: {},
+        schema: {
+          ...notes.schema,
+          properties,
+          required: ["title", "location"],
+        },
+        layout: [
+          {
+            ...notes.layout[0],
+            fields: Object.keys(properties).map((key) => ({
+              ref: `#/properties/${key}`,
+            })),
+          },
+        ],
+      },
+    })
+  );
+  await page.goto(form);
+  const inputs = page.getByRole("textbox");
+  await expect(inputs).toHaveCount(5);
+  const [title, location, reference, collection, contact] =
+    await inputs.evaluateAll(positions);
+  expect(title.top).toBe(location.top);
+  expect(reference.top).toBe(collection.top);
+  expect(contact.top).toBeGreaterThan(collection.bottom);
+  expect(contact.left).toBe(title.left);
+  await page.setViewportSize({ width: 320, height: 850 });
+  const narrow = await inputs.evaluateAll(positions);
+  for (const [index, field] of narrow.slice(1).entries()) {
+    expect(field.top).toBeGreaterThan(narrow[index].bottom);
+  }
+});

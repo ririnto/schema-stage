@@ -197,7 +197,7 @@ const Control = ({
       <label id={`${id}-label`} htmlFor={id}>
         {property.title}
         {date && (field.timeZone === "local" ? " (local time)" : " (UTC)")}
-        {required && " *"}
+        {required && <span> *</span>}
       </label>
       {input}
       {property.description && (
@@ -302,21 +302,23 @@ export const StageForm = ({
           }
         />
       ))}
-      <button
-        className="stage-submit"
-        type="submit"
-        disabled={changed || node.disabled || (!submitFocused && submitHeld)}
-        aria-disabled={(submitFocused && submitHeld) || undefined}
-        onFocus={() => setSubmitFocused(true)}
-        onBlur={() => setSubmitFocused(false)}
-      >
-        {node.submit}
-      </button>
-      {node.reset && (
-        <button className="stage-reset" type="reset" disabled={busy}>
-          {node.reset}
+      <div className="stage-actions">
+        <button
+          className="stage-submit"
+          type="submit"
+          disabled={changed || node.disabled || (!submitFocused && submitHeld)}
+          aria-disabled={(submitFocused && submitHeld) || undefined}
+          onFocus={() => setSubmitFocused(true)}
+          onBlur={() => setSubmitFocused(false)}
+        >
+          {node.submit}
         </button>
-      )}
+        {node.reset && (
+          <button className="stage-reset" type="reset" disabled={busy}>
+            {node.reset}
+          </button>
+        )}
+      </div>
       {failed && (
         <small role="alert" className="stage-error">
           Submission failed. Try again.
