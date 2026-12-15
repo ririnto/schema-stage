@@ -134,6 +134,8 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 
 Grid cells have `id` and `label`. Each may include `annotation`, `tone`, `disabled`, and `selected`. Chart points use the same keys plus a nonnegative numeric `value`. The host supplies selection state in replacement documents. See the [matrix example](../examples/matrix.json).
 
+To distinguish repeated grid labels, set `labelContext` to nonblank plain text. A cell with `label: "Open"`, `annotation: "10:00"` and `labelContext: "Session A"` has the accessible name “Open 10:00 Session A”. Only the label and annotation appear on screen. The column header remains a separate description. Omit `labelContext` to use the visible text alone. Chart points do not accept this key.
+
 A grid cell can also declare `current` with one of the strings `"page"`, `"step"`, `"location"`, `"date"`, `"time"` or `"true"`. Use `"true"` for a generic current item. Omit the key on all other cells. Each grid allows at most one current cell, including disabled cells. Booleans and `"false"` are invalid.
 
 The host supplies [the current position](https://www.w3.org/TR/wai-aria-1.2/#aria-current) in each document. The renderer adds a short line and `aria-current` to that cell. Selection controls `aria-pressed` independently. The [steps example](../examples/steps.json) selects Start while Review is current. A cell can be both selected and current. Changing the marker leaves keyboard focus and the `select` event unchanged. Chart points do not accept `current`.

@@ -185,6 +185,13 @@ const Grid = ({
             disabled={cell.disabled}
             aria-current={cell.current}
             aria-describedby={node.headers ? columnId(index) : undefined}
+            aria-label={
+              cell.labelContext
+                ? [cell.label, cell.annotation, cell.labelContext]
+                    .filter(Boolean)
+                    .join(" ")
+                : undefined
+            }
             aria-pressed={Boolean(cell.selected)}
             data-tone={cell.tone}
             onClick={() =>

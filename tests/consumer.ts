@@ -32,6 +32,14 @@ match(
   render(steps),
   /<button[^>]*aria-current="step"[^>]*aria-pressed="false"/u
 );
+const [progress] = steps.layout;
+const cells = [
+  { id: "a", label: "Open", annotation: "10", labelContext: "A & B" },
+];
+match(
+  render({ ...steps, layout: [{ ...progress, cells }] }),
+  /aria-label="Open 10 A &amp; B"/u
+);
 deepStrictEqual(example.schema, meta.examples[0]);
 const html = render(example);
 for (const { $ref } of meta.$defs.Property.oneOf) {

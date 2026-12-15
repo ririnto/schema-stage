@@ -121,7 +121,7 @@ import { useState } from "react";
 import "@schema-stage/react/style.css";
 
 type Cell = Extract<StageNode, { type: "grid" }>["cells"][number];
-const slot: Cell = { id: "slot", label: "Morning", current: "time", selected: false };
+const slot: Cell = { id: "slot", label: "Morning", labelContext: "Session A", current: "time", selected: false };
 type Handler = SchemaStageProps["onEvent"];
 const events: string[] = [];
 const record: Handler = event => events.push(event.type);

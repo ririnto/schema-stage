@@ -599,6 +599,9 @@
                   "selected": {
                     "type": "boolean"
                   },
+                  "labelContext": {
+                    "$ref": "#/$defs/Label"
+                  },
                   "current": {
                     "description": "Identify the current item independently of selection.",
                     "type": "string",
