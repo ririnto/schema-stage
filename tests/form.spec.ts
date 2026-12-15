@@ -5,12 +5,12 @@ import schedule from "../examples/schedule.json" with { type: "json" };
 
 test.use({
   timezoneId: "America/New_York",
-  viewport: { width: 320, height: 820 },
+  viewport: { width: 320, height: 820 }
 });
 
 for (const colorScheme of ["dark", "light"] as const) {
   test(`edits local time explicitly at both clock transitions in ${colorScheme} mode`, async ({
-    page,
+    page
   }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto("/tests/form.html");
@@ -52,7 +52,7 @@ for (const colorScheme of ["dark", "light"] as const) {
 }
 
 test("keeps exact instants, resets by keyboard and blocks busy or disabled submissions", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html");
   const requests: import("@playwright/test").Route[] = [];
@@ -102,8 +102,8 @@ test("keeps exact instants, resets by keyboard and blocks busy or disabled submi
         type: "submit",
         event: "save",
         source: "meeting",
-        values: { ...schedule.data, note: "Edited" },
-      },
+        values: { ...schedule.data, note: "Edited" }
+      }
     ])
   );
   await expect.poll(() => requests.length).toBe(1);
@@ -115,7 +115,7 @@ test("keeps exact instants, resets by keyboard and blocks busy or disabled submi
 });
 
 test("reviews replacement data and keeps the exact occurrence after reset", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html");
   const start = page.getByLabel("Start (local time)").first();
@@ -139,7 +139,7 @@ test("reviews replacement data and keeps the exact occurrence after reset", asyn
 
 test("unlocks the form after a failed submission", async ({ page }) => {
   await page.route("**/schedule.json?refresh", (route) => route.abort(), {
-    times: 1,
+    times: 1
   });
   await page.goto("/tests/form.html");
   const save = page.getByRole("button", { name: "Save" });
@@ -152,13 +152,13 @@ test("unlocks the form after a failed submission", async ({ page }) => {
 
 for (const colorScheme of ["dark", "light"] as const) {
   test(`edits notes and confirms by keyboard in ${colorScheme} mode`, async ({
-    page,
+    page
   }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto("/tests/form.html?notes");
     const text = page.getByRole("textbox", { name: "Notes" });
     const confirm = page.getByRole("checkbox", {
-      name: "I have reviewed these notes",
+      name: "I have reviewed these notes"
     });
     const events = page.locator("output");
     const save = page.getByRole("button", { name: "Save" });
@@ -211,9 +211,9 @@ for (const colorScheme of ["dark", "light"] as const) {
             subject: "Garden",
             notes: "First\nSecond",
             pinned: false,
-            reviewed: true,
-          },
-        },
+            reviewed: true
+          }
+        }
       ])
     );
     await page.getByRole("button", { name: "Restore" }).press("Space");
@@ -224,7 +224,7 @@ for (const colorScheme of ["dark", "light"] as const) {
 }
 
 test("keeps line breaks visible and editable after an editor change", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?notes");
   const text = page.getByRole("textbox", { name: "Notes" });
@@ -241,13 +241,13 @@ test("keeps line breaks visible and editable after an editor change", async ({
 });
 
 test("requires a fresh check when an optional confirmation becomes required", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?notes");
   const toggle = page.getByText("Toggle confirmation requirement");
   const accept = page.getByText("Accept changes");
   const confirm = page.getByRole("checkbox", {
-    name: "I have reviewed these notes",
+    name: "I have reviewed these notes"
   });
   const save = page.getByRole("button", { name: "Save" });
   await toggle.click();
@@ -262,8 +262,8 @@ test("requires a fresh check when an optional confirmation becomes required", as
         type: "submit",
         event: "save",
         source: "entry",
-        values: { ...notes.data, pinned: false },
-      },
+        values: { ...notes.data, pinned: false }
+      }
     ])
   );
   await confirm.check();
@@ -278,10 +278,10 @@ test("requires a fresh check when an optional confirmation becomes required", as
 for (const outcome of ["success", "failure"] as const) {
   test(`keeps keyboard focus during a pending submission through ${outcome}`, async ({
     page,
-    browserName,
+    browserName
   }) => {
     await page.emulateMedia({
-      colorScheme: outcome === "success" ? "light" : "dark",
+      colorScheme: outcome === "success" ? "light" : "dark"
     });
     if (outcome === "failure") {
       await page.setViewportSize({ width: 1280, height: 800 });
@@ -330,7 +330,7 @@ for (const outcome of ["success", "failure"] as const) {
 
 test("preserves focus through a submission-only hold and respects reset", async ({
   page,
-  browserName,
+  browserName
 }) => {
   await page.goto("/tests/form.html");
   const toggle = page.getByText("Toggle submission");
@@ -364,7 +364,7 @@ test("preserves focus through a submission-only hold and respects reset", async 
 });
 
 test("keeps a pointer submission locked across overlapping holds", async ({
-  page,
+  page
 }) => {
   const requests: import("@playwright/test").Route[] = [];
   await page.route("**/schedule.json?refresh", (route) => {
@@ -393,7 +393,7 @@ test("keeps a pointer submission locked across overlapping holds", async ({
 
 test("requires native disabling when a changed definition interrupts a hold", async ({
   page,
-  browserName,
+  browserName
 }) => {
   await page.goto("/tests/form.html");
   const save = page.getByRole("button", { name: "Save" });
@@ -420,7 +420,7 @@ test("requires native disabling when a changed definition interrupts a hold", as
 });
 
 test("controlled parent observes edits and replaces or clears one value", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?controlled");
   const editor = page.getByRole("textbox", { name: "Notes" });
@@ -459,7 +459,7 @@ test("controlled parent observes edits and replaces or clears one value", async 
 });
 
 test("controlled drafts review changed definitions and do not route stale submissions", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?controlled");
   const editor = page.getByRole("textbox", { name: "Notes" });
@@ -487,8 +487,8 @@ test("controlled drafts review changed definitions and do not route stale submis
         type: "submit",
         event: "send",
         source: "ticket-form",
-        values: { category: "other", notes: "Keep this" },
-      },
+        values: { category: "other", notes: "Keep this" }
+      }
     ])
   );
   await page.getByText("Change document").click();
@@ -500,7 +500,7 @@ test("controlled drafts review changed definitions and do not route stale submis
 });
 
 test("controlled forms block edits and duplicate submissions while disabled or pending", async ({
-  page,
+  page
 }) => {
   const requests: import("@playwright/test").Route[] = [];
   await page.route("**/notes.json?controlled", (route) => {
@@ -531,7 +531,7 @@ test.describe("invalid submissions", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
   test("reveals the first enabled invalid field only on submit", async ({
-    page,
+    page
   }) => {
     await page.goto("/tests/form.html?blank");
     await page.addStyleTag({ content: "textarea { margin-bottom: 100vh }" });
@@ -547,7 +547,7 @@ test.describe("invalid submissions", () => {
     await expect(text).toBeFocused();
     await expect(text).toBeInViewport({ ratio: 1 });
     const hidden = await page.addStyleTag({
-      content: "textarea { visibility: hidden }",
+      content: "textarea { visibility: hidden }"
     });
     await save.click();
     await expect(confirm).toBeFocused();
@@ -563,10 +563,10 @@ test.describe("invalid submissions", () => {
   });
 
   test("keeps failed edits and clears validation after a successful retry", async ({
-    page,
+    page
   }) => {
     await page.route("**/notes.json?save", (route) => route.abort(), {
-      times: 1,
+      times: 1
     });
     await page.goto("/tests/form.html?blank");
     const text = page.getByRole("textbox", { name: "Notes" });

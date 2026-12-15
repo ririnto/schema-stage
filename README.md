@@ -39,7 +39,7 @@ import "@schema-stage/react/style.css";
 
 export function MatrixView({
   document,
-  select,
+  select
 }: {
   document: unknown;
   select: (cell: string) => void;

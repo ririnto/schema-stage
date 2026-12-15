@@ -5,5 +5,5 @@ import react from "ultracite/oxlint/react";
 export default defineConfig({
   env: core.env,
   extends: [core, react],
-  ignorePatterns: core.ignorePatterns,
+  ignorePatterns: core.ignorePatterns
 });

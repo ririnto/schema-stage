@@ -9,7 +9,7 @@ test.use({ offline: true });
 for (const width of [320, 390, 1280]) {
   test(`opens the bundled examples offline at ${width}px`, async ({
     page,
-    browserName,
+    browserName
   }) => {
     const requests: string[] = [];
     const errors: string[] = [];
@@ -32,7 +32,7 @@ for (const width of [320, 390, 1280]) {
     const matrix = page.getByRole("button", { name: "Matrix", exact: true });
     const notesButton = page.getByRole("button", {
       name: "Notes",
-      exact: true,
+      exact: true
     });
     await expect(matrix).toHaveAttribute("aria-pressed", "true");
     await expect(
@@ -71,7 +71,7 @@ for (const width of [320, 390, 1280]) {
 }
 
 test("a compact file fits beside the example controls at enlarged text sizes", async ({
-  page,
+  page
 }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto(preview);
@@ -90,7 +90,7 @@ test("a compact file fits beside the example controls at enlarged text sizes", a
 });
 
 test("isolates file, example, invalid document and event state", async ({
-  page,
+  page
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => {
@@ -113,9 +113,9 @@ test("isolates file, example, invalid document and event state", async ({
     buffer: Buffer.from(
       JSON.stringify({
         ...notes,
-        data: { ...notes.data, subject: "Fresh file" },
+        data: { ...notes.data, subject: "Fresh file" }
       })
-    ),
+    )
   });
   await expect(page.getByLabel("Subject")).toHaveValue("Fresh file");
   await expect(page.locator("pre")).toHaveText("No events yet.");
@@ -130,7 +130,7 @@ test("isolates file, example, invalid document and event state", async ({
   await page.getByLabel("Local document").setInputFiles({
     name: "broken.json",
     mimeType: "application/json",
-    buffer: Buffer.from("{}"),
+    buffer: Buffer.from("{}")
   });
   await expect(page.getByRole("alert")).toContainText("Invalid Stage");
   await expect(page.getByLabel("Subject")).toHaveCount(0);

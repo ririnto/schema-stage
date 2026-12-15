@@ -10,7 +10,7 @@ pnpm add @schema-stage/core
 import {
   createDraft,
   getFormState,
-  parseStageDocument,
+  parseStageDocument
 } from "@schema-stage/core";
 
 export function initialForm(input: unknown, formId: string) {

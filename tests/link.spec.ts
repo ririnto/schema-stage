@@ -8,7 +8,7 @@ const guide = "https://example.test/guide";
 
 test("supports keyboard navigation and browser history", async ({
   page,
-  context,
+  context
 }) => {
   await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
   await page.goto("/tests/form.html?links");
@@ -53,7 +53,7 @@ for (const value of [
   "https://user@example.test",
   "https:///example.test",
   "https://[",
-  "",
+  ""
 ]) {
   test(`revokes the previous href for "${value}"`, async ({ page }) => {
     await page.goto("/tests/form.html?links");
@@ -71,7 +71,7 @@ test.describe("Touch links", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
 
   test("keeps the destination available across theme changes", async ({
-    page,
+    page
   }) => {
     await page.route(guide, (route) => route.fulfill({ body: "Guide" }));
     await page.emulateMedia({ colorScheme: "light" });
@@ -89,7 +89,7 @@ test.describe("Touch links", () => {
 });
 
 test("hydrates local paths against the page origin despite a foreign base", async ({
-  page,
+  page
 }) => {
   const initialHref = "/guide?q=one#details";
   const html = renderToString(
@@ -108,7 +108,7 @@ test("hydrates local paths against the page origin despite a foreign base", asyn
     return route.fulfill({
       contentType: "text/html",
       body: `<!doctype html><base href="https://other.test/" target="_blank">
-        <main>${html}</main><script type="module" src="${script}"></script>`,
+        <main>${html}</main><script type="module" src="${script}"></script>`
     });
   });
   await page.route("**/guide?q=one*", (route) =>
@@ -118,7 +118,7 @@ test("hydrates local paths against the page origin despite a foreign base", asyn
   const url = new URL(initialHref, page.url()).href;
   const heading = page.getByRole("heading", {
     level: 2,
-    name: "Read the guide",
+    name: "Read the guide"
   });
   const link = heading.getByRole("link");
   await expect(link).toHaveAttribute("href", url);
@@ -133,14 +133,14 @@ test("hydrates local paths against the page origin despite a foreign base", asyn
 });
 
 test("preserves native heading typography, focus and link fallback", async ({
-  page,
+  page
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/tests/form.html?heading");
   const heading = page.getByRole("heading", {
     level: 2,
-    name: "Read the guide",
+    name: "Read the guide"
   });
   const root = heading.locator(":scope > span.schema-stage");
   await expect(root).toHaveAttribute("data-theme", "dark");
@@ -163,7 +163,7 @@ test("preserves native heading typography, focus and link fallback", async ({
 
 test("opens approved HTTPS links without an opener or referrer", async ({
   page,
-  context,
+  context
 }) => {
   await context.route(guide, (route) => route.fulfill({ body: "Guide" }));
   await page.goto("/tests/form.html?heading");
@@ -177,7 +177,7 @@ test("opens approved HTTPS links without an opener or referrer", async ({
   await expect(tab).toHaveURL(guide);
   expect(await tab.evaluate(() => [window.opener, document.referrer])).toEqual([
     null,
-    "",
+    ""
   ]);
   await page.getByLabel("Host destination").fill("/guide");
   await expect(link).toHaveCount(0);

@@ -85,13 +85,13 @@ const icons = {
       <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
     </>
   ),
-  dark: <path d="M21 14a9.3 9.3 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z" />,
+  dark: <path d="M21 14a9.3 9.3 0 0 1-11-11 9.1 9.1 0 1 0 11 11Z" />
 };
 
 export const ThemeControl = ({
   node,
   mode,
-  changeMode,
+  changeMode
 }: {
   node: ThemeNode;
   mode: ThemeMode;

@@ -29,7 +29,7 @@ Pass a `ReadonlyMap<string, { href: string; newTab?: boolean }>` as `links`. Eac
 ```tsx
 const links = new Map([
   ["start", { href: "/guide?q=one#details" }],
-  ["help", { href: "https://example.org/guide", newTab: true }],
+  ["help", { href: "https://example.org/guide", newTab: true }]
 ]);
 
 <SchemaStage document={document} links={links} onEvent={handleEvent} />;
@@ -84,7 +84,7 @@ return (
       timeline={{
         documentId: document.id,
         cursors: new Map([[node.id, cursor]]),
-        onChange: (_, next) => setCursor(next),
+        onChange: (_, next) => setCursor(next)
       }}
       onEvent={onEvent}
     />
@@ -107,14 +107,14 @@ By default, the renderer owns form edits. To read edits before submission, pass 
 import {
   createDraft,
   parseStageDocument,
-  updateDraft,
+  updateDraft
 } from "@schema-stage/core";
 import { SchemaStage, type SchemaStageProps } from "@schema-stage/react";
 import { useState } from "react";
 
 export function Notes({
   initialDocument,
-  onEvent,
+  onEvent
 }: {
   initialDocument: unknown;
   onEvent: SchemaStageProps["onEvent"];

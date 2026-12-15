@@ -129,7 +129,7 @@ type Plot = ReturnType<typeof prepare>["plots"][number];
 
 const TimeLabel = ({
   at,
-  state,
+  state
 }: {
   at: string;
   state: string | undefined;
@@ -166,7 +166,7 @@ const readout = (
     state ? `${state} ${timestamp(active)}` : timestamp(active),
     ...describe(values),
     ...(different ? [`Latest ${timestamp(latest)}`, ...describe(primary)] : []),
-    ...(preview ? [`Pinned ${timestamp(preview.pin)}`] : []),
+    ...(preview ? [`Pinned ${timestamp(preview.pin)}`] : [])
   ].join(", ");
   const header = compare ? (
     <span className="stage-time-pair">
@@ -203,15 +203,15 @@ const readout = (
     compare,
     readings: primary.map((value, i) => ({
       primary: compare ? `Latest ${value}` : value,
-      secondary: different ? `${state} · ${values[i]}` : null,
-    })),
+      secondary: different ? `${state} · ${values[i]}` : null
+    }))
   };
 };
 
 export const Timeline = ({
   node,
   onEvent,
-  timeline,
+  timeline
 }: {
   timeline: SchemaStageProps["timeline"];
   node: TimelineNode;
@@ -277,7 +277,7 @@ export const Timeline = ({
   const nearest = ({
     currentTarget,
     target: source,
-    clientX,
+    clientX
   }: PointerEvent<HTMLButtonElement>) => {
     const plot = compact
       ? source instanceof Element &&
@@ -398,7 +398,7 @@ export const Timeline = ({
             ArrowUp: Math.min(last, index + 1),
             ArrowDown: Math.max(0, index - 1),
             Home: 0,
-            End: last,
+            End: last
           };
           if (Object.hasOwn(keys, e.key)) {
             e.preventDefault();

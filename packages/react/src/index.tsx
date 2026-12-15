@@ -3,7 +3,7 @@ import {
   matchesCondition,
   parseStageDocument,
   reconcileDraft,
-  resolveValue,
+  resolveValue
 } from "@schema-stage/core";
 import type { StageEvent, StageNode, StageDraft } from "@schema-stage/core";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
@@ -42,7 +42,7 @@ interface ViewProps {
 
 const Chart = ({
   node,
-  onEvent,
+  onEvent
 }: {
   node: Extract<StageNode, { type: "chart" }>;
   onEvent: SchemaStageProps["onEvent"];
@@ -82,7 +82,7 @@ const Chart = ({
                   type: "point",
                   event,
                   source: node.id,
-                  point: point.id,
+                  point: point.id
                 })
               }
             >
@@ -102,7 +102,7 @@ const Chart = ({
 const Table = ({
   node,
   onEvent,
-  draft,
+  draft
 }: {
   node: Extract<StageNode, { type: "table" }>;
   onEvent: SchemaStageProps["onEvent"];
@@ -146,7 +146,7 @@ const Table = ({
                         type: "row",
                         event: action.event,
                         source: node.id,
-                        row: row.id,
+                        row: row.id
                       })
                     }
                   >
@@ -165,7 +165,7 @@ const Table = ({
 
 const Grid = ({
   node,
-  onEvent,
+  onEvent
 }: {
   node: Extract<StageNode, { type: "grid" }>;
   onEvent: SchemaStageProps["onEvent"];
@@ -178,7 +178,7 @@ const Grid = ({
       <div
         className="stage-grid-cells"
         style={{
-          gridTemplateColumns: `repeat(${node.columns}, minmax(2rem, 1fr))`,
+          gridTemplateColumns: `repeat(${node.columns}, minmax(2rem, 1fr))`
         }}
       >
         {node.headers?.map((header, index) => (
@@ -211,7 +211,7 @@ const Grid = ({
                 type: "select",
                 event: node.event,
                 source: node.id,
-                cell: cell.id,
+                cell: cell.id
               })
             }
           >
@@ -275,7 +275,7 @@ const resolveLink = (
 
 const Link = ({
   node,
-  links,
+  links
 }: {
   node: Extract<StageNode, { type: "link" }>;
   links: SchemaStageProps["links"];
@@ -302,7 +302,7 @@ const Link = ({
 
 const Text = ({
   node,
-  draft,
+  draft
 }: {
   node: Extract<StageNode, { type: "text" }>;
   draft: StageDraft;
@@ -441,7 +441,7 @@ export const SchemaStage = (props: SchemaStageProps) => {
   const theme = useTheme(parsed?.layout ?? []);
   const [snapshot, setSnapshot] = useState(() => ({
     source: props.draft,
-    current: props.draft ?? (parsed ? createDraft(parsed) : undefined),
+    current: props.draft ?? (parsed ? createDraft(parsed) : undefined)
   }));
   const uncontrolled =
     props.draft === undefined && props.onDraftChange === undefined;

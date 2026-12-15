@@ -58,7 +58,7 @@ const members = (pkg: Package) => [
           }
         )
       : [file]
-  ),
+  )
 ];
 
 const sameFiles = (actual: string[], expected: string[]) =>
@@ -116,7 +116,7 @@ const inspect = (pkg: Package, archive: string): Archive => {
     bytes,
     dependencies: manifest.dependencies,
     peerDependencies: manifest.peerDependencies,
-    repository,
+    repository
   };
 };
 

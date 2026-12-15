@@ -31,7 +31,7 @@ const request = async (url: string, accept = "application/json") => {
   const response = await fetch(url, {
     headers: { accept, "cache-control": "no-cache" },
     redirect: "error",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(10_000)
   });
   if (response.status === 404) {
     return;
@@ -194,7 +194,7 @@ const status = async (pkg: Archive, previous?: string) => {
     readJSON<Manifest>(`${url}/${version}`),
     readJSON<Listing>(url, install),
     readJSON<Listing>(url),
-    readTags(name),
+    readTags(name)
   ]);
   if (!(tags && listing && metadata)) {
     return;

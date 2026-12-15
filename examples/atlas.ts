@@ -23,8 +23,8 @@ export const selectReading = (id: string) => {
         ...node,
         cells: node.cells.map((item) => ({
           ...item,
-          selected: item.id === id,
-        })),
+          selected: item.id === id
+        }))
       };
     }
     if (node.type === "chart") {
@@ -32,8 +32,8 @@ export const selectReading = (id: string) => {
         ...node,
         points: node.points.map((point) => ({
           ...point,
-          selected: point.id === id,
-        })),
+          selected: point.id === id
+        }))
       };
     }
     return node;
@@ -43,6 +43,6 @@ export const selectReading = (id: string) => {
     data: { selection: cell.label, reading: cell.annotation },
     layout: atlas.layout.map((node) =>
       node === signals ? { ...signals, children } : node
-    ),
+    )
   };
 };

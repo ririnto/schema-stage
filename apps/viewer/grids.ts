@@ -6,7 +6,7 @@ const reveal = (grid: HTMLElement, target: Element | null) => {
   const area = grid.getBoundingClientRect();
   if (cell.right > area.right || cell.left < area.left) {
     grid.scrollBy({
-      left: cell.left - area.left + (cell.width - area.width) / 2,
+      left: cell.left - area.left + (cell.width - area.width) / 2
     });
   }
 };
@@ -78,7 +78,7 @@ export const observeGrids = (root: HTMLDivElement | null) => {
     subtree: true,
     childList: true,
     characterData: true,
-    attributeFilter: ["aria-pressed"],
+    attributeFilter: ["aria-pressed"]
   });
   sync();
   return () => {

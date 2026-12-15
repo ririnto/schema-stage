@@ -13,7 +13,7 @@ export const Weather = () => {
   const [cursors, setCursors] = useState(
     new Map<string, TimelineCursor>([
       [harbor.id, null],
-      [other.id, null],
+      [other.id, null]
     ])
   );
   const [changes, setChanges] = useState(0);
@@ -27,10 +27,10 @@ export const Weather = () => {
     ...harbor,
     points,
     ...(version === "compact" && {
-      compact: { sparklines: [air.id, wind.id] },
+      compact: { sparklines: [air.id, wind.id] }
     }),
     ...(version !== "initial" &&
-      version !== "compact" && { previewWhilePinned }),
+      version !== "compact" && { previewWhilePinned })
   };
   const layout =
     version === "reorder"
@@ -39,7 +39,7 @@ export const Weather = () => {
   const document = {
     ...weather,
     id: version === "replace" ? "next" : weather.id,
-    layout,
+    layout
   };
   const select = (id: string, next: TimelineCursor) =>
     setCursors((previous) => new Map(previous).set(id, next));
@@ -81,7 +81,7 @@ export const Weather = () => {
           onChange: (id, next) => {
             setChanges((n) => n + 1);
             select(id, next);
-          },
+          }
         }}
         onEvent={(event) => {
           if (event.type === "point") {

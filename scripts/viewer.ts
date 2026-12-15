@@ -32,7 +32,7 @@ const contentTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml",
+  ".svg": "image/svg+xml"
 };
 
 const submission = z.strictObject({
@@ -46,8 +46,8 @@ const submission = z.strictObject({
       return length >= 3 && length <= 120;
     }),
     pinned: z.boolean(),
-    reviewed: z.literal(true),
-  }),
+    reviewed: z.literal(true)
+  })
 });
 
 const selection = z.discriminatedUnion("type", [
@@ -55,19 +55,19 @@ const selection = z.discriminatedUnion("type", [
     type: z.literal("select"),
     event: z.literal("select-cell"),
     source: z.literal("readings"),
-    cell: z.string().refine((id) => cells.has(id)),
+    cell: z.string().refine((id) => cells.has(id))
   }),
   z.strictObject({
     type: z.literal("point"),
     event: z.literal("select-peak"),
     source: z.literal("peaks"),
-    point: z.string().refine((id) => points.has(id)),
+    point: z.string().refine((id) => points.has(id))
   }),
   z.strictObject({
     type: z.literal("action"),
     event: z.literal("reset"),
-    source: z.literal("reset"),
-  }),
+    source: z.literal("reset")
+  })
 ]);
 
 const handleEvent = async (
@@ -128,7 +128,7 @@ createServer(async (request, response) => {
     response.writeHead(status, {
       "Content-Type": type,
       "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
+      "X-Content-Type-Options": "nosniff"
     });
     response.end(body);
   };
@@ -158,7 +158,7 @@ createServer(async (request, response) => {
           "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'",
         "Content-Type":
           contentTypes[path.extname(file)] ?? "application/octet-stream",
-        "X-Content-Type-Options": "nosniff",
+        "X-Content-Type-Options": "nosniff"
       });
       response.end(content);
       return;

@@ -58,7 +58,7 @@ describe("schema-stage CLI", () => {
       [{ ...sample, breakBefore: true }, next],
       [{ ...sample, value: null }, resumed],
       [{ ...sample, point: "unknown" }],
-      [{ ...sample, value: "0" }],
+      [{ ...sample, value: "0" }]
     ]) {
       const layout = [{ ...node, series: [{ ...series, samples }] }];
       const result = run(["check"], JSON.stringify({ ...timeline, layout }));
@@ -76,10 +76,10 @@ describe("schema-stage CLI", () => {
         layout: [
           {
             ...notes.layout[0],
-            fields: [{ ref: "#/properties/pinned", multiline: true }],
-          },
-        ],
-      },
+            fields: [{ ref: "#/properties/pinned", multiline: true }]
+          }
+        ]
+      }
     ]) {
       expect(run(["check"], JSON.stringify(invalid)).status).toBe(1);
     }

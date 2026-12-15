@@ -17,11 +17,11 @@ const render = (documentId: string, id: string, instant: string) =>
         cursors: new Map([[id, { at: instant, pinned: true }]]),
         onChange: () => {
           throw new Error("Unexpected cursor change");
-        },
+        }
       },
       onEvent: () => {
         throw new Error("Unexpected event");
-      },
+      }
     })
   );
 
@@ -30,7 +30,7 @@ test("server rendering scopes a controlled instant to a document and timeline", 
   for (const html of [
     render("other", node.id, at),
     render(weather.id, "other", at),
-    render(weather.id, node.id, "2026-02-12T09:01:00Z"),
+    render(weather.id, node.id, "2026-02-12T09:01:00Z")
   ]) {
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain("18:00:00 UTC");
@@ -38,7 +38,7 @@ test("server rendering scopes a controlled instant to a document and timeline", 
 });
 
 test("a sibling selector and two plots share only their own inspection", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?weather");
   const plots = page.getByRole("button", { name: /Pin reading/u });
@@ -81,7 +81,7 @@ test("a sibling selector and two plots share only their own inspection", async (
 });
 
 test("inspection over a controlled pin stays local until activation", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?weather");
   const version = page.getByLabel("Document", { exact: true });
@@ -134,7 +134,7 @@ test("inspection over a controlled pin stays local until activation", async ({
 });
 
 test("a canceled pointer leaves the pinned reading available for assistive activation", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?weather");
   await page.getByLabel("Document", { exact: true }).selectOption("compare");
@@ -154,7 +154,7 @@ test("a canceled pointer leaves the pinned reading available for assistive activ
 });
 
 test("a refresh or host replacement cannot revive an old preview or press", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?weather");
   const version = page.getByLabel("Document", { exact: true });
@@ -196,7 +196,7 @@ test("a refresh or host replacement cannot revive an old preview or press", asyn
 });
 
 test("a new controlled pin cancels a pending sparkline click", async ({
-  page,
+  page
 }) => {
   await page.goto("/tests/form.html?weather");
   await page.getByLabel("Document", { exact: true }).selectOption("compact");
@@ -217,7 +217,7 @@ test("a new controlled pin cancels a pending sparkline click", async ({
 });
 
 test("a fractional pointer position pins the previewed instant", async ({
-  page,
+  page
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tests/form.html?weather");
@@ -238,7 +238,7 @@ test("a fractional pointer position pins the previewed instant", async ({
 
 for (const press of ["Space", "pointer"]) {
   test(`refresh during ${press} cannot pin a replacement instant`, async ({
-    page,
+    page
   }) => {
     await page.goto("/tests/form.html?weather");
     const selector = page.getByLabel("Instant");
@@ -287,7 +287,7 @@ for (const press of ["Space", "pointer"]) {
 test.describe("Touch selection", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test("a repeat tap emits another event without echoing the cursor", async ({
-    page,
+    page
   }) => {
     await page.goto("/tests/form.html?weather");
     const plot = page.getByRole("button", { name: /Pin reading/u }).first();

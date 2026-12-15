@@ -7,7 +7,7 @@ const guide = {
   type: "link",
   id: "guide",
   destination: "help",
-  label: "Read the guide",
+  label: "Read the guide"
 };
 const heading = { ...steps, events: [], layout: [guide] };
 const resources = {
@@ -23,16 +23,16 @@ const resources = {
           type: "link",
           id: "more",
           destination: "unknown",
-          label: "More",
-        },
-      ],
-    },
-  ],
+          label: "More"
+        }
+      ]
+    }
+  ]
 };
 
 export const Links = ({
   inline = false,
-  initialHref = "https://example.test/guide",
+  initialHref = "https://example.test/guide"
 }: {
   initialHref?: string;
   inline?: boolean;

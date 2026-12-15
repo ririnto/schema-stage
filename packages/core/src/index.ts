@@ -8,7 +8,7 @@ export type {
   StageValue,
   StageValues,
   ThemeMode,
-  Tone,
+  Tone
 } from "./contract.js";
 export {
   createDraft,
@@ -17,6 +17,6 @@ export {
   resolveValue,
   updateDraft,
   reconcileDraft,
-  type StageDraft,
+  type StageDraft
 } from "./state.js";
 export { parseStageDocument } from "./validate.js";

@@ -7,7 +7,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
-  writeFileSync,
+  writeFileSync
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -19,7 +19,7 @@ import {
   archivePath,
   checkedArchives,
   packages,
-  packed,
+  packed
 } from "../.github/scripts/archive.ts";
 import demo from "../apps/demo/package.json" with { type: "json" };
 import viewer from "../apps/viewer/package.json" with { type: "json" };
@@ -31,7 +31,7 @@ beforeAll(() => {
     ...packages.flatMap(({ name }) => ["--filter", name]),
     "pack",
     "--pack-destination",
-    "artifacts",
+    "artifacts"
   ]);
 }, 60_000);
 
@@ -61,14 +61,14 @@ it(
           "--provenance",
           "--access",
           "public",
-          archive,
+          archive
         ],
         { encoding: "utf-8", env: { ...process.env, GIT_ALLOW_PROTOCOL: "" } }
       );
       expect(JSON.parse(result)[name]).toMatchObject({
         name,
         version,
-        integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}`,
+        integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}`
       });
     }
   }
@@ -109,7 +109,7 @@ it.each([
   { dependencies: { [core.name]: `^${core.version}` } },
   { optionalDependencies: { [core.name]: core.version } },
   { bin: { "schema-stage": "./other.js" } },
-  { publishConfig: { tag: "other" } },
+  { publishConfig: { tag: "other" } }
 ])("rejects an altered leaf package %j", (change) => {
   const { cwd, directory, archive } = archiveFixture();
   execFileSync("tar", ["-xzf", archive], { cwd });
@@ -118,7 +118,7 @@ it.each([
     manifest,
     JSON.stringify({
       ...JSON.parse(readFileSync(manifest, "utf-8")),
-      ...change,
+      ...change
     })
   );
   const entries = execFileSync("tar", ["-tzf", archive], { encoding: "utf-8" })
@@ -136,7 +136,7 @@ it("rejects missing and duplicate files in a release archive", () => {
   const entries = [
     "package/package.json",
     "package/README.md",
-    "package/CHANGELOG.md",
+    "package/CHANGELOG.md"
   ];
   execFileSync("tar", ["-czf", archive, ...entries], { cwd });
   expect(() => checkedArchives(directory)).toThrow(
@@ -149,7 +149,7 @@ it("rejects missing and duplicate files in a release archive", () => {
       archive,
       ...entries,
       "package/dist/index.js",
-      "package/dist/index.js",
+      "package/dist/index.js"
     ],
     { cwd }
   );
@@ -181,8 +181,8 @@ it(
             zod: packed(core).dependencies.zod,
             "@types/react": reactVersion.split(".")[0],
             react: reactVersion,
-            "react-dom": reactVersion,
-          },
+            "react-dom": reactVersion
+          }
         })
       );
       writeFileSync(
@@ -235,14 +235,14 @@ type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaSta
           "--strict",
           "--jsx",
           "react-jsx",
-          "view.tsx",
+          "view.tsx"
         ],
         { cwd, stdio: "inherit" }
       );
       const command = path.join(cwd, "node_modules", ".bin", "schema-stage");
       for (const [target, file] of [
         ["meta", "meta-schema.json"],
-        ["document", "schema.json"],
+        ["document", "schema.json"]
       ]) {
         const output = execFileSync(command, ["schema", target], { cwd });
         expect(
@@ -258,7 +258,7 @@ type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaSta
       expect(
         spawnSync(command, ["check"], {
           cwd,
-          input: readFileSync("examples/schedule.json"),
+          input: readFileSync("examples/schedule.json")
         }).status
       ).toBe(0);
       expect(
@@ -274,7 +274,7 @@ type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaSta
       const invalid = spawnSync(command, ["check"], {
         cwd,
         input: '{"value":"unrecognized"}',
-        encoding: "utf-8",
+        encoding: "utf-8"
       });
       expect(invalid.status).toBe(1);
       expect(invalid.stderr).toBe("Input 1: schema mismatch\n");
@@ -290,7 +290,7 @@ type RejectedPairs = ExpectNever<Extract<MissingChange | MissingDraft, SchemaSta
           "--disallow-code-generation-from-strings",
           "--import",
           "./jitless.mjs",
-          "consumer.ts",
+          "consumer.ts"
         ],
         { cwd, input }
       );

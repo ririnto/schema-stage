@@ -25,17 +25,17 @@ const base = {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     type: "object",
     additionalProperties: false,
-    properties: {},
+    properties: {}
   },
   data: {},
-  layout: [button],
+  layout: [button]
 };
 const text = { id: "copy", type: "text", value: "Test" };
 const link = {
   id: "help",
   type: "link",
   label: "Help",
-  destination: "guide.start",
+  destination: "guide.start"
 };
 const statusNode = { id: "state", type: "status", label: "Ready" };
 const grid = {
@@ -44,14 +44,14 @@ const grid = {
   title: "Grid",
   columns: 2,
   event: "send",
-  cells: [{ id: "a", label: "A" }],
+  cells: [{ id: "a", label: "A" }]
 };
 const table = {
   type: "table",
   id: "table",
   title: "Rows",
   columns: [{ id: "a", label: "A" }],
-  rows: [{ id: "row", cells: [{ value: 42 }] }],
+  rows: [{ id: "row", cells: [{ value: 42 }] }]
 };
 
 describe("the shipped draft 2020-12 contract", () => {
@@ -64,7 +64,7 @@ describe("the shipped draft 2020-12 contract", () => {
     steps,
     timeline,
     firstReading,
-    base,
+    base
   ])("accepts $id with both validators", (document) => {
     expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
     expect(
@@ -86,9 +86,9 @@ describe("the shipped draft 2020-12 contract", () => {
         {
           ...statusNode,
           id: "named",
-          live: { mode: "assertive", name: "Progress" },
-        },
-      ],
+          live: { mode: "assertive", name: "Progress" }
+        }
+      ]
     };
     expect(validate(document)).toBe(true);
     expect(parseStageDocument(document)).toEqual(document);
@@ -117,8 +117,8 @@ describe("the shipped draft 2020-12 contract", () => {
         ...base,
         layout: [
           { ...grid, cells },
-          { ...grid, id: "other", cells },
-        ],
+          { ...grid, id: "other", cells }
+        ]
       };
       expect(validate(document)).toBe(true);
       expect(parseStageDocument(document)).toEqual(document);
@@ -129,7 +129,7 @@ describe("the shipped draft 2020-12 contract", () => {
     (current) => {
       const document = {
         ...base,
-        layout: [{ ...grid, cells: [{ id: "a", label: "A", current }] }],
+        layout: [{ ...grid, cells: [{ id: "a", label: "A", current }] }]
       };
       expect(validate(document)).toBe(false);
       expect(() => parseStageDocument(document)).toThrow(TypeError);
@@ -170,10 +170,10 @@ describe("the shipped draft 2020-12 contract", () => {
           ...grid,
           cells: [
             { id: "a", label: "A", current: "date" },
-            { id: "b", label: "B", current: "step", disabled: true },
-          ],
-        },
-      ],
+            { id: "b", label: "B", current: "step", disabled: true }
+          ]
+        }
+      ]
     },
     {
       layout: [
@@ -181,9 +181,9 @@ describe("the shipped draft 2020-12 contract", () => {
           type: "chart",
           id: "chart",
           title: "Chart",
-          points: [{ id: "a", label: "A", value: 1, current: "step" }],
-        },
-      ],
+          points: [{ id: "a", label: "A", value: 1, current: "step" }]
+        }
+      ]
     },
     {
       layout: [
@@ -191,25 +191,25 @@ describe("the shipped draft 2020-12 contract", () => {
           type: "chart",
           id: "chart",
           title: "Chart",
-          points: [{ id: "a", label: "A", value: 1, labelContext: "Morning" }],
-        },
-      ],
+          points: [{ id: "a", label: "A", value: 1, labelContext: "Morning" }]
+        }
+      ]
     },
     { schema: { ...base.schema, additionalProperties: true } },
     {
       schema: {
         ...base.schema,
-        properties: { choice: { $ref: "other.json" } },
-      },
+        properties: { choice: { $ref: "other.json" } }
+      }
     },
     {
       schema: {
         ...base.schema,
         properties: {
-          value: { type: "string", title: "Value", pattern: "unsafe" },
-        },
-      },
-    },
+          value: { type: "string", title: "Value", pattern: "unsafe" }
+        }
+      }
+    }
   ])("rejects unsupported structure %j", (change) => {
     const document = { ...base, ...change };
     expect(validate(document)).toBe(false);
@@ -245,7 +245,7 @@ describe("the standalone field meta-schema", () => {
     {
       type: "string",
       format: "date-time",
-      oneOf: [{ const: "today", title: "Now" }],
+      oneOf: [{ const: "today", title: "Now" }]
     },
     { type: "string", format: "email" },
     { type: "string", maxLength: 4, oneOf: [{ const: "a", title: "A" }] },
@@ -256,19 +256,19 @@ describe("the standalone field meta-schema", () => {
       type: "string",
       oneOf: [
         { const: "a", title: "A" },
-        { const: "a", title: "A" },
-      ],
+        { const: "a", title: "A" }
+      ]
     },
     { type: "number", minimum: 0, oneOf: [{ const: 1, title: "One" }] },
     { type: "number", oneOf: [{ const: "1", title: "One" }] },
     { type: "integer", maximum: 0, oneOf: [{ const: 0, title: "Zero" }] },
     { type: "object", properties: {} },
     { type: "array" },
-    { type: "string", pattern: "^a" },
+    { type: "string", pattern: "^a" }
   ])("rejects unsupported field %j at both schema boundaries", (property) => {
     const fields = {
       ...base.schema,
-      properties: { item: { title: "Item", ...property } },
+      properties: { item: { title: "Item", ...property } }
     };
     const document = { ...base, schema: fields };
     expect(validateMeta(fields)).toBe(false);
@@ -281,7 +281,7 @@ describe("the standalone field meta-schema", () => {
     { additionalProperties: true },
     { properties: { prototype: { type: "boolean", title: "Flag" } } },
     { required: ["label", "label"] },
-    { $ref: "other.json" },
+    { $ref: "other.json" }
   ])("rejects unsupported schema structure %j", (change) => {
     const fields = { ...controls.schema, ...change };
     expect(validateMeta(fields)).toBe(false);
@@ -316,7 +316,7 @@ describe("the standalone field meta-schema", () => {
         "timeline",
         "table",
         "link",
-        "status",
+        "status"
       ])
     );
     expect(meta.$defs).not.toHaveProperty("Node");
@@ -333,14 +333,14 @@ describe("timeline measurements", () => {
     id: "weather",
     title: "Weather",
     points: [first, last],
-    series: [row],
+    series: [row]
   };
 
   it.each([
     { sparklines: ["surface"] },
     { sparklines: ["air"], showLatest: true },
     { sparklines: [] },
-    { sparklines: [], showLatest: true },
+    { sparklines: [], showLatest: true }
   ])("preserves compact series order and readings with %j", (compact) => {
     const series = [row, { ...row, id: "surface", label: "Surface" }];
     const input = { ...base, layout: [{ ...node, series, compact }] };
@@ -363,8 +363,8 @@ describe("timeline measurements", () => {
       ...base,
       layout: [
         node,
-        { ...node, id: "second", event: "send", series: [{ ...row, samples }] },
-      ],
+        { ...node, id: "second", event: "send", series: [{ ...row, samples }] }
+      ]
     };
     expect(validate(document)).toBe(true);
     expect(parseStageDocument(document)).toEqual(document);
@@ -377,7 +377,7 @@ describe("timeline measurements", () => {
       "2023-02-29T00:00:00Z",
       "2024-03-01T00:00:00+01:00",
       "2024-03-01T00:00Z",
-      "2024-03-01T00:00:00.123Z",
+      "2024-03-01T00:00:00.123Z"
     ].map((at) => ({ points: [first, { ...last, at }] })),
     { compact: true },
     { compact: {} },
@@ -396,13 +396,11 @@ describe("timeline measurements", () => {
     { series: [{ ...row, unit: " " }] },
     { series: [{ ...row, samples: [] }] },
     {
-      series: [
-        { ...row, samples: Array.from({ length: 2049 }, () => reading) },
-      ],
+      series: [{ ...row, samples: Array.from({ length: 2049 }, () => reading) }]
     },
     { series: [{ ...row, samples: [{ point: "a" }] }] },
     { series: [{ ...row, samples: [{ ...reading, value: "0" }] }] },
-    { series: [{ ...row, samples: [{ ...reading, extra: true }] }] },
+    { series: [{ ...row, samples: [{ ...reading, extra: true }] }] }
   ])("rejects malformed or unbounded input %# in both validators", (change) => {
     const input = { ...base, layout: [{ ...node, ...change }] };
     expect(validate(input)).toBe(false);
@@ -418,7 +416,7 @@ describe("timeline measurements", () => {
     { series: [row, row] },
     { series: [{ ...row, samples: [reading, { ...reading, value: null }] }] },
     { series: [{ ...row, samples: [{ point: "other", value: -1 }] }] },
-    { event: "unknown" },
+    { event: "unknown" }
   ])("rejects conflicting times or references %#", (change) => {
     expect(() =>
       parseStageDocument({ ...base, layout: [{ ...node, ...change }] })
@@ -429,13 +427,13 @@ describe("timeline measurements", () => {
   const resumed = { ...reading, breakBefore: true };
   const withSamples = (samples: unknown[]) => ({
     ...base,
-    layout: [{ ...node, series: [{ ...row, samples }] }],
+    layout: [{ ...node, series: [{ ...row, samples }] }]
   });
 
   it("preserves the raw measurement alongside a bounded readout", () => {
     const input = withSamples([
       before,
-      { ...resumed, value: 12.34567, display: "𝟙".repeat(64) },
+      { ...resumed, value: 12.34567, display: "𝟙".repeat(64) }
     ]);
     expect(validate(input)).toBe(true);
     expect(parseStageDocument(input)).toEqual(input);
@@ -448,7 +446,7 @@ describe("timeline measurements", () => {
     null,
     0,
     false,
-    { ref: "#/properties/value" },
+    { ref: "#/properties/value" }
   ])("rejects invalid sample display %j", (display) => {
     const input = withSamples([{ ...reading, display }]);
     expect(validate(input)).toBe(false);
@@ -487,7 +485,7 @@ describe("timeline measurements", () => {
     [resumed],
     [{ ...before, value: null }, resumed],
     [before, { ...resumed, point: "unknown" }],
-    [before, reading, resumed],
+    [before, reading, resumed]
   ])("rejects an unresolved or duplicate break boundary %#", (...samples) => {
     expect(() => parseStageDocument(withSamples(samples))).toThrow(TypeError);
   });
@@ -497,7 +495,7 @@ describe("timeline measurements", () => {
       type: "chart",
       id: "bars",
       title: "Bars",
-      points: [{ id: "a", label: "A", value: null }],
+      points: [{ id: "a", label: "A", value: null }]
     };
     const input = { ...base, layout: [chart] };
     expect(validate(input)).toBe(false);
@@ -515,14 +513,14 @@ describe("bindings and event semantics", () => {
         {
           type: "group",
           id: "outer",
-          children: [{ ...button, event: "other" }],
-        },
-      ],
+          children: [{ ...button, event: "other" }]
+        }
+      ]
     },
     {
       layout: [
-        { ...button, when: { ref: "#/properties/missing", const: true } },
-      ],
+        { ...button, when: { ref: "#/properties/missing", const: true } }
+      ]
     },
     { layout: [{ ...text, value: { ref: "#/properties/absent" } }] },
     { layout: [{ ...grid, headers: ["One"] }] },
@@ -534,17 +532,17 @@ describe("bindings and event semantics", () => {
           ...table,
           actionsLabel: "Actions",
           rows: [
-            { ...table.rows[0], actions: [{ label: "Click", event: "other" }] },
-          ],
-        },
-      ],
+            { ...table.rows[0], actions: [{ label: "Click", event: "other" }] }
+          ]
+        }
+      ]
     },
     { schema: { ...base.schema, required: ["unknown"] } },
     { data: { extra: true } },
     { data: JSON.parse('{"__proto__":true}') },
     { data: { constructor: false } },
     { data: { prototype: false } },
-    { data: { extra: undefined } },
+    { data: { extra: undefined } }
   ])("rejects unsafe or inconsistent input %j", (change) => {
     expect(() => parseStageDocument({ ...base, ...change })).toThrow(TypeError);
   });
@@ -558,13 +556,13 @@ describe("bindings and event semantics", () => {
       type: "string",
       oneOf: [
         { const: "x", title: "First" },
-        { const: "x", title: "Second" },
-      ],
-    },
+        { const: "x", title: "Second" }
+      ]
+    }
   ])("checks relationships beyond structural validation for %j", (property) => {
     const fields = {
       ...base.schema,
-      properties: { key: { ...property, title: "Key" } },
+      properties: { key: { ...property, title: "Key" } }
     };
     const document = { ...base, schema: fields };
     expect(validateMeta(fields)).toBe(true);
@@ -577,7 +575,7 @@ describe("bindings and event semantics", () => {
     (token) => {
       const document = {
         ...base,
-        layout: [{ ...text, value: { ref: `#/properties/${token}` } }],
+        layout: [{ ...text, value: { ref: `#/properties/${token}` } }]
       };
       expect(validate(document)).toBe(false);
       expect(() => parseStageDocument(document)).toThrow(TypeError);
@@ -589,13 +587,13 @@ describe("bindings and event semantics", () => {
       type: "string",
       title: "Kind",
       oneOf: [{ const: "one", title: "One" }],
-      default: "one",
+      default: "one"
     };
     expect(() =>
       parseStageDocument({
         ...base,
         schema: { ...base.schema, properties: { kind: choice } },
-        data: { kind: "other" },
+        data: { kind: "other" }
       })
     ).toThrow(TypeError);
   });
@@ -608,8 +606,8 @@ describe("bindings and event semantics", () => {
         schema: {
           ...base.schema,
           properties: {
-            visible: { type: "boolean", title: "Visible", default: true },
-          },
+            visible: { type: "boolean", title: "Visible", default: true }
+          }
         },
         layout: [
           {
@@ -618,9 +616,9 @@ describe("bindings and event semantics", () => {
             title: "Settings",
             submit: "Save",
             event: "send",
-            fields: [{ ref, when: { ref, const: true } }],
-          },
-        ],
+            fields: [{ ref, when: { ref, const: true } }]
+          }
+        ]
       })
     ).toThrow(TypeError);
   });
@@ -632,7 +630,7 @@ it.each([
   { submitDisabled: 1 },
   { fields: [{ ref: "#/properties/start", timeZone: "unknown" }] },
   { fields: [{ ref: "#/properties/start", disabled: "false" }] },
-  { fields: [{ ref: "#/properties/note", multiline: "true" }] },
+  { fields: [{ ref: "#/properties/note", multiline: "true" }] }
 ])("rejects invalid form controls %j", (change) => {
   const view = { ...schedule, layout: [{ ...schedule.layout[0], ...change }] };
   expect(validate(view)).toBe(false);
@@ -645,9 +643,9 @@ it("keeps time-zone presentation on date-time bindings only", () => {
     layout: [
       {
         ...schedule.layout[0],
-        fields: [{ ref: "#/properties/note", timeZone: "local" }],
-      },
-    ],
+        fields: [{ ref: "#/properties/note", timeZone: "local" }]
+      }
+    ]
   };
   expect(validate(view)).toBe(true);
   expect(() => parseStageDocument(view)).toThrow("date-time");
@@ -655,8 +653,8 @@ it("keeps time-zone presentation on date-time bindings only", () => {
     validateMeta({
       ...schedule.schema,
       properties: {
-        start: { ...schedule.schema.properties.start, timeZone: "local" },
-      },
+        start: { ...schedule.schema.properties.start, timeZone: "local" }
+      }
     })
   ).toBe(false);
 });
@@ -666,13 +664,13 @@ it.each([
   { type: "integer" },
   { type: "number" },
   { type: "string", format: "date-time" },
-  { type: "string", oneOf: [{ const: "a", title: "A" }] },
+  { type: "string", oneOf: [{ const: "a", title: "A" }] }
 ])("rejects a multiline declaration on %j even when false", (property) => {
   const view = {
     ...base,
     schema: {
       ...base.schema,
-      properties: { field: { ...property, title: "Field" } },
+      properties: { field: { ...property, title: "Field" } }
     },
     layout: [
       {
@@ -681,9 +679,9 @@ it.each([
         title: "Settings",
         submit: "Save",
         event: "send",
-        fields: [{ ref: "#/properties/field", multiline: false }],
-      },
-    ],
+        fields: [{ ref: "#/properties/field", multiline: false }]
+      }
+    ]
   };
   expect(validate(view)).toBe(true);
   expect(() => parseStageDocument(view)).toThrow("plain string");
@@ -697,11 +695,11 @@ it("uses the standard boolean const constraint for supplied values", () => {
         type: "boolean",
         const: true,
         default: true,
-        title: "Confirm",
+        title: "Confirm"
       },
-      enabled: { type: "boolean", title: "Enabled" },
+      enabled: { type: "boolean", title: "Enabled" }
     },
-    required: ["confirmed", "enabled"],
+    required: ["confirmed", "enabled"]
   };
   const view = { ...base, schema: fields, data: { enabled: false } };
   expect(validateMeta(fields)).toBe(true);

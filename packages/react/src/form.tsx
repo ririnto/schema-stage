@@ -52,7 +52,7 @@ const TextInput = ({
   input,
   multiline,
   update,
-  value,
+  value
 }: {
   input: Pick<
     InputHTMLAttributes<HTMLInputElement>,
@@ -69,7 +69,7 @@ const TextInput = ({
 }) => {
   const [textareaFocused, setTextareaFocused] = useState(false);
   const onChange = ({
-    currentTarget,
+    currentTarget
   }: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     update(currentTarget.value);
   return multiline || /[\r\n]/u.test(value) || textareaFocused ? (
@@ -90,7 +90,7 @@ const Control = ({
   field,
   update,
   attempted,
-  busy,
+  busy
 }: {
   field: Field;
   update: (value: StageValue | undefined) => void;
@@ -108,7 +108,7 @@ const Control = ({
     "aria-invalid": Boolean(error),
     "aria-describedby": property.description ? `${id}-description` : undefined,
     "aria-errormessage": error ? `${id}-error` : undefined,
-    "data-invalid": field.invalid,
+    "data-invalid": field.invalid
   };
   let input;
   if (property.type === "boolean") {
@@ -216,7 +216,7 @@ export const StageForm = ({
   node,
   draft,
   onChange,
-  onEvent,
+  onEvent
 }: {
   node: Extract<StageNode, { type: "form" }>;
   draft: StageDraft;

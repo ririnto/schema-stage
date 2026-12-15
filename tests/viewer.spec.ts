@@ -16,18 +16,18 @@ const statusDocument = (mode: string, label: string) => ({
       type: "status",
       id: "progress",
       label,
-      live: { mode, name: "Progress" },
+      live: { mode, name: "Progress" }
     },
-    { type: "button", id: "next", label: "Next", event: "inspect" },
-  ],
+    { type: "button", id: "next", label: "Next", event: "inspect" }
+  ]
 });
 
 for (const [mode, role] of [
   ["polite", "status"],
-  ["assertive", "alert"],
+  ["assertive", "alert"]
 ] as const) {
   test(`shows unbound links as text and updates one ${mode} region in place`, async ({
-    page,
+    page
   }) => {
     await page.route(`${root}stage.json`, (route) =>
       route.fulfill({ json: statusDocument(mode, "Ready") })
@@ -56,7 +56,7 @@ for (const [mode, role] of [
 }
 
 test("describes grid buttons by their current column across document updates", async ({
-  page,
+  page
 }) => {
   const first = { id: "a", label: "First", annotation: "Stable" };
   const second = { id: "b", label: "Second", disabled: true };
@@ -66,7 +66,7 @@ test("describes grid buttons by their current column across document updates", a
     { headers, cells: [first, second, third] },
     { headers, cells: [second, first] },
     { cells: [first, second] },
-    { headers: ["East", "West"], cells: [third, first] },
+    { headers: ["East", "West"], cells: [third, first] }
   ];
   await page.route(`${root}stage.json`, (route) =>
     route.fulfill({
@@ -83,10 +83,10 @@ test("describes grid buttons by their current column across document updates", a
             id: "samples",
             event: "choose",
             columns: 2,
-            ...updates.shift(),
-          },
-        ],
-      },
+            ...updates.shift()
+          }
+        ]
+      }
     })
   );
   await page.goto(root);
@@ -111,7 +111,7 @@ test("describes grid buttons by their current column across document updates", a
 });
 
 test("distinguishes repeated grid labels without resizing cells", async ({
-  page,
+  page
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const context = "午前の測定".repeat(24);
@@ -128,18 +128,18 @@ test("distinguishes repeated grid labels without resizing cells", async ({
             label: "Open",
             annotation: "10:00",
             current: "time",
-            labelContext: includeContext ? context : undefined,
+            labelContext: includeContext ? context : undefined
           },
           {
             id: "b",
             label: "Open",
             disabled: true,
             selected: true,
-            labelContext: includeContext ? "Afternoon" : undefined,
-          },
-        ],
-      },
-    ],
+            labelContext: includeContext ? "Afternoon" : undefined
+          }
+        ]
+      }
+    ]
   });
   await page.route(`${root}stage.json`, (route) =>
     route.fulfill({ json: slots(true) })
@@ -172,7 +172,7 @@ test("distinguishes repeated grid labels without resizing cells", async ({
     type: "select",
     event: "inspect",
     source: "progress",
-    cell: "a",
+    cell: "a"
   });
   await expect(first).toHaveAccessibleName("Open 10:00");
   await expect(second).toHaveAccessibleName("Open");
@@ -183,7 +183,7 @@ test("distinguishes repeated grid labels without resizing cells", async ({
 for (const colorScheme of ["light", "dark"] as const) {
   test(`keeps current and selected grid cells independent in ${colorScheme}`, async ({
     page,
-    browserName,
+    browserName
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ colorScheme });
@@ -199,12 +199,12 @@ for (const colorScheme of ["light", "dark"] as const) {
             {
               ...review,
               selected: true,
-              current: current === "step" ? current : undefined,
+              current: current === "step" ? current : undefined
             },
-            { ...finish, current: current === "date" ? current : undefined },
-          ],
-        },
-      ],
+            { ...finish, current: current === "date" ? current : undefined }
+          ]
+        }
+      ]
     });
     const documents = [steps, update("date"), update()];
     await page.route(`${root}stage.json`, (route) =>
@@ -231,7 +231,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       type: "select",
       event: "inspect",
       source: "progress",
-      cell: "review",
+      cell: "review"
     });
     await expect(second).toHaveAttribute("aria-pressed", "true");
     await expect(second).toHaveAttribute("aria-current", "step");
@@ -262,7 +262,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test("one build renders two hosts and applies only explicit events", async ({
-  page,
+  page
 }) => {
   await page.goto(root);
   const script = await page.locator("script[src]").getAttribute("src");
@@ -295,8 +295,8 @@ test("one build renders two hosts and applies only explicit events", async ({
       subject: "Meadow",
       notes: notes.data.notes,
       pinned: false,
-      reviewed: true,
-    },
+      reviewed: true
+    }
   });
   await expect(page.getByText("Received", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save" })).toBeFocused();
@@ -305,7 +305,7 @@ test("one build renders two hosts and applies only explicit events", async ({
 
 for (const width of [320, 1280]) {
   test(`follows system and keyboard appearance choices at ${width}px`, async ({
-    page,
+    page
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme: "dark" });
@@ -327,7 +327,7 @@ for (const width of [320, 1280]) {
 }
 
 test("blocks duplicate submits, keeps focus and draft through failure and refresh", async ({
-  page,
+  page
 }) => {
   const requests: Route[] = [];
   await page.route(`${form}events`, (route) => {
@@ -357,7 +357,7 @@ test("blocks duplicate submits, keeps focus and draft through failure and refres
   await save.press("Enter");
   await expect.poll(() => requests.length).toBe(2);
   await requests[1].fulfill({
-    json: { ...notes, data: { ...notes.data, notes: "Updated notes" } },
+    json: { ...notes, data: { ...notes.data, notes: "Updated notes" } }
   });
   await expect(page.getByLabel("Notes *", { exact: true })).toHaveValue(
     "Updated notes"
@@ -371,11 +371,11 @@ test("blocks duplicate submits, keeps focus and draft through failure and refres
 
 for (const failure of ["abort", "unavailable", "malformed"]) {
   test(`pauses host events until a fresh read (${failure})`, async ({
-    page,
+    page
   }) => {
     await page.setViewportSize({
       width: failure === "unavailable" ? 1280 : 320,
-      height: 640,
+      height: 640
     });
     const posts: string[] = [];
     await page.route(`${form}events`, (route) => {
@@ -389,7 +389,7 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
     });
     await page.goto(form);
     await page.addStyleTag({
-      content: '* { font-family: "DejaVu Sans", sans-serif !important; }',
+      content: '* { font-family: "DejaVu Sans", sans-serif !important; }'
     });
     const subject = page.getByLabel("Subject");
     const save = page.getByRole("button", { name: "Save" });
@@ -438,7 +438,7 @@ for (const failure of ["abort", "unavailable", "malformed"]) {
 
 for (const movement of ["scroll", "focus"]) {
   test(`keeps a deliberate ${movement} change while a save fails`, async ({
-    page,
+    page
   }) => {
     await page.setViewportSize({ width: 320, height: 360 });
     const requests: Route[] = [];
@@ -465,7 +465,7 @@ for (const movement of ["scroll", "focus"]) {
 }
 
 test("a local file stays independent of an unconfirmed host event", async ({
-  page,
+  page
 }) => {
   const posts: string[] = [];
   await page.route(`${form}events`, (route) => {
@@ -493,13 +493,13 @@ test("a local file stays independent of an unconfirmed host event", async ({
 
 test("recovers from empty, invalid and failed requests without following redirects or replaying", async ({
   page,
-  browserName,
+  browserName
 }) => {
   const visited: string[] = [];
   page.on("request", (request) => visited.push(request.url()));
   const url = `${root}stage.json`;
   await page.route(url, (route) => route.fulfill({ status: 204 }), {
-    times: 1,
+    times: 1
   });
   await page.goto(root);
   await expect(
@@ -518,7 +518,7 @@ test("recovers from empty, invalid and failed requests without following redirec
     (route) =>
       route.fulfill({
         status: browserName === "webkit" ? 503 : 302,
-        headers: { location: "/other" },
+        headers: { location: "/other" }
       }),
     { times: 1 }
   );
@@ -528,7 +528,7 @@ test("recovers from empty, invalid and failed requests without following redirec
   await page.route(`${root}events`, (route) =>
     route.fulfill({
       status: browserName === "webkit" ? 503 : 307,
-      headers: { location: "/other" },
+      headers: { location: "/other" }
     })
   );
   const cell = page.getByRole("button", { name: "B1 71" });
@@ -547,7 +547,7 @@ test("recovers from empty, invalid and failed requests without following redirec
 });
 
 test("a local preview never sends or stores input and renders events as text", async ({
-  page,
+  page
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
@@ -563,7 +563,7 @@ test("a local preview never sends or stores input and renders events as text", a
   await chooser.setFiles({
     name: "invalid.json",
     mimeType: "application/json",
-    buffer: Buffer.from("{}"),
+    buffer: Buffer.from("{}")
   });
   await expect(page.getByRole("alert")).toContainText("Invalid Stage");
   const input = page.getByLabel("Local document");
@@ -584,7 +584,7 @@ test("a local preview never sends or stores input and renders events as text", a
 });
 
 test("a late host result cannot replace a local document or route its edits", async ({
-  page,
+  page
 }) => {
   const requests: Route[] = [];
   await page.route(`${form}events`, (route) => {
@@ -608,7 +608,7 @@ test("a late host result cannot replace a local document or route its edits", as
 });
 
 test("pauses competing actions until the host responds without moving keyboard focus", async ({
-  page,
+  page
 }) => {
   const requests: Route[] = [];
   await page.route(`${root}events`, (route) => {
@@ -644,7 +644,7 @@ const positions = (controls: Element[]) =>
 for (const width of [320, 390, 1280]) {
   test(`keeps help, confirmations and actions in reading order at ${width}px`, async ({
     page,
-    browserName,
+    browserName
   }) => {
     await page.setViewportSize({ width, height: 850 });
     await page.goto(form);
@@ -684,18 +684,18 @@ for (const width of [320, 390, 1280]) {
 }
 
 test("aligns five short fields even when the first has help text", async ({
-  page,
+  page
 }) => {
   const properties = {
     title: {
       type: "string",
       title: "Title",
-      description: "Use a short, descriptive title.",
+      description: "Use a short, descriptive title."
     },
     location: { type: "string", title: "Location" },
     reference: { type: "string", title: "Reference" },
     collection: { type: "string", title: "Collection" },
-    contact: { type: "string", title: "Contact" },
+    contact: { type: "string", title: "Contact" }
   };
   await page.route(`${form}stage.json`, (route) =>
     route.fulfill({
@@ -705,17 +705,17 @@ test("aligns five short fields even when the first has help text", async ({
         schema: {
           ...notes.schema,
           properties,
-          required: ["title", "location"],
+          required: ["title", "location"]
         },
         layout: [
           {
             ...notes.layout[0],
             fields: Object.keys(properties).map((key) => ({
-              ref: `#/properties/${key}`,
-            })),
-          },
-        ],
-      },
+              ref: `#/properties/${key}`
+            }))
+          }
+        ]
+      }
     })
   );
   await page.goto(form);
@@ -737,15 +737,15 @@ test("aligns five short fields even when the first has help text", async ({
 for (const [width, title] of [
   [
     320,
-    "I confirm that I have read and understood the instructions for this activity.",
+    "I confirm that I have read and understood the instructions for this activity."
   ],
   [
     390,
-    "この作業に関する説明と注意事項をすべて読み、内容を理解したことを確認します。",
-  ],
+    "この作業に関する説明と注意事項をすべて読み、内容を理解したことを確認します。"
+  ]
 ] as const) {
   test(`keeps the required marker inside a wrapping label at ${width}px`, async ({
-    page,
+    page
   }) => {
     await page.setViewportSize({ width, height: 640 });
     const confirmed = { type: "boolean", const: true, title };
@@ -758,10 +758,10 @@ for (const [width, title] of [
           schema: {
             ...notes.schema,
             properties: { confirmed },
-            required: ["confirmed"],
+            required: ["confirmed"]
           },
-          layout: [{ ...notes.layout[0], fields }],
-        },
+          layout: [{ ...notes.layout[0], fields }]
+        }
       })
     );
     await page.goto(form);
@@ -772,7 +772,7 @@ for (const [width, title] of [
       range.selectNodeContents(label);
       return {
         content: range.getBoundingClientRect().right,
-        edge: label.getBoundingClientRect().right,
+        edge: label.getBoundingClientRect().right
       };
     });
     expect(bounds.content).toBeLessThanOrEqual(bounds.edge);
@@ -785,7 +785,7 @@ for (const [width, title] of [
 const annotations = [
   "この測定値は安定しています。次の観測では光の強さと室温を記録してから比較してください。",
   "Repeat the reading after the sensor has cooled. Keep the sample in shade.",
-  "측정값이 안정될 때까지 기다린 다음 같은 조건에서 다시 측정하여 두 결과를 비교하세요.",
+  "측정값이 안정될 때까지 기다린 다음 같은 조건에서 다시 측정하여 두 결과를 비교하세요."
 ];
 
 const headers = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta"];
@@ -808,15 +808,15 @@ const measurements = {
         label: index === 2 ? "S3\nNorth" : `S${index + 1}`,
         annotation: annotations[index % annotations.length],
         selected: index === 6,
-        disabled: index === 4,
-      })),
-    },
-  ],
+        disabled: index === 4
+      }))
+    }
+  ]
 };
 
 for (const width of [320, 390, 1280]) {
   test(`keeps long annotations readable inside their grid at ${width}px`, async ({
-    page,
+    page
   }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.route(`${root}stage.json`, (route) =>
@@ -831,7 +831,7 @@ for (const width of [320, 390, 1280]) {
     const third = cells.nth(2);
     await expect(third).toHaveAccessibleName(`S3 North ${annotations[2]}`);
     await expect.soft(third.locator("span")).toHaveText(/S3\nNorth/u, {
-      useInnerText: true,
+      useInnerText: true
     });
     const splitWords = await third.locator("small").evaluate((annotation) => {
       const range = document.createRange();
@@ -846,7 +846,7 @@ for (const width of [320, 390, 1280]) {
     expect(splitWords).toEqual([]);
     const bounds = await first.evaluate((cell) => ({
       width: cell.clientWidth,
-      height: cell.clientHeight,
+      height: cell.clientHeight
     }));
     expect(bounds.width).toBeGreaterThan(100);
     expect(bounds.height).toBeLessThan(180);
@@ -874,7 +874,7 @@ for (const width of [320, 390, 1280]) {
       type: "select",
       event: "choose",
       source: "samples",
-      cell: "sample-20",
+      cell: "sample-20"
     });
   });
 }
@@ -883,7 +883,7 @@ test.describe("Touch navigation", () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
 
   test("shows the selected last column without activating it", async ({
-    page,
+    page
   }) => {
     await page.route(`${root}stage.json`, (route) =>
       route.fulfill({ json: measurements })
@@ -905,15 +905,15 @@ test.describe("Touch navigation", () => {
           type: "select",
           source: "samples",
           event: "choose",
-          cell: "sample-6",
-        },
+          cell: "sample-6"
+        }
       ]);
   });
 });
 
 test("reveals a replacement selection and respects keyboard focus through resize and updates", async ({
   browserName,
-  page,
+  page
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const [grid] = measurements.layout;
@@ -924,17 +924,17 @@ test("reveals a replacement selection and respects keyboard focus through resize
         ...grid,
         cells: grid.cells.map((cell, index) => ({
           ...cell,
-          selected: index === 0,
-        })),
-      },
-    ],
+          selected: index === 0
+        }))
+      }
+    ]
   };
   const documents = [
     {
       ...measurements,
       layout: [
-        { ...grid, cells: [...grid.cells.slice(6), ...grid.cells.slice(0, 6)] },
-      ],
+        { ...grid, cells: [...grid.cells.slice(6), ...grid.cells.slice(0, 6)] }
+      ]
     },
     measurements,
     {
@@ -944,10 +944,10 @@ test("reveals a replacement selection and respects keyboard focus through resize
           ...grid,
           cells: grid.cells.map((cell, index) =>
             index === 0 ? { ...cell, label: "Revised" } : cell
-          ),
-        },
-      ],
-    },
+          )
+        }
+      ]
+    }
   ];
   await page.route(`${root}stage.json`, (route) =>
     route.fulfill({ json: documents.shift() })

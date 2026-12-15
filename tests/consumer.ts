@@ -3,14 +3,14 @@ import {
   doesNotMatch,
   match,
   ok,
-  strictEqual,
+  strictEqual
 } from "node:assert";
 import { readFileSync } from "node:fs";
 
 import {
   createDraft,
   parseStageDocument,
-  updateDraft,
+  updateDraft
 } from "@schema-stage/core";
 import meta from "@schema-stage/core/meta-schema.json" with { type: "json" };
 import schema from "@schema-stage/core/schema.json" with { type: "json" };
@@ -29,7 +29,7 @@ const render = (input: unknown) =>
       document: parseStageDocument(input),
       onEvent: () => {
         throw new Error("Rendering must not emit host events.");
-      },
+      }
     })
   );
 match(render(JSON.parse(readFileSync(0, "utf-8"))), /Signal matrix/u);
@@ -49,23 +49,23 @@ const navigation = renderToStaticMarkup(
           type: "status",
           id: "state",
           label: "Ready",
-          live: { mode: "polite", name: "Progress" },
+          live: { mode: "polite", name: "Progress" }
         },
         {
           type: "status",
           id: "notice",
           label: "Stopped",
-          live: { mode: "assertive", name: "Warning" },
-        },
-      ],
+          live: { mode: "assertive", name: "Warning" }
+        }
+      ]
     },
     links: new Map([
       ["start", { href: "/start" }],
-      ["help", { href: "https://example.org/guide", newTab: true }],
+      ["help", { href: "https://example.org/guide", newTab: true }]
     ]),
     onEvent: () => {
       throw new Error("Rendering must not emit host events.");
-    },
+    }
   })
 );
 doesNotMatch(navigation, /href="\/start"/u);
@@ -80,7 +80,7 @@ const guide = {
   type: "link",
   id: "guide",
   label: "Guide",
-  destination: "help",
+  destination: "help"
 };
 const renderHeading = (document: unknown) =>
   renderToStaticMarkup(
@@ -93,7 +93,7 @@ const renderHeading = (document: unknown) =>
         links: new Map([["help", { href: "https://example.org/guide" }]]),
         onEvent: () => {
           throw new Error("Links must not emit events.");
-        },
+        }
       })
     )
   );
@@ -107,7 +107,7 @@ for (const input of [
   null,
   steps,
   { ...steps, layout: [guide, ...steps.layout] },
-  { ...steps, layout: [guide, { ...guide, id: "other" }] },
+  { ...steps, layout: [guide, { ...guide, id: "other" }] }
 ]) {
   match(
     renderHeading(input),
@@ -116,7 +116,7 @@ for (const input of [
 }
 const [progress] = steps.layout;
 const cells = [
-  { id: "a", label: "Open", annotation: "10", labelContext: "A & B" },
+  { id: "a", label: "Open", annotation: "10", labelContext: "A & B" }
 ];
 match(
   render({ ...steps, layout: [{ ...progress, cells }] }),
@@ -142,7 +142,7 @@ match(render(notes), /<textarea[^>]*>First bloom\nTwo new leaves<\/textarea>/u);
 
 const draft = updateDraft(createDraft(parseStageDocument(notes)), {
   field: "notes",
-  value: "Water the seedlings",
+  value: "Water the seedlings"
 });
 const unexpected = () => {
   throw new Error("Rendering must not call the host.");
@@ -153,7 +153,7 @@ const controlled = (document: unknown) =>
       document,
       draft,
       onDraftChange: unexpected,
-      onEvent: unexpected,
+      onEvent: unexpected
     })
   );
 match(controlled(notes), /<textarea[^>]*>Water the seedlings<\/textarea>/u);
@@ -163,7 +163,7 @@ match(controlled({ ...notes, extra: true }), /role="alert"/u);
 const [station] = weather.layout;
 const summary = render({
   ...weather,
-  layout: [{ ...station, compact: { sparklines: ["air"] } }],
+  layout: [{ ...station, compact: { sparklines: ["air"] } }]
 });
 strictEqual(summary.match(/<path /gu)?.length, 1);
 match(summary, /Air temperature .*Wind speed/u);
@@ -172,16 +172,16 @@ const comparison = renderToStaticMarkup(
   createElement(SchemaStage, {
     document: {
       ...weather,
-      layout: [{ ...station, compact: { sparklines: [], showLatest: true } }],
+      layout: [{ ...station, compact: { sparklines: [], showLatest: true } }]
     },
     timeline: {
       documentId: "weather",
       cursors: new Map([
-        ["harbor", { at: "2026-02-12T09:00:00Z", pinned: true }],
+        ["harbor", { at: "2026-02-12T09:00:00Z", pinned: true }]
       ]),
-      onChange: unexpected,
+      onChange: unexpected
     },
-    onEvent: unexpected,
+    onEvent: unexpected
   })
 );
 match(
@@ -196,11 +196,11 @@ const limited = renderToStaticMarkup(
     timeline: {
       documentId: "weather",
       cursors: new Map([
-        ["harbor", { at: "2026-02-12T16:00:00Z", pinned: true }],
+        ["harbor", { at: "2026-02-12T16:00:00Z", pinned: true }]
       ]),
-      onChange: unexpected,
+      onChange: unexpected
     },
-    onEvent: unexpected,
+    onEvent: unexpected
   })
 );
 match(limited, /aria-pressed="true"/u);

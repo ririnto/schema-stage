@@ -11,10 +11,10 @@ const preview = new URL("../dist/preview.html", import.meta.url).href;
 for (const [width, size] of [
   [390, 100],
   [320, 200],
-  [1280, 100],
+  [1280, 100]
 ]) {
   test(`compact labels keep Korean words together at ${width}px and ${size}%`, async ({
-    page,
+    page
   }) => {
     const label = "해상 10미터 높이의 10분 평균 풍속";
     const station = structuredClone(compact);
@@ -48,7 +48,7 @@ for (const [width, size] of [
 }
 
 test("compact lines share one reading, focus target and point event", async ({
-  page,
+  page
 }) => {
   const events: unknown[] = [];
   await page.route(`${root}stage.json`, (route) =>
@@ -100,7 +100,7 @@ test("compact lines share one reading, focus target and point event", async ({
 
 for (const sparklines of [[], ["air", "wind", "humidity"]]) {
   test(`keeps latest readings alongside inspection with ${sparklines.length} trends`, async ({
-    page,
+    page
   }) => {
     const events: unknown[] = [];
     const station = structuredClone(compact.layout[0]);
@@ -119,11 +119,11 @@ for (const sparklines of [[], ["air", "wind", "humidity"]]) {
     });
     const node = {
       ...station,
-      compact: { sparklines, showLatest: true },
+      compact: { sparklines, showLatest: true }
     };
     const next = {
       ...node,
-      points: [...node.points, { id: "h13", at: "2026-02-12T13:00:00Z" }],
+      points: [...node.points, { id: "h13", at: "2026-02-12T13:00:00Z" }]
     };
     await page.route(`${root}stage.json`, (route) =>
       route.fulfill({ json: { ...compact, layout: [node] } })
@@ -161,11 +161,11 @@ for (const sparklines of [[], ["air", "wind", "humidity"]]) {
 }
 
 test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
-  page,
+  page
 }) => {
   const series = timeline.series.map((row) => ({
     ...row,
-    samples: [...row.samples.slice(3), ...row.samples.slice(0, 3)],
+    samples: [...row.samples.slice(3), ...row.samples.slice(0, 3)]
   }));
   const second = {
     ...timeline,
@@ -173,8 +173,8 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
     title: "Other",
     series: series.map((row) => ({
       ...row,
-      samples: row.samples.map(({ point, value }) => ({ point, value })),
-    })),
+      samples: row.samples.map(({ point, value }) => ({ point, value }))
+    }))
   };
   const layout = [
     { ...timeline, previewWhilePinned: undefined, series },
@@ -183,8 +183,8 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
       type: "chart",
       id: "bars",
       title: "Bars",
-      points: [{ id: "t0900", label: "A", value: 4 }],
-    },
+      points: [{ id: "t0900", label: "A", value: 4 }]
+    }
   ];
   const posts: unknown[] = [];
   await page.route(`${root}stage.json`, (route) =>
@@ -241,12 +241,12 @@ test("aligns gaps, zeros and out-of-order readings by elapsed time", async ({
     /13:00:00 UTC, Air temperature Missing .*Wind speed 8 m\/s/u
   );
   expect(posts).toEqual([
-    { type: "point", event: "inspect", source: "harbor", point: "t0900" },
+    { type: "point", event: "inspect", source: "harbor", point: "t0900" }
   ]);
 });
 
 test("keeps both ends of a one-second pause selectable without a connecting stroke", async ({
-  page,
+  page
 }) => {
   const [air, wind] = timeline.series;
   const [first, last] = timeline.points;
@@ -256,17 +256,17 @@ test("keeps both ends of a one-second pause selectable without a connecting stro
       ...wind,
       samples: [
         { point: last.id, value: 0, breakBefore: true },
-        { point: first.id, value: 5 },
-      ],
+        { point: first.id, value: 5 }
+      ]
     },
-    { ...air, samples: air.samples.slice(0, 2) },
+    { ...air, samples: air.samples.slice(0, 2) }
   ];
   const layout = [{ ...timeline, points, series, event: undefined }];
   await page.goto(`${root}#local`);
   await page.getByLabel("Local document").setInputFiles({
     name: "pause.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ ...weather, events: [], layout })),
+    buffer: Buffer.from(JSON.stringify({ ...weather, events: [], layout }))
   });
   const plot = page.getByRole("button", { name: /Pin reading/u });
   await expect(plot.locator("path").first()).toHaveAttribute(
@@ -289,7 +289,7 @@ test("keeps both ends of a one-second pause selectable without a connecting stro
 });
 
 test("a pinned sample can change its readout without moving the plot", async ({
-  page,
+  page
 }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   const [air, wind] = timeline.series;
@@ -308,15 +308,15 @@ test("a pinned sample can change its readout without moving the plot", async ({
               {
                 point: first.id,
                 value: 0,
-                ...(formatted && { display: "0.0" }),
+                ...(formatted && { display: "0.0" })
               },
               { point: second.id, value: 10 },
               {
                 point: last.id,
                 value: 12.34567,
-                ...(formatted && { display: "12.35" }),
-              },
-            ],
+                ...(formatted && { display: "12.35" })
+              }
+            ]
           },
           {
             ...wind,
@@ -327,13 +327,13 @@ test("a pinned sample can change its readout without moving the plot", async ({
                 point: last.id,
                 value: 7.5,
                 breakBefore: true,
-                ...(formatted && { display: "≤ 7.5" }),
-              },
-            ],
-          },
-        ],
-      },
-    ],
+                ...(formatted && { display: "≤ 7.5" })
+              }
+            ]
+          }
+        ]
+      }
+    ]
   });
   await page.route(`${root}stage.json`, (route) =>
     route.fulfill({ json: input(false) })
@@ -379,14 +379,14 @@ test("a pinned sample can change its readout without moving the plot", async ({
 });
 
 test("keeps a first reading selectable as more observations arrive", async ({
-  page,
+  page
 }) => {
   const [air] = timeline.series;
   const [, wind] = firstReading.layout[0].series;
   const many = { ...weather, layout: [{ ...timeline, series: [air, wind] }] };
   const waiting = {
     ...weather,
-    layout: [{ type: "status", id: "waiting", label: "Waiting for readings" }],
+    layout: [{ type: "status", id: "waiting", label: "Waiting for readings" }]
   };
   const posts: string[] = [];
   let document: typeof waiting | typeof firstReading = waiting;
@@ -424,7 +424,7 @@ test("keeps a first reading selectable as more observations arrive", async ({
 });
 
 test("pins by keyboard across a refresh and forgets a removed instant", async ({
-  page,
+  page
 }) => {
   const [air, wind] = timeline.series;
   const replacement = {
@@ -432,8 +432,8 @@ test("pins by keyboard across a refresh and forgets a removed instant", async ({
     points: timeline.points.slice(1),
     series: [wind, air].map((row) => ({
       ...row,
-      samples: row.samples.slice(1),
-    })),
+      samples: row.samples.slice(1)
+    }))
   };
   await page.route(`${root}stage.json`, (route) =>
     route.fulfill({ json: weather })
@@ -450,10 +450,10 @@ test("pins by keyboard across a refresh and forgets a removed instant", async ({
             : {
                 ...timeline,
                 points: timeline.points.slice(0, 3),
-                series: [{ ...air, samples: air.samples.slice(0, 3) }],
-              },
-        ],
-      },
+                series: [{ ...air, samples: air.samples.slice(0, 3) }]
+              }
+        ]
+      }
     });
   });
   await page.goto(root);
@@ -482,25 +482,25 @@ test("pins by keyboard across a refresh and forgets a removed instant", async ({
 });
 
 test("keeps dense and isolated readings reachable without a host event", async ({
-  page,
+  page
 }) => {
   const points = Array.from({ length: 2048 }, (_, i) => ({
     id: `p${i}`,
-    at: new Date(i * 1000).toISOString().replace(".000Z", "Z"),
+    at: new Date(i * 1000).toISOString().replace(".000Z", "Z")
   }));
   const series = [
     { ...timeline.series[0], samples: [{ point: "p1", value: -5 }] },
     {
       ...timeline.series[1],
-      samples: points.map(({ id }, i) => ({ point: id, value: i })),
-    },
+      samples: points.map(({ id }, i) => ({ point: id, value: i }))
+    }
   ];
   const layout = [{ ...timeline, event: undefined, points, series }];
   await page.goto(`${root}#local`);
   await page.getByLabel("Local document").setInputFiles({
     name: "dense.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ ...weather, events: [], layout })),
+    buffer: Buffer.from(JSON.stringify({ ...weather, events: [], layout }))
   });
   const plot = page.getByRole("button", { name: /Pin reading/u });
   await plot.press("Home");
@@ -515,10 +515,10 @@ test("keeps dense and isolated readings reachable without a host event", async (
 });
 
 test("the viewer rejects an unknown point before rendering", async ({
-  page,
+  page
 }) => {
   const series = [
-    { ...timeline.series[0], samples: [{ point: "unknown", value: null }] },
+    { ...timeline.series[0], samples: [{ point: "unknown", value: null }] }
   ];
   await page.route(`${root}stage.json`, (route) =>
     route.fulfill({ json: { ...weather, layout: [{ ...timeline, series }] } })
@@ -533,7 +533,7 @@ test("the viewer rejects an unknown point before rendering", async ({
 test.describe("touch exploration", () => {
   test.use({ hasTouch: true, offline: true, reducedMotion: "reduce" });
   test("shows a long reading as text without overflowing the plot", async ({
-    page,
+    page
   }) => {
     const [node] = firstReading.layout;
     const [air] = node.series;
@@ -546,7 +546,7 @@ test.describe("touch exploration", () => {
     await page.getByLabel("Local document").setInputFiles({
       name: "reading.json",
       mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ ...firstReading, layout })),
+      buffer: Buffer.from(JSON.stringify({ ...firstReading, layout }))
     });
     const plot = page.getByRole("button", { name: /Pin reading/u });
     const checkTheme = async (colorScheme: "light" | "dark") => {
