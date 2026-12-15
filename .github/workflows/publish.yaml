@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: sh
+
 concurrency:
   group: npm-release
   cancel-in-progress: false
@@ -54,6 +58,7 @@ jobs:
       PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
@@ -63,35 +68,25 @@ jobs:
         with:
           node-version: "24.24.0"
           package-manager-cache: false
-      - name: Require the tested artifact and an npm CLI with OIDC dist-tag support
+      - name: Select the successful build from this run
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |-
-          [[ "$PACKAGE_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
-          npm_version=$(npm --version)
-          IFS=. read -r major minor patch <<< "$npm_version"
-          [[ "$patch" =~ ^[0-9]+$ ]]
-          (( (major == 11 && minor >= 21) || (major == 12 && minor >= 2) ))
+          artifact=$(node .github/scripts/artifact.ts)
+          case "$artifact" in
+            ''|*[!0-9]*) exit 1 ;;
+          esac
+          printf 'id=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8.0.2
         with:
-          artifact-ids: ${{ env.PACKAGE_ARTIFACT }}
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.tested.outputs.id }}
           path: artifacts
           merge-multiple: true
           digest-mismatch: error
-      - name: Publish core, React and CLI under a temporary tag, verify all packages and promote latest
+      - name: Publish and verify core, React and the CLI in order
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
           NPM_CONFIG_FETCH_RETRIES: "0"
-        run: |-
-          set -euo pipefail
-          previous=start
-          while true; do
-            step=$(node .github/scripts/release.ts next "$previous")
-            read -r action name version holding archive <<< "$step"
-            case "$action" in
-              publish) npm publish --provenance --access public --tag "$holding" "$archive" ;;
-              promote) npm dist-tag add "$name@$version" latest ;;
-              cleanup) npm dist-tag rm "$name" "$holding" ;;
-              done) break ;;
-              *) exit 1 ;;
-            esac
-            previous="$action:$name"
-          done
+        run: node .github/scripts/release.ts publish

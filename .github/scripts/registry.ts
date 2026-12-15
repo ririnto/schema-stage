@@ -23,8 +23,6 @@ interface Listing {
   versions: Record<string, Manifest>;
 }
 
-export type State = "missing" | "held" | "promoted" | "complete";
-
 const install =
   "application/vnd.npm.install-v1+json, application/json; q=0.8, */*";
 const staged = "0.0.0-stage";
@@ -63,28 +61,20 @@ const readJSON = async <T>(
 const readTags = (name: string) =>
   readJSON<Tags>(`${registry}/-/package/${name.replace("/", "%2f")}/dist-tags`);
 
-export const confirmTags = async (
-  { name, version }: Archive,
-  holding: string,
-  { state, latest }: { state: State; latest: string }
-) => {
+export const confirmTags = async ({ name }: Archive, latest: string) => {
   deepStrictEqual(
     await readTags(name),
-    state === "promoted" || state === "held"
-      ? { latest, [holding]: version }
-      : { latest },
+    { latest },
     `Dist-tags changed during verification of ${name}`
   );
 };
 
-const checkTags = (tags: Tags, holding: string, { name, version }: Archive) => {
-  ok(
-    Object.keys(tags).every((tag) => tag === "latest" || tag === holding),
+const checkTags = (tags: Tags, { name, version }: Archive) => {
+  deepStrictEqual(
+    Object.keys(tags),
+    ["latest"],
     `Unexpected dist-tag for ${name}`
   );
-  if (tags[holding] !== undefined && tags[holding] !== staged) {
-    strictEqual(tags[holding], version, `Conflicting holding tag for ${name}`);
-  }
   if (tags.latest !== staged) {
     ok(stable.test(tags.latest), `Unknown latest for ${name}`);
     ok(
@@ -110,30 +100,32 @@ const checkManifest = (
   );
   deepStrictEqual(item.dependencies, pkg.dependencies);
   deepStrictEqual(item.peerDependencies, pkg.peerDependencies);
-  strictEqual(item.dist.attestations?.provenance.predicateType, provenance);
+  if (item.dist.attestations === undefined) {
+    return false;
+  }
+  strictEqual(item.dist.attestations.provenance.predicateType, provenance);
   strictEqual(
     item.dist.attestations.url,
     `${registry}/-/npm/v1/attestations/${pkg.name.replace("/", "%2f")}@${pkg.version}`
   );
+  return true;
 };
 
 const consistent = (
   listing: Listing,
   metadata: Listing,
   tags: Tags,
-  pkg: Archive,
-  holding: string
+  pkg: Archive
 ) => {
   const { name, version } = pkg;
-  checkTags(tags, holding, pkg);
+  checkTags(tags, pkg);
   const { latest } = tags;
   for (const info of [listing, metadata]) {
     strictEqual(info.name, name);
-    checkTags(info["dist-tags"], holding, pkg);
+    checkTags(info["dist-tags"], pkg);
     if (
       !isDeepStrictEqual(tags, info["dist-tags"]) ||
       latest === staged ||
-      tags[holding] === staged ||
       !info.versions[latest] ||
       info.versions[version]?.version === staged ||
       Object.hasOwn(info.versions, staged)
@@ -195,7 +187,7 @@ const artifactsReady = async (
   return true;
 };
 
-const status = async (pkg: Archive, holding: string) => {
+const status = async (pkg: Archive, previous?: string) => {
   const { name, version, bytes } = pkg;
   const url = `${registry}/${name.replace("/", "%2f")}`;
   const [manifest, listing, metadata, tags] = await Promise.all([
@@ -209,54 +201,55 @@ const status = async (pkg: Archive, holding: string) => {
   }
   if (
     manifest?.version === staged ||
-    !consistent(listing, metadata, tags, pkg, holding)
+    !consistent(listing, metadata, tags, pkg)
   ) {
     return;
   }
   const { latest } = tags;
+  if (previous && latest !== version) {
+    strictEqual(latest, previous, `Unexpected latest for ${name}`);
+  }
   const entry = listing.versions[version];
   const details = metadata.versions[version];
   if (
     !manifest &&
     !Object.hasOwn(listing.versions, version) &&
     !Object.hasOwn(metadata.versions, version) &&
-    !tags[holding] &&
     latest !== version
   ) {
-    return { state: "missing", latest } as const;
+    return previous ? undefined : latest;
   }
   if (!(manifest && entry && details)) {
     return;
   }
   const tarball = `${registry}/${name}/-/${name.split("/").at(-1)}-${version}.tgz`;
   const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
-  for (const item of [manifest, entry, details]) {
-    checkManifest(item, pkg, tarball, integrity);
-  }
+  const ready = [manifest, entry, details].map((item) =>
+    checkManifest(item, pkg, tarball, integrity)
+  );
   deepStrictEqual(manifest.repository, pkg.repository);
   deepStrictEqual(details.repository, pkg.repository);
-  ok(tags[holding] || latest === version, `Unowned version ${name}@${version}`);
-  if (!(await artifactsReady(manifest, bytes))) {
+  if (
+    latest !== version ||
+    ready.includes(false) ||
+    !(await artifactsReady(manifest, bytes))
+  ) {
     return;
   }
-  if (latest !== version) {
-    return { state: "held", latest } as const;
-  }
-  return { state: tags[holding] ? "promoted" : "complete", latest } as const;
+  return latest;
 };
 
-export const publication = (
-  pkg: Archive,
-  holding: string,
-  expected?: State
-) => {
-  const poll = async (
-    remaining: number
-  ): Promise<{ state: State; latest: string }> => {
-    const result = await status(pkg, holding);
-    if (result && (!expected || result.state === expected)) {
-      console.error(`${pkg.name}@${pkg.version} on npm: ${result.state}`);
-      return result;
+export const publication = (pkg: Archive, previous?: string) => {
+  const retries = 48;
+  const poll = async (remaining: number): Promise<string> => {
+    const latest = await status(pkg, previous);
+    if (latest) {
+      ok(
+        remaining === retries || latest === pkg.version,
+        `Inconsistent absence for ${pkg.name}@${pkg.version}`
+      );
+      console.error(`${pkg.name} on npm: latest=${latest}`);
+      return latest;
     }
     if (!remaining) {
       throw new Error(
@@ -266,5 +259,5 @@ export const publication = (
     await setTimeout(10_000);
     return poll(remaining - 1);
   };
-  return poll(48);
+  return poll(retries);
 };

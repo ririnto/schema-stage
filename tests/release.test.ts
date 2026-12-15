@@ -1,12 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { packages, version } from "../.github/scripts/archive.ts";
+import { archivePath, packages, version } from "../.github/scripts/archive.ts";
 import { publication } from "../.github/scripts/registry.ts";
-import type { State } from "../.github/scripts/registry.ts";
-import { nextStep } from "../.github/scripts/release.ts";
+import { checkPublisher, publishRelease } from "../.github/scripts/release.ts";
 
 vi.mock("node:crypto", async (load) => ({
   ...(await load<typeof import("node:crypto")>()),
@@ -99,107 +98,180 @@ const report = () => ({
   }),
 });
 
-const snapshot = (...states: State[]) => {
-  for (const state of states) {
-    vi.mocked(publication).mockResolvedValueOnce({
-      state,
-      latest: state === "held" || state === "missing" ? "0.1.0" : version,
-    });
+const audit = vi.fn(report);
+const publish = vi.fn(() => "");
+const remoteTag = vi.fn(() => run.sha);
+const prior = "0.1.0";
+const snapshot = (...tags: string[]) => {
+  for (const tag of tags) {
+    vi.mocked(publication).mockResolvedValueOnce(tag);
   }
 };
 
+const writes = () =>
+  vi
+    .mocked(execFileSync)
+    .mock.calls.filter(
+      ([program, args]) => program === "npm" && args?.[0] === "publish"
+    )
+    .map(([, args]) => args);
+
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(execFileSync).mockReturnValue(JSON.stringify(report()));
+  audit.mockImplementation(report);
+  vi.stubEnv("GITHUB_REF", ref);
+  vi.mocked(publication).mockResolvedValue(version);
+  vi.mocked(execFileSync).mockImplementation((program, args) => {
+    if (program === "git") {
+      return args?.[0] === "rev-parse"
+        ? run.sha
+        : `${run.sha}\trefs/heads/main\n${remoteTag()}\t${ref}`;
+    }
+    if (args?.[0] === "publish") {
+      return publish();
+    }
+    return JSON.stringify(audit());
+  });
+});
+
+it.each([0, 1, 2, 3])(
+  "publishes only the missing suffix after %i verified packages",
+  async (count) => {
+    snapshot(...archives.map((_, i) => (i < count ? version : prior)));
+    await publishRelease(archives, count ? retry : run);
+    expect(writes()).toEqual(
+      archives
+        .slice(count)
+        .map(({ name }) => [
+          "publish",
+          "--provenance",
+          "--access",
+          "public",
+          "--ignore-scripts",
+          "--fetch-retries=0",
+          archivePath(name, version),
+        ])
+    );
+  }
+);
+
+it("resumes after npm accepted a publish but the response was lost", async () => {
+  snapshot(prior, prior, prior);
+  publish.mockImplementationOnce(() => {
+    throw new Error("lost response");
+  });
+  await expect(publishRelease(archives, run)).rejects.toThrow("lost response");
+  expect(writes()).toHaveLength(1);
+  snapshot(version, prior, prior);
+  await publishRelease(archives, retry);
+  expect(writes().map((args) => args?.at(-1))).toEqual(
+    archives.map(({ name }) => archivePath(name, version))
+  );
+});
+
+it("rejects pre-existing versions on the first attempt", async () => {
+  snapshot(version, prior, prior);
+  await expect(publishRelease(archives, run)).rejects.toThrow(
+    "existing version"
+  );
+  expect(writes()).toHaveLength(0);
 });
 
 it.each([
-  ["missing", "missing", "missing", "publish @schema-stage/core"],
-  ["held", "missing", "missing", "publish @schema-stage/react"],
-  ["held", "held", "missing", "publish schema-stage"],
-  ["held", "held", "held", "promote @schema-stage/core"],
-  ["promoted", "held", "held", "promote @schema-stage/react"],
-  ["promoted", "promoted", "held", "promote schema-stage"],
-  ["promoted", "promoted", "promoted", "cleanup @schema-stage/core"],
-  ["complete", "promoted", "promoted", "cleanup @schema-stage/react"],
-  ["complete", "complete", "promoted", "cleanup schema-stage"],
-  ["complete", "complete", "complete", "done"],
-] as const)("resumes %s, %s, %s at %s", async (core, react, cli, command) => {
-  snapshot(core, react, cli);
-  const step = await nextStep(archives, retry, "start");
-  expect(step.split(" ").slice(0, 2).join(" ")).toBe(command);
+  [prior, version, prior],
+  [version, prior, version],
+  [prior, prior, version],
+  [prior, prior, "0.2.0"],
+])("rejects conflicting or out-of-order groups %s %s %s", async (...tags) => {
+  snapshot(...tags);
+  await expect(publishRelease(archives, retry)).rejects.toThrow(
+    /release order|Inconsistent/u
+  );
+  expect(writes()).toHaveLength(0);
 });
 
-it("publishes only a tested relative archive under a per-run holding tag", async () => {
-  snapshot("missing", "missing", "missing");
-  await expect(nextStep(archives, run, "start")).resolves.toBe(
-    `publish @schema-stage/core ${version} holding-${version}-42 ./artifacts/schema-stage-core-${version}.tgz`
-  );
-});
-
-it("rejects pre-existing versions and out-of-order partial promotions", async () => {
-  snapshot("held", "missing", "missing");
-  await expect(nextStep(archives, run, "start")).rejects.toThrow(
-    "existing version"
-  );
-  snapshot("held", "promoted", "held");
-  await expect(nextStep(archives, retry, "start")).rejects.toThrow(
-    "release order"
-  );
-  snapshot("promoted", "held", "missing");
-  await expect(nextStep(archives, retry, "start")).rejects.toThrow(
-    "release order"
-  );
-});
-
-it("requires a verified source for every package before the first promotion", async () => {
-  snapshot("held", "held", "held");
-  const incomplete = report();
-  incomplete.verified.pop();
-  vi.mocked(execFileSync).mockReturnValue(JSON.stringify(incomplete));
-  await expect(nextStep(archives, run, "publish:schema-stage")).rejects.toThrow(
-    "Expected one verified schema-stage"
-  );
-});
+it.each([0, 1, 2])(
+  "stops after package %i if its signature report is incomplete",
+  async (index) => {
+    snapshot(prior, prior, prior);
+    const incomplete = report();
+    incomplete.verified.splice(index, 1);
+    audit.mockReturnValue(incomplete);
+    await expect(publishRelease(archives, run)).rejects.toThrow(
+      "Expected one verified"
+    );
+    expect(writes()).toHaveLength(index + 1);
+  }
+);
 
 it("preserves audit failures during recovery", async () => {
-  snapshot("promoted", "held", "held");
-  vi.mocked(execFileSync)
-    .mockImplementationOnce(() => "")
-    .mockImplementationOnce(() => {
-      throw new Error("Invalid signature");
-    });
-  await expect(nextStep(archives, retry, "start")).rejects.toThrow(
+  snapshot(version, prior, prior);
+  audit.mockImplementation(() => {
+    throw new Error("Invalid signature");
+  });
+  await expect(publishRelease(archives, retry)).rejects.toThrow(
     "Invalid signature"
   );
+  expect(writes()).toHaveLength(0);
 });
 
 it.each([
   { ...retry, id: "43" },
   { ...retry, sha: "b".repeat(40) },
 ])("rejects provenance from another run or commit %o", async (source) => {
-  snapshot("held", "missing", "missing");
-  await expect(nextStep(archives, source, "start")).rejects.toThrow();
+  snapshot(version, prior, prior);
+  await expect(publishRelease(archives, source)).rejects.toThrow();
+  expect(writes()).toHaveLength(0);
 });
 
 it("rejects provenance for another archive", async () => {
-  snapshot("held", "held", "held");
   await expect(
-    nextStep(
+    publishRelease(
       archives.map((pkg) => ({ ...pkg, bytes: Buffer.from("changed") })),
-      run,
-      "publish:schema-stage"
+      retry
     )
   ).rejects.toThrow();
 });
 
 it("requires a signing certificate for the tagged workflow", async () => {
-  snapshot("held", "held", "held");
   const invalid = report();
   invalid.verified[1].attestationBundles[0].bundle.verificationMaterial.certificate.rawBytes =
     Buffer.from("unrecognized").toString("base64");
-  vi.mocked(execFileSync).mockReturnValue(JSON.stringify(invalid));
-  await expect(nextStep(archives, run, "publish:schema-stage")).rejects.toThrow(
-    "unrecognized"
+  audit.mockReturnValue(invalid);
+  await expect(publishRelease(archives, retry)).rejects.toThrow("unrecognized");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it("requires a tag push, OIDC, supported npm and the default latest tag", () => {
+  vi.stubEnv("GITHUB_EVENT_NAME", "push");
+  vi.stubEnv(
+    "GITHUB_WORKFLOW_REF",
+    `ririnto/schema-stage/.github/workflows/publish.yaml@${ref}`
   );
+  vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://example.invalid");
+  vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", undefined);
+  expect(checkPublisher).toThrow("Missing GitHub OIDC");
+  vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "present");
+  const command = vi.mocked(execFileSync);
+  command.mockReturnValueOnce("11.20.0");
+  expect(checkPublisher).toThrow("Unsupported npm");
+  command.mockReturnValueOnce("11.21.3").mockReturnValueOnce("other");
+  expect(checkPublisher).toThrow();
+  command.mockReturnValueOnce("11.21.3").mockReturnValueOnce("latest");
+  expect(checkPublisher).not.toThrow();
+  vi.stubEnv("GITHUB_EVENT_NAME", "workflow_dispatch");
+  expect(checkPublisher).toThrow();
+  expect(writes()).toHaveLength(0);
+});
+
+it("stops when the release tag moves before a leaf publish", async () => {
+  snapshot(prior, prior, prior);
+  remoteTag.mockReturnValueOnce(run.sha).mockReturnValueOnce("changed");
+  await expect(publishRelease(archives, run)).rejects.toThrow(
+    "Release tag does not match"
+  );
+  expect(writes()).toHaveLength(1);
 });

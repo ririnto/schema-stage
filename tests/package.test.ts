@@ -6,18 +6,18 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { version as reactVersion } from "react";
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, expect, it, onTestFinished } from "vitest";
 
 import {
   archivePath,
-  checkPackages,
-  holdingTag,
+  checkedArchives,
   packages,
   packed,
 } from "../.github/scripts/archive.ts";
@@ -33,7 +33,6 @@ beforeAll(() => {
     "--pack-destination",
     "artifacts",
   ]);
-  checkPackages();
 }, 60_000);
 
 it.each([demo, viewer])(
@@ -62,8 +61,6 @@ it(
           "--provenance",
           "--access",
           "public",
-          "--tag",
-          holdingTag(version, "1"),
           archive,
         ],
         { encoding: "utf-8", env: { ...process.env, GIT_ALLOW_PROTOCOL: "" } }
@@ -76,6 +73,90 @@ it(
     }
   }
 );
+
+const archiveFixture = () => {
+  const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-"));
+  onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
+  const directory = path.join(cwd, "artifacts");
+  mkdirSync(directory);
+  for (const { name, version } of packages) {
+    const file = archivePath(name, version);
+    copyFileSync(file, path.join(cwd, file));
+  }
+  const archive = path.join(cwd, archivePath("schema-stage", core.version));
+  return { cwd, directory, archive };
+};
+
+it("requires exactly three regular release archives", () => {
+  const { directory, archive } = archiveFixture();
+  const copy = path.join(directory, "duplicate.tgz");
+  copyFileSync(archive, copy);
+  expect(() => checkedArchives(directory)).toThrow(
+    "Unexpected release archives"
+  );
+  rmSync(copy);
+  rmSync(archive);
+  expect(() => checkedArchives(directory)).toThrow(
+    "Unexpected release archives"
+  );
+  symlinkSync(path.resolve(archivePath("schema-stage", core.version)), archive);
+  expect(() => checkedArchives(directory)).toThrow("Expected regular archive");
+});
+
+it.each([
+  { name: "other" },
+  { version: "0.0.0" },
+  { dependencies: { [core.name]: `^${core.version}` } },
+  { optionalDependencies: { [core.name]: core.version } },
+  { bin: { "schema-stage": "./other.js" } },
+  { publishConfig: { tag: "other" } },
+])("rejects an altered leaf package %j", (change) => {
+  const { cwd, directory, archive } = archiveFixture();
+  execFileSync("tar", ["-xzf", archive], { cwd });
+  const manifest = path.join(cwd, "package", "package.json");
+  writeFileSync(
+    manifest,
+    JSON.stringify({
+      ...JSON.parse(readFileSync(manifest, "utf-8")),
+      ...change,
+    })
+  );
+  const entries = execFileSync("tar", ["-tzf", archive], { encoding: "utf-8" })
+    .trimEnd()
+    .split("\n");
+  execFileSync("tar", ["-czf", archive, ...entries], { cwd });
+  expect(() => checkedArchives(directory)).toThrow(
+    "Unexpected packed manifest"
+  );
+});
+
+it("rejects missing and duplicate files in a release archive", () => {
+  const { cwd, directory, archive } = archiveFixture();
+  execFileSync("tar", ["-xzf", archive], { cwd });
+  const entries = [
+    "package/package.json",
+    "package/README.md",
+    "package/CHANGELOG.md",
+  ];
+  execFileSync("tar", ["-czf", archive, ...entries], { cwd });
+  expect(() => checkedArchives(directory)).toThrow(
+    "Unexpected archive contents"
+  );
+  execFileSync(
+    "tar",
+    [
+      "-czf",
+      archive,
+      ...entries,
+      "package/dist/index.js",
+      "package/dist/index.js",
+    ],
+    { cwd }
+  );
+  expect(() => checkedArchives(directory)).toThrow(
+    "Unexpected archive contents"
+  );
+});
 
 it(
   "installs the packed CLI, core and React packages in a clean consumer",
