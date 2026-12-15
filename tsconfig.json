@@ -20,6 +20,8 @@
     "tests",
     "scripts",
     ".github/scripts",
+    "oxfmt.config.ts",
+    "oxlint.config.ts",
     "playwright.config.ts"
   ]
 }
