@@ -338,7 +338,7 @@ const leaf = z.discriminatedUnion("type", [
             )
         })
         .optional()
-        .describe("Show readings side by side in series order."),
+        .describe("Show one compact row per series in document order."),
       previewWhilePinned: z
         .literal(true)
         .optional()

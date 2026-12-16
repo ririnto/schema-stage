@@ -861,7 +861,7 @@
               "const": "timeline"
             },
             "compact": {
-              "description": "Show readings side by side in series order.",
+              "description": "Show one compact row per series in document order.",
               "type": "object",
               "properties": {
                 "sparklines": {
