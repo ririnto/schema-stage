@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "run-s build:site \"build:preview {@}\" --",
+    "build": "run-s --npm-path pnpm build:site \"build:preview {@}\" --",
     "build:site": "vite build --base ./",
     "build:preview": "node ../../scripts/preview.ts"
   },
