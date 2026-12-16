@@ -6,6 +6,10 @@ Validate a schema-stage document and manage its form state without React.
 pnpm add @schema-stage/core
 ```
 
+## Inspect a form
+
+Pass the ID of a form node to `getFormState`. An unknown form ID raises a `TypeError`.
+
 ```ts
 import {
   createDraft,
@@ -19,13 +23,15 @@ export function initialForm(input: unknown, formId: string) {
 }
 ```
 
-`parseStageDocument` throws a `TypeError` for an invalid document. Open the [document schema](https://github.com/ririnto/schema-stage/blob/main/packages/core/schema.json) or import `@schema-stage/core/schema.json` to validate a whole view. Use the parser for cross-field checks, including reference resolution, defaults, and declared events.
+When `changed` is true, the replacement form needs review. After the user accepts the changes, call `updateDraft(draft, { accept: formId })` and check the form again. Submit only when `getFormState` returns an `event`.
 
-Validate the field schema inside a view against [meta-schema.json](https://github.com/ririnto/schema-stage/blob/main/packages/core/meta-schema.json), exported as `@schema-stage/core/meta-schema.json`. Its `$defs.Property.oneOf` lists the supported controls. The [controls example](https://github.com/ririnto/schema-stage/blob/main/examples/controls.json) shows each one.
+Use `reconcileDraft(draft, replacement)` to preserve compatible edits under the same document ID. Only visible, enabled form fields accept edits. If the form declares a `reset` label, `updateDraft(draft, { reset: formId })` restores the latest initial values while preserving any required review.
 
-Pass a new document to `reconcileDraft` to keep valid edits under the same document ID. Check the form's `changed` flag and optional `event` before dispatching a submission.
+## Validate a document
 
-Only visible, enabled form fields accept edits. Use `updateDraft(draft, { reset: formId })` when the form declares a `reset` label. This restores the latest initial values and preserves any required review.
+Use [the field meta-schema](https://github.com/ririnto/schema-stage/blob/main/packages/core/meta-schema.json) for `document.schema` and [the document schema](https://github.com/ririnto/schema-stage/blob/main/packages/core/schema.json) for the whole view. Import them as `@schema-stage/core/meta-schema.json` and `@schema-stage/core/schema.json`. The [controls example](https://github.com/ririnto/schema-stage/blob/main/examples/controls.json) illustrates the field types in `$defs.Property.oneOf`.
+
+Run `parseStageDocument(input)` to check references, defaults and declared events across the whole document. It returns a typed document or throws a `TypeError`.
 
 For hosts that prohibit code generation from strings, configure the shared Zod instance with [`z.config({ jitless: true })`](https://zod.dev/compile#content-security-policy) before loading the library. The library leaves global settings to the host.
 

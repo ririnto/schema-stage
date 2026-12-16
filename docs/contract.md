@@ -71,29 +71,17 @@ This document defines one choice and a conditional numeric field. The host recei
 
 ## Document
 
-All six top-level keys are required. Unknown keys are rejected throughout the document.
+Use [the document schema](../packages/core/schema.json) for the required keys and allowed values. The parser rejects unknown keys. Keep the document `id` stable to preserve a draft or change it to start fresh.
 
-| Key | Meaning |
-| --- | --- |
-| `version` | The number `1` |
-| `id` | Identity of the view and its draft. Change it to start a fresh draft. |
-| `events` | Unique event IDs that nodes and row actions may emit. An empty list supports a read-only view. |
-| `schema` | A [JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12) object in the supported subset below |
-| `data` | An object of initial values and read-only data keyed by declared property names |
-| `layout` | A nonempty ordered list of nodes |
+Declare the event IDs that nodes and row actions may emit in `events`. Use an empty array for a view that sends no events. Declare properties in `schema`, set initial or read-only values in `data`, and put nodes in display order in `layout`.
 
 IDs and property names start with an ASCII letter. The remaining characters may be ASCII letters, digits, underscores, periods, or hyphens. Property names can also contain `/` and `~` after the first letter. The maximum length is 100 characters. Object prototype names and `prototype` are reserved. Node IDs are unique across the document. Cell, row, column, and point IDs are unique within their collection.
 
 ## Properties and bindings
 
-Set `schema.$schema` to `https://json-schema.org/draft/2020-12/schema`, `type` to `object`, and `additionalProperties` to `false`. Declare a flat `properties` object and an optional `required` array of unique property names. Every property has a `type` and a nonblank `title`. It may have a `description` and a typed `default`.
+Use the [field meta-schema](../packages/core/meta-schema.json) to define a flat object with a nonblank title for each property. List required property names once in `required`. A property can supply a description and a default of its own type.
 
-| Type | Input and constraints |
-| --- | --- |
-| `string` | Text with optional `minLength` and `maxLength` in Unicode code points, a choice list, or `format: "date-time"` |
-| `integer` | A safe integer with optional inclusive `minimum` and `maximum`, or a choice list |
-| `number` | A finite number with optional inclusive `minimum` and `maximum`, or a choice list |
-| `boolean` | A checkbox that accepts either boolean unless the property specifies `const: true` |
+Choose `integer` for safe integers or `number` for finite numbers. Both use inclusive bounds. Use a plain string for text, a date-time string for an instant, or a boolean for a checkbox. The [controls example](../examples/controls.json) shows how each field renders.
 
 The [notes example](../examples/notes.json) combines a multiline editor, an ordinary checkbox and a required confirmation.
 
@@ -117,22 +105,9 @@ A node or form field can include `when: { ref, const }`. It is visible when the 
 
 ## Layout nodes
 
-Each node requires `type` and `id`. The table lists its other keys. A tone is one of `neutral`, `accent`, `positive`, `warning`, or `negative`.
+Give each node a unique `id` and a `type`. Look up the required and optional keys for that type in [`$defs.Node.oneOf`](../packages/core/schema.json). Use `when` to conditionally show a node.
 
-| Type | Required | Optional |
-| --- | --- | --- |
-| `group` | Nonempty `children` in display order | `title`, `description`, `columns` from 1 to 4 |
-| `text` | Display `value` | `variant` of `title`, `body`, or `caption`, and `tone` |
-| `metric` | `label` and display `value` | `annotation`, `tone` |
-| `status` | `label` | `tone`, `live` with `mode` and optional `name` |
-| `link` | `label`, `destination` identifier | Shared `when` condition |
-| `grid` | `title`, `columns` from 1 to 24, `event`, nonempty `cells` | `headers` with one label per column |
-| `chart` | `title`, nonempty `points` | `event` makes the bars interactive |
-| `timeline` | `title`, `points`, `series` | `event` reports an explicit pin |
-| `table` | `title`, nonempty `columns`, `rows` | `actionsLabel` for the action column, `empty` for a table with no rows |
-| `button` | `label`, `event` | `tone`, `disabled` |
-| `form` | `title`, nonempty `fields`, `submit` label, `event` | `reset`, `disabled`, `submitDisabled`. Each field has `ref` and optional `when`, `disabled`, `multiline`, `timeZone` |
-| `theme` | `label`, `oneOf`, `default` | At most one per document |
+Use a `group` to arrange children in order, `text` for a title, body or caption, and `metric` for a labeled value. Use a `button` for an action or a [form](#form-state-and-replacement) to collect values. For interactive examples, see [grids, charts, tables and themes](#grids-charts-tables-and-themes) and [timelines](#timelines).
 
 ### Links and status updates
 
@@ -153,7 +128,7 @@ Each node requires `type` and `id`. The table lists its other keys. A tone is on
 ]
 ```
 
-Discover both options in `documentSchema.$defs.Node.oneOf`. The field meta-schema only describes form data. Upgrade the parser, CLI and renderer together before sending these options. Version 0.7.0 rejects them.
+Links and live status updates require matching releases of the parser, CLI and renderer from 0.8.1 onward.
 
 Use a nonblank label and a destination ID. The [React host](../packages/react/README.md#approve-links) maps the ID to an approved URL. The label names the [native anchor](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element). Navigation emits no Stage event. Without an approved destination the label appears as plain text.
 
@@ -161,20 +136,35 @@ A status is static by default. Set `live.mode` to `"polite"` for the [status rol
 
 ### Timelines
 
-Use one `timeline` per set of related plots. In the [weather example](../examples/timeline.json), the air temperature reaches 0 °C at 09:00 UTC while the wind reading is missing. Run `schema-stage check examples/timeline.json` to check the document.
+Use one `timeline` per set of related plots. In the [weather example](../examples/timeline.json), the air temperature reaches 0 °C at 09:00 UTC while the wind reading is missing. From a built checkout, run `node apps/cli/dist/index.js check examples/timeline.json`.
 
 Before the first timestamp, use a status such as `{"type":"status","id":"waiting","label":"Waiting for readings"}`. Replace it with the [first reading](../examples/first-reading.json) when a measurement arrives. A single timestamp shows selectable values without a trend line. Keep the document and timeline IDs stable as more points arrive.
 
-- Declare 1 to 2,048 points in strictly increasing time order. Each has a unique `id` and an `at` timestamp such as `2026-02-12T09:00:00Z` in UTC with whole seconds. The first and last points bound the shared axis. Spacing follows elapsed time.
-- Supply 1 to 8 series in display order. Each has a unique `id`, a `label`, a `unit` and 1 to 2,048 samples. Each sample references one point by ID, such as `{"point":"t0900","value":0}`. Each series can reference a point once, in any order. Values may be negative. Each plot has its own vertical scale including zero.
-- On a numeric sample, use optional `display` for a plain-text reading without the unit. For example, `{"point":"t1100","value":4.126,"display":"4.13"}` shows **4.13 °C**. At 16:00 UTC the wind reads **≤ 7.5 m/s** and at 17:00 it reads **7.5 m/s**. Both plot at 7.5.
-- The visible and accessible readings use `display` when present and otherwise show `value`. The renderer appends the series unit once. Only `value` affects the scale and line. The document author chooses rounding and limit notation and must keep the text accurate. Validation checks for nonblank text up to 64 characters and rejects `display` on null samples. It cannot verify that the text agrees with the measurement.
-- To show a gap, keep the instant in `points` and either omit that series' sample or set its value to `null`. For a silent series, set one sample to `null` at a real timestamp and omit the rest. The label and unit stay visible with **Missing** at every point. A measured zero stays on the line. By default, adjacent measurements connect regardless of elapsed time.
-- To show a pause between two measurements, set `breakBefore: true` on the later sample in that series. In the weather example, `{"point":"t1500","value":7,"breakBefore":true}` starts a new wind segment at 15:00 UTC. Both wind readings remain selectable and the temperature line continues. The readout marks the later sample as **Resumed**.
-- Omit the marker for a continuous line. Only literal `true` is accepted. Both the marked point and its immediate predecessor in time order must have numeric values in that series. A break can precede the last reading. The parser rejects it at the first point, on a missing reading or immediately after one. A missing reading after the marked point still leaves a gap.
-- The document schema describes the node shape. The field meta-schema covers only `document.schema`. The parser and CLI also check time order, unique IDs, sample references and declared events.
+#### Align points and samples
 
-The cursor starts at the last instant. Hover over either plot or focus the plots and use arrow keys, Home or End to explore. Click, tap, press Enter or press Space to pin. Only pinning sends the optional `point` event. Unpin or press Escape to return to the latest time. Moving with the keyboard starts a new preview. Each timeline keeps its own selection while mounted. A replacement document can update values or reorder series at the pinned timestamp. Removing that timestamp clears the local pin. A [React host](../packages/react/README.md#control-a-timeline) can also control previews and pins by UTC timestamp without changing the document or sending events.
+Declare 1 to 2,048 points in strictly increasing UTC order with whole seconds, such as `2026-02-12T09:00:00Z`. The first and last points bound the shared axis. Spacing follows elapsed time.
+
+Supply 1 to 8 series in display order, each with a label, a unit and 1 to 2,048 samples. Give points and series unique IDs within their collections. A series can reference each point once, in any order. For example, `{"point":"t0900","value":0}` records a measured zero. Values may be negative. Each vertical scale includes zero.
+
+Run the parser or CLI to check time order, IDs, sample references and declared events.
+
+#### Format a reading
+
+Use `display` on a numeric sample to show rounded values or measurement limits without changing the plot. For example, `{"point":"t1100","value":4.126,"display":"4.13"}` shows **4.13 °C**. The wind readings **≤ 7.5 m/s** at 16:00 UTC and **7.5 m/s** at 17:00 UTC both plot at 7.5.
+
+Visible and accessible readings use `display` when present and `value` otherwise. Leave out the unit because the renderer appends it. Validation rejects blank text, more than 64 characters and `display` on null samples. Check the text against the measurement yourself.
+
+#### Distinguish zero, missing data and pauses
+
+A zero stays on the line. For a missing reading, keep the point and omit the sample or set its value to `null`. For a silent series, supply one null sample at a real timestamp and omit the rest. The label and unit stay visible with **Missing** at every point.
+
+Adjacent measurements connect regardless of elapsed time. To show a pause, set `breakBefore: true` on the later sample. In the weather example, `{"point":"t1500","value":7,"breakBefore":true}` starts a new wind segment at 15:00 UTC. Both endpoints remain selectable, the later reading shows **Resumed** and the temperature line continues.
+
+Omit the marker for a continuous line. Only literal `true` is valid. The marked point and its immediate predecessor in time order must both have numeric values in that series. A break can precede the last reading, but cannot appear at the first point, on a missing reading or immediately after one. A later missing reading still leaves a gap.
+
+#### Inspect and pin a reading
+
+The cursor starts at the last instant. Hover over either plot or focus the plots and use arrow keys, Home or End to explore. Click, tap, press Enter or press Space to pin. Only pinning sends the optional `point` event. Unpin or press Escape to return to the latest time. Each timeline keeps its own selection while mounted. A replacement document can update values or reorder series at the pinned timestamp. Removing that timestamp clears the local pin. A [React host](../packages/react/README.md#control-a-timeline) can also control previews and pins by UTC timestamp without changing the document or sending events.
 
 By default a pin locks the mouse readout, and keyboard navigation replaces the pin with a preview. Set `previewWhilePinned: true` on a timeline to keep the pin while exploring. The weather example enables this option. Pin 09:00 UTC, then hover over 15:00 UTC or use the arrow keys. **Preview** identifies the temporary reading. The solid line marks the pin, and a dashed line tracks the preview.
 
@@ -182,9 +172,9 @@ Leave the plot with the mouse or move keyboard focus away to end the correspondi
 
 ### Compact timelines
 
-Add `"compact": { "sparklines": ["air", "wind", "humidity", "light"] }` to a timeline to place readings side by side. In the [hilltop example](../examples/compact.json), rain shares the selected time and shows only a number and unit. The `series` array determines the order and labels. List up to eight distinct series IDs for the lines. Use an empty array for values without trends. With multiple points, a single time track takes the place of the sparklines. Hover, click or tap the track to explore the same readings. The parser and CLI check that each ID belongs to this timeline. Omit `compact` for full plots.
+In [compact.json](../examples/compact.json), each series has a row in `series` order. The four series named in `compact.sparklines` show trends. Rainfall shares the selected instant and shows just its value and unit. Compare times across rows and heights within each row because the vertical scales differ.
 
-Each [sparkline](https://mui.com/x/react-charts/sparkline/) spans the same time range. Compare changes within a line. Heights use separate scales. The readings wrap as space narrows. Before the first observation use a status. A single observation shows values without a trend.
+List up to eight distinct series IDs from this timeline in `sparklines`. With multiple points, an empty array gives you one shared time track without trend lines. Hover, click or tap the track to explore the readings. A single observation shows values without a trend. Omit `compact` for full plots.
 
 Move over a line or use the shared keyboard control to read all values at one instant. At 08:00 UTC the temperature is zero and humidity is missing. Pin that time, then preview 10:00 UTC to see wind measurements resume. The example enables `previewWhilePinned`. Leaving a preview restores the pin. Changing the layout adds no cursor or event type.
 
@@ -199,11 +189,11 @@ Replace the `compact` object in [compact.json](../examples/compact.json) with th
 }
 ```
 
-Pin 08:00 UTC. The temperature shows **Latest 5.25 °C** at 12:00 UTC and **Pinned · 0 °C** at 08:00 UTC. Preview 10:00 UTC to compare another reading without changing the pin. The second value appears only when the inspected time differs from the latest time. Use `"sparklines": []` to make the same comparison without trend lines.
+Pin 08:00 UTC to compare the pinned temperature of **0 °C** with **5.25 °C** at 12:00 UTC under **Latest**. Preview 10:00 UTC to compare another reading without changing the pin. The second value appears only when the inspected time differs from the latest time. Use `"sparklines": []` to compare values without trend lines.
 
-Latest always means the last point in the timeline. A null or omitted sample at that point shows **Missing**, even if an earlier measurement exists. A new point advances the latest readings. Pinned and previewed readings follow their timestamps through corrections. The existing cursor and event rules still apply. Omit `showLatest` to display only the inspected time.
+Latest always means the last point in the timeline. A null or omitted sample at that point shows **Missing**, even if an earlier measurement exists. A new point advances the latest readings. Pinned and previewed readings follow their timestamps through corrections. Omit `showLatest` to display only the inspected time. The parser rejects an explicit `false`.
 
-Keep display text and units short. The renderer reserves space for comparisons within a fixed text budget per series. A series with many distinct formats can still grow to fit a longer reading.
+Keep display text and units short. Long readings can widen a comparison row as you move between points.
 
 ### Grids, charts, tables and themes
 

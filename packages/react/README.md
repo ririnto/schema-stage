@@ -1,10 +1,12 @@
 # @schema-stage/react
 
-Render a schema-stage document with React 18.2 or 19. Import the stylesheet once in the host.
+Install both packages in a project with [React 18.2 or later in the 18.x line, or React 19](https://github.com/ririnto/schema-stage/blob/main/packages/react/package.json).
 
 ```sh
 pnpm add @schema-stage/core @schema-stage/react
 ```
+
+Import the stylesheet once in the host. Pass a parsed JSON value as `document` and handle each `StageEvent` from `@schema-stage/core` in `onEvent`.
 
 ```tsx
 import { SchemaStage, type SchemaStageProps } from "@schema-stage/react";
@@ -16,7 +18,7 @@ export function View(props: SchemaStageProps) {
 }
 ```
 
-The renderer validates the document and shows an alert if validation fails. Handle the typed `StageEvent` union from `@schema-stage/core` in the host. The host owns authorization, transport, and state outside the view.
+The renderer validates the document and shows an alert if validation fails. The host owns authorization, transport, and state outside the view.
 
 The [schedule form](https://github.com/ririnto/schema-stage/blob/main/examples/schedule.json) uses `timeZone: "local"` on a date-time binding. UTC remains the default. Use `submitDisabled` to block submission while allowing edits, or `disabled` to lock the whole form.
 
@@ -55,49 +57,72 @@ When the document has exactly one top-level `link`, pass `inline` to render a `s
 
 ## Control a timeline
 
-A [compact timeline](https://github.com/ririnto/schema-stage/blob/main/examples/compact.json) uses the same cursor and point events as full plots. Set [`compact.showLatest`](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md#compare-with-the-latest-readings) to `true` to keep the latest readings visible alongside the inspected ones. Keep related readings in one timeline. Supply a separate cursor map for each document and update only the timeline ID passed to `onChange`.
+In a [compact timeline](https://github.com/ririnto/schema-stage/blob/main/examples/compact.json), set [`compact.showLatest`](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md#compare-with-the-latest-readings) to `true` to compare the latest readings with another instant. Full and compact plots share the same cursor and point events.
 
-[Share state](https://react.dev/learn/sharing-state-between-components) between the plot and a sibling selector. In the [weather example](https://github.com/ririnto/schema-stage/blob/main/examples/timeline.json), take `node` from the parsed document's layout after checking `node.type === "timeline"`. Import `TimelineCursor` from `@schema-stage/react`.
+[Share state](https://react.dev/learn/sharing-state-between-components) between the plot and a sibling selector. This component expects the parsed [weather example](https://github.com/ririnto/schema-stage/blob/main/examples/timeline.json). Mount it with a new key when you switch to a different document or timeline.
 
 ```tsx
-const [cursor, setCursor] = useState<TimelineCursor>(null);
-const current = node.points.find((point) => point.at === cursor?.at);
+import type { StageDocument } from "@schema-stage/core";
+import {
+  SchemaStage,
+  type SchemaStageProps,
+  type TimelineCursor
+} from "@schema-stage/react";
+import { useState } from "react";
 
-return (
-  <>
-    <select
-      aria-label="Time (UTC)"
-      value={current?.at ?? ""}
-      onChange={(event) => {
-        const at = event.target.value;
-        setCursor(at ? { at, pinned: true } : null);
-      }}
-    >
-      <option value="">Latest</option>
-      {node.points.map(({ id, at }) => (
-        <option key={id}>{at}</option>
-      ))}
-    </select>
-    <time>{current?.at ?? node.points.at(-1)?.at}</time>
-    <SchemaStage
-      document={document}
-      timeline={{
-        documentId: document.id,
-        cursors: new Map([[node.id, cursor]]),
-        onChange: (_, next) => setCursor(next)
-      }}
-      onEvent={onEvent}
-    />
-  </>
-);
+export function Weather({
+  document,
+  onEvent
+}: {
+  document: StageDocument;
+  onEvent: SchemaStageProps["onEvent"];
+}) {
+  const [cursor, setCursor] = useState<TimelineCursor>(null);
+  const node = document.layout[0];
+  if (node?.type !== "timeline") {
+    return null;
+  }
+  const current = node.points.find((point) => point.at === cursor?.at);
+
+  return (
+    <>
+      <select
+        aria-label="Time (UTC)"
+        value={current?.at ?? ""}
+        onChange={(event) => {
+          const at = event.target.value;
+          setCursor(at ? { at, pinned: true } : null);
+        }}
+      >
+        <option value="">Latest</option>
+        {node.points.map(({ id, at }) => (
+          <option key={id}>{at}</option>
+        ))}
+      </select>
+      <time>{current?.at ?? node.points.at(-1)?.at}</time>
+      <SchemaStage
+        document={document}
+        timeline={{
+          documentId: document.id,
+          cursors: new Map([[node.id, cursor]]),
+          onChange: (_, next) => setCursor(next)
+        }}
+        onEvent={onEvent}
+      />
+    </>
+  );
+}
 ```
 
-Each map key controls one timeline in the matching document. Omit the prop or a key for local state. A mismatched document ID leaves all timelines local. For multiple timelines, store the map in state and update only the entry named by `onChange(timelineId, next)`.
+Each map key controls one timeline in the matching document. Omit the prop or a key for local state. A mismatched document ID leaves all timelines local. For multiple timelines, keep a separate map in state for each document and update only the entry named by `onChange(timelineId, next)`.
 
-- `{ at, pinned: false }` previews an exact UTC timestamp. Leaving a mouse preview, resetting or pressing Escape requests `null`, which shows the latest reading unpinned.
-- `{ at, pinned: true }` pins the instant. Only explicit activation on the plot sends the declared `point` event, even for a repeat pin. Host changes and rendering call neither handler.
-- With `previewWhilePinned: true`, inspection over a pin stays inside the plot. The controlled cursor keeps the pinned time. The preview calls neither `onChange` nor `onEvent`. Changing the pin or removing either instant dismisses the preview.
-- Pass changes back on the next render. An absent timestamp shows the latest reading unpinned. The host still owns its value. Drop removed instants on refresh to prevent reselection if they return. Reset host state when switching documents or timelines, for example by [keying the host](https://react.dev/learn/preserving-and-resetting-state) by their IDs.
+Use `{ at, pinned: false }` to preview an exact UTC timestamp. Leaving a mouse preview, resetting or pressing Escape requests `null`, which shows the latest reading unpinned.
+
+Use `{ at, pinned: true }` to pin an instant. Only explicit activation on the plot sends the declared `point` event, even for a repeat pin. Host changes and rendering call neither handler.
+
+With `previewWhilePinned: true`, the plot keeps the preview local while the controlled cursor retains the pin. The preview calls neither `onChange` nor `onEvent`. Changing the pin or removing either instant dismisses the preview.
+
+Pass changes back on the next render. An absent timestamp shows the latest reading unpinned. Drop removed instants from host state on refresh to prevent reselection if they return. [Reset host state](https://react.dev/learn/preserving-and-resetting-state) when switching documents or timelines.
 
 ## Control a draft
 
@@ -146,6 +171,6 @@ export function Notes({
 }
 ```
 
-When a replacement arrives, parse it first and call `setDraft(current => reconcileDraft(current, replacement))` with `reconcileDraft` from `@schema-stage/core`. Keep any external edit controls in sync with the form's disabled and pending state.
+The initializer reads `initialDocument` only on mount. When a replacement arrives, parse it first and call `setDraft(current => reconcileDraft(current, replacement))` with `reconcileDraft` from `@schema-stage/core`. Keep any external edit controls in sync with the form's disabled and pending state.
 
 See the [matrix](https://github.com/ririnto/schema-stage/blob/main/examples/matrix.json), [filtered view](https://github.com/ririnto/schema-stage/blob/main/examples/filtered.json), and [contract](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md).
