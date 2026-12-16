@@ -5,27 +5,28 @@ Render an interactive view from a JSON document. The backend supplies the layout
 | Package | What it provides |
 | --- | --- |
 | [`@schema-stage/core`](packages/core) | [Document schema](packages/core/schema.json), [field meta-schema](packages/core/meta-schema.json), validation, form state, and event types |
-| [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React 18.2 or 19 |
+| [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React |
 | [`schema-stage`](apps/cli) | Print the schemas or validate files and standard input without React |
 
 ## Run the standalone viewer
 
-Serve [the viewer](apps/viewer) from a static directory. Supply a document at `./stage.json` and receive events at `./events`. The same build works under different paths. Open a local file to preview a document without sending its contents or events.
+[Build the checkout](#build-and-try-the-examples-locally) once, then choose how to open a document.
 
-Run `pnpm install --frozen-lockfile` and `pnpm build`. Open `dist/preview.html` directly to [try the examples offline](apps/viewer/README.md#offline-preview), or run `pnpm viewer` to try the two [example mounts](apps/viewer/README.md#try-the-viewer).
+- Open `dist/preview.html` in a browser to [try the bundled examples offline](apps/viewer/README.md#offline-preview) or inspect a local file without sending events.
+- Run `pnpm viewer` to [try two local mounts](apps/viewer/README.md#try-the-viewer) that respond to events.
+- [Serve the static viewer](apps/viewer/README.md#mount-the-build) under any directory with `./stage.json` and `./events` on the same origin.
 
 ## Install
 
-In a React 18.2 or 19 project, install both libraries from npm. The CLI is optional and also works on its own.
+For React, install both libraries and check the [supported React versions](packages/react/README.md).
 
 ```sh
 pnpm add @schema-stage/core @schema-stage/react
-pnpm add -D schema-stage
 ```
 
-Use `pnpm add @schema-stage/core` alone for validation and form state without React.
+For validation and form state without React, run `pnpm add @schema-stage/core`. For command-line checks, install the [standalone CLI](apps/cli) with `pnpm add -D schema-stage`.
 
-The field meta-schema and both `schema` commands are available starting in 0.2.0. Upgrade the packages together. TypeScript hosts that inspect field constraints should follow the [0.2 migration example](packages/core/README.md#upgrading-from-01).
+Upgrade the packages together so the parser, CLI and renderer recognize the same documents. If you inspect field constraints in TypeScript, see [how to migrate from 0.1](packages/core/README.md#upgrading-from-01).
 
 ## Render a document
 
@@ -66,53 +67,44 @@ Read the [document and event reference](docs/contract.md) for supported nodes, f
 
 ## Explore the supported JSON
 
-See [links and status updates](docs/contract.md#links-and-status-updates) for host-approved navigation and opt-in announcements.
+Use **Open file** in the viewer to try an example or inspect its JSON below.
 
-Open the [field meta-schema](packages/core/meta-schema.json) to see which JSON Schemas can go in `document.schema`. Open the [document schema](packages/core/schema.json) to see the layout nodes, data and event structure. The [controls example](examples/controls.json) shows the field types. The [schedule example](examples/schedule.json) shows local and UTC date-time editing, a disabled field and a reset button. To use these options, upgrade the parser, CLI and renderer together to 0.3.0 or later.
+- [Controls](examples/controls.json) shows the supported field types.
+- [Schedule](examples/schedule.json) compares local and UTC date-time editing and includes a disabled field and a reset button (0.3.0 or later).
+- [Notes](examples/notes.json) combines multiline text and a required confirmation (0.4.0 or later).
+- [Steps](examples/steps.json) distinguishes the current step from the selected one.
+- [Timeline](examples/timeline.json) shows a measured zero, a missing sample and a pause on a [shared time axis](docs/contract.md#timelines).
+- [Compact](examples/compact.json) compares four [sparklines](docs/contract.md#compact-timelines) and a rainfall value at the same instant.
 
-Open **Timeline** in the offline preview to compare [two weather series](examples/timeline.json). The [timeline contract](docs/contract.md#timelines) defines how to align readings by time, preserve gaps and report a pinned instant. Use matching builds of core, React and the CLI. Version 0.8.1 predates this node.
+Timelines require 0.9.0 or later. Use 0.10.0 or later for the current weather examples, which use pinned previews. For host-approved navigation and announcements, see [links and status updates](docs/contract.md#links-and-status-updates).
 
-Use **Open file** with [compact.json](examples/compact.json) to inspect five readings at once. Four [sparklines](docs/contract.md#compact-timelines) follow the same instant as the rainfall value. This option requires matching builds newer than 0.9.0.
-
-The [notes example](examples/notes.json) uses a multiline field and a required confirmation. To use these options, upgrade the parser, CLI and renderer together to 0.4.0 or later.
-
-Both files are self-contained Draft 2020-12 JSON Schemas. To save a copy from a checkout, run `pnpm build` first.
+See [schema discovery](docs/contract.md#schema-discovery) for the two Draft 2020-12 schemas, available since 0.2.0. After building the checkout, save the field and document schemas with the local CLI.
 
 ```sh
 node apps/cli/dist/index.js schema meta > fields.schema.json
 node apps/cli/dist/index.js schema document > view.schema.json
 ```
 
-See [schema discovery](docs/contract.md#schema-discovery) for package imports, installed CLI commands and the checks that require a complete document.
-
 ## Check documents
 
-After installing the CLI, run `schema-stage check` with one or more files. Omit the path or supply `-` to read one document from standard input.
-
-```sh
-pnpm exec schema-stage check matrix.json filtered.json
-pnpm exec schema-stage check < matrix.json
-```
-
-To use the built CLI directly in this checkout, run the following command.
+Use the [installed CLI](apps/cli/README.md) for your own files or standard input. From a built checkout, check the bundled examples with this command.
 
 ```sh
 node apps/cli/dist/index.js check examples/matrix.json examples/filtered.json
 ```
 
-Success is silent. Invalid JSON, an unreadable input, or a contract mismatch produces a nonzero exit status. Diagnostics identify each failing input by position without printing paths or document values.
+Success is silent. If a check fails, use the input number to locate the file without exposing its path or contents in logs.
 
 ## Build and try the examples locally
 
-Use Node.js 24.15 or newer and pnpm 12.29. Run these commands at the repository root.
+Use Node.js 24.15 or newer and the pnpm version in [`package.json`](package.json). Build from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm dev
 ```
 
-The root `pnpm dev` command starts the private [demo workspace](apps/demo). Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](apps/demo/main.tsx) responds locally with synthetic data.
+Run `pnpm dev` to start the private [demo workspace](apps/demo). Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](apps/demo/main.tsx) responds locally with synthetic data.
 
 Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`. The browser tests use a separate development server for the demo and the form test page.
 
@@ -125,7 +117,7 @@ pnpm exec playwright install chromium
 pnpm test:browser
 ```
 
-`pnpm check` validates pending changesets, runs `pnpm check:typecheck` without emitting files, checks formatting and lint with Ultracite, checks both generated schemas, and runs tests. The tests pack all three packages into `artifacts` and install those archives in a temporary consumer. Use `pnpm schema` to regenerate both schemas after changing the contract.
+Build first so the tests can pack the three public packages into `artifacts/` and install them in a temporary consumer. If a contract change leaves the schemas out of date, run `pnpm schema` and review both generated files. To isolate a failure, run the corresponding [`check:*` script](package.json), such as `pnpm check:typecheck` for a check without file output.
 
 See [Contributing](CONTRIBUTING.md) for when and how to add a changeset.
 

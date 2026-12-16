@@ -2,7 +2,7 @@
 
 ## Prepare a version PR
 
-Start on a clean branch from the latest `main` with dependencies installed. Run `pnpm check:changesets` to see the plan for all [pending notes](../CONTRIBUTING.md#describe-a-package-change). If no packages need a bump, stop here.
+Start on a clean branch from the latest `main` with [dependencies installed](../README.md#build-and-try-the-examples-locally). Run `pnpm check:changesets` to preview [pending notes](../CONTRIBUTING.md#describe-a-package-change). Stop if no package needs a bump.
 
 ```sh
 pnpm changeset version
@@ -12,31 +12,40 @@ pnpm check
 pnpm test:browser
 ```
 
-Changesets consumes the notes and updates all three package versions and changelogs together. Review the highest requested bump, the changelog entries and the deleted notes. Keep the root, `apps/demo` and `apps/viewer` private and unversioned. Only `packages/core`, `packages/react` and `apps/cli` produce release archives. React and the CLI must retain `workspace:*` for core, which pnpm replaces with the exact version when packing. Commit the version changes, changelogs and note deletions in one PR.
+Review the highest requested bump for the [fixed release group](../.changeset/config.json). Check that the changelogs account for every consumed note. Keep the workspace root, demo and viewer private and unversioned. React and the CLI must retain `workspace:*` for core so pnpm packs the exact release version. Commit the version changes, changelogs and note deletions in one PR.
 
 ## Review the release commit
 
-After merge, check that `main` still contains the reviewed release and no new pending notes. If another note landed, prepare and review the updated release before tagging. The release check rejects unconsumed notes and prerelease state. Only the tag workflow publishes to npm. Do not run `changeset publish` or `changeset git-tag`.
-
-The maintainer starts a release by pushing a new stable Git tag such as `v1.2.3` at the current `main` commit. The tag must match all three package versions. Keep `main` and the tag fixed until the run finishes. A merge alone does not publish packages.
+After merge, confirm that `main` contains the reviewed release and has no pending notes or prerelease state. If another note landed, prepare and review an updated version PR before tagging.
 
 ## Confirm the publishing configuration
 
-Confirm that all three packages allow direct publication through the [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for `ririnto/schema-stage` and `publish.yaml`. The [workflow](../.github/workflows/publish.yaml) uses GitHub-hosted Linux runners and Node.js 24.24.0 with npm 11.21.3. Only the publisher can request an OIDC token. It needs no npm token or separate dist-tag operation.
+Before creating a tag, check all three packages.
 
-Each package has one permanent [distribution tag](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/), `latest`. Check that all three point to the same previous stable version before starting. Avoid concurrent manual registry changes. The `npm-release` concurrency group serializes workflow runs only.
+- Confirm that each [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) allows direct publication from [`publish.yaml`](../.github/workflows/publish.yaml) in `ririnto/schema-stage`.
+- Check that [`latest`](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/) is the only distribution tag and points to the same previous stable version for all three packages.
+- Ensure that nobody else will change the registry during the release.
+
+Workflow concurrency only serializes workflow runs. Only the publish job can request an OIDC token. Do not supply an npm token, set tags manually on npm, or run `changeset publish` or `changeset git-tag`.
+
+## Start the release
+
+A maintainer pushes a new stable Git tag such as `v1.2.3` at the current `main` commit. The version must match all three packages. Only the new tag starts publication. Keep `main` and the tag fixed until the run finishes.
 
 ## Order and verification
 
-1. The read-only check job verifies the Git tag and main commit, builds the workspace, tests the packed packages in a clean consumer and runs Chromium tests. It uploads the three tested tarballs together as `packages-<attempt>`.
-2. The publisher matches the upload to the successful check using GitHub's run, commit, tag and job timestamps. It downloads that artifact by ID, requires a matching digest and checks the complete file inventory, packed manifests and exact core dependencies. It never repacks the release.
-3. The publisher checks all three registry entries before writing. It publishes `@schema-stage/core`, then `@schema-stage/react`, then `schema-stage`. Each npm publish sets `latest` directly. A package is public immediately, so readers can see different versions during a release. Both leaf packages require the exact core version.
-4. After each publication, the publisher waits for the version endpoint, install metadata, full metadata and dist-tags to agree. It compares the downloaded bytes and SHA-512 integrity with the tested archive. It installs the exact package with lifecycle scripts disabled and runs `npm audit signatures`. The signed subject, certificate, workflow, source commit, tag and run must match before another package can publish.
+The read-only check verifies the tag and commit, builds the workspace, tests the archives in a clean consumer and runs Chromium tests. The publisher [matches the artifact](../.github/scripts/artifact.ts) to the successful check and [verifies the archives](../.github/scripts/archive.ts) without repacking them. Missing, expired, conflicting or ambiguous evidence blocks publication.
+
+The publisher checks all three registry entries before writing. It publishes `@schema-stage/core`, then `@schema-stage/react`, then `schema-stage`. Each publication updates `latest` immediately, so users can see different versions during the run.
+
+After each write, the publisher waits for the [registry views](../.github/scripts/registry.ts) to agree and compares the bytes and SHA-512 digest with the tested archive. It installs the exact version with lifecycle scripts disabled and runs `npm audit signatures`. The [signature and provenance checks](../.github/scripts/provenance.ts) must tie that archive to the release workflow, commit, tag and run before publication continues.
 
 ## Recovering a failed run
 
-Record the run ID, tag and commit. Inspect the failed step and the three public `latest` values. For a transient failure or lost response, use [Re-run failed jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) on the original run. Keep main and the tag fixed. A publisher-only retry reuses the successful check's artifact. A rebuilt check must supply its own upload. Missing, expired, conflicting or ambiguous evidence blocks publication.
+Record the run ID, tag and commit. Inspect the failed step and all three public `latest` values before retrying. A failed npm command stops the job even if the registry accepted the write.
 
-A retry can resume after core, after core and React, or after all three. It verifies each existing version against the tested bytes and an earlier attempt of the same run before skipping it. If all three verify, it makes no writes. After a write the publisher polls reads up to 48 times at ten-second intervals for stale metadata, missing tarballs or delayed attestations. A failed npm command stops the job. Wait for registry views to converge before retrying.
+Stop and investigate if packages appeared out of order, a version or tag conflicts, provenance fails or a registry view stays behind. Never move the Git tag, overwrite a version or roll back a newer `latest`. There is no cross-package transaction or automatic rollback.
 
-Stop and investigate if the group is out of order, another version or tag conflicts, provenance fails or an alias stays behind. Never move the Git tag, overwrite a version or roll back a newer `latest`. There is no cross-package transaction or automatic rollback.
+For a transient failure or lost response, wait for the version endpoint, full metadata, install metadata and distribution tags to agree. Allow time for tarballs and attestations to appear. Use [Re-run failed jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) on the original run with `main` and the tag unchanged.
+
+A publisher-only retry reuses the successful check's artifact. A rebuilt check must supply its own upload. The publisher skips a version only after matching its bytes and provenance to an earlier attempt of the same run. If all three versions verify, the retry makes no writes.

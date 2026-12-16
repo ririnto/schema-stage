@@ -1,25 +1,21 @@
 # Schema Stage viewer
 
-Deploy one static build for any number of Stage documents. Each host supplies the layout, choices, data and allowed actions. The viewer validates the document and renders it with [SchemaStage](../../packages/react). It has no package to install on the server.
+Use the [offline preview](#offline-preview) to inspect files without a server. To receive events and return new documents, [mount the static viewer](#mount-the-build) under one or more paths. Each host supplies the layout, choices, data and allowed actions. The viewer validates the document and renders it with [SchemaStage](../../packages/react). The server needs no viewer package.
 
 The hosted and offline viewers have no destination map, so they display link labels as plain text. Both honor [polite status updates and urgent alerts](../../docs/contract.md#links-and-status-updates).
 
 ## Try the viewer
 
-Use Node.js 24.15 or newer and pnpm 12.29. From the repository root, run the following commands.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm viewer
-```
+[Build the checkout](../../README.md#build-and-try-the-examples-locally), then run `pnpm viewer` from the repository root.
 
 The [example server](../../scripts/viewer.ts) serves the same files at both addresses.
 
-- At [the root](http://127.0.0.1:4174/), select a cell or chart peak. The server returns a new document with the selected reading. Try the System, Light and Dark controls.
-- At [the nested mount](http://127.0.0.1:4174/notes/), edit the notes, confirm your review and choose Save. The server validates the event and acknowledges it without storing the submission.
+- At [the root](http://127.0.0.1:4174/), select a cell or chart peak to receive a new document with that reading.
+- At [the nested mount](http://127.0.0.1:4174/notes/), edit the notes, confirm your review and choose **Save**.
 
-For a local preview, [start with the file picker](http://127.0.0.1:4174/#local) to skip the initial host request. Choose a document such as [notes.json](../../examples/notes.json). Interact with it and inspect **Latest event** below the controls. The viewer reads the file in the browser and displays the latest event as text. It never posts local events or saves form values. Only an explicit appearance choice can be saved by the renderer.
+The notes server validates the event and acknowledges it without storing the submission. Try **System**, **Light** and **Dark** at the root to change the appearance.
+
+To skip the initial document request, [open the local preview](http://127.0.0.1:4174/#local). Choose [notes.json](../../examples/notes.json), edit the form and select **Save**. Inspect **Latest event** below the document. Files and events stay in the tab. The renderer saves only an explicit appearance choice.
 
 Try [compact.json](../../examples/compact.json) to read four sparklines and rainfall together. Hover over any line, then click to pin that instant across all five readings.
 
@@ -27,14 +23,17 @@ Try [compact.json](../../examples/compact.json) to read four sparklines and rain
 
 ## Offline preview
 
-Run `pnpm build` from the repository root after installing dependencies. Copy just `dist/preview.html` and open it directly in a browser. The file includes the viewer, its styles and three examples. It needs no server or network connection.
+After the [workspace build](../../README.md#build-and-try-the-examples-locally), copy only `dist/preview.html` and open it in a browser. The file contains the viewer, styles and three examples.
 
-- **Matrix** opens the [signal atlas](../../examples/matrix.json). Select a cell or chart peak to see the event below the document.
-- **Notes** opens the [observation form](../../examples/notes.json). Edit the text, confirm the review and choose **Save** to inspect the submitted values.
-- **Timeline** compares [synthetic weather readings](../../examples/timeline.json). Pin 09:00 UTC to see a temperature of 0 °C and a missing wind reading. Hover over 15:00 UTC to preview a different reading. Move away to return to 09:00 UTC. Compare 14:00 and 15:00 UTC. The wind sensor resumes at 7 m/s after a pause while temperature readings continue. The event below identifies the selected instant.
-- **Open file** replaces the example with a Stage JSON document. Picking a file or switching examples clears the previous draft and event, even if the new document is invalid.
+- In [**Matrix**](../../examples/matrix.json), select a cell or chart peak to inspect the event.
+- In [**Notes**](../../examples/notes.json), edit the text, confirm the review and choose **Save**.
+- In [**Timeline**](../../examples/timeline.json), pin 09:00 UTC to compare a temperature of 0 °C with a missing wind reading.
 
-**Latest event** shows what a host would receive. The offline viewer never sends that event or applies a host response. Its content security policy allows only the bundled script by hash, permits inline styles for layout and blocks network connections. The hosted files remain separate in `apps/viewer/dist/`.
+In **Timeline**, hover over 15:00 UTC to see the wind resume at 7 m/s after a pause. Compare 14:00 with 15:00 to see that temperature readings continue. Move away to return to the pin.
+
+**Latest event** shows what a host would receive. The offline viewer never sends events or applies host responses. Its content security policy allows the bundled script by hash and inline styles for layout, and blocks network connections.
+
+Choose **Open file** to inspect another Stage document. Picking a file or switching examples clears the previous draft and event, even if the new document is invalid.
 
 ## Mount the build
 
@@ -55,7 +54,9 @@ The POST body is a single [StageEvent](../../packages/core/src/contract.ts) enco
 
 The server must authenticate the caller, check the request origin and content type, and authorize the exact event, source and values against current server state. Treat every request as untrusted. A document cannot supply request destinations, methods, headers, credentials or executable code.
 
-While an event is pending, the viewer pauses other actions and reloads. It never queues or retries an event automatically. If a POST does not return a valid document or a 204 acknowledgement, the host may already have acted. The viewer keeps the draft available for inspection and pauses all host events. Choose **Reload document** to check the current state. Sending stays paused if the reload fails or returns an invalid document. A successful reload never resends the event. A 204 on reload clears the view.
+While an event is pending, the viewer blocks other actions and disables **Reload document**. It never queues or retries an event automatically.
+
+The message **Could not confirm the result.** means the host may already have acted on the POST. The viewer keeps the draft available for inspection and pauses all host events. Choose **Reload document** to check the current state. Sending stays paused if the reload fails or returns an invalid document. A successful reload never resends the event. A 204 on reload clears the view.
 
 Switching sources cancels the previous request in the browser and ignores late results. This cannot undo a server operation.
 
