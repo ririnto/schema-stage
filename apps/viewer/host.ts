@@ -3,8 +3,11 @@ import type { StageDocument, StageEvent } from "@schema-stage/core";
 import documentSchema from "@schema-stage/core/schema.json" with { type: "json" };
 import { z } from "zod";
 
+import { AccessEndedError, hasExpired } from "./expiry";
+
 export interface StageView {
   document: StageDocument;
+  expiresAt?: number;
   links?: ReadonlyMap<string, { href: string }>;
 }
 
@@ -23,6 +26,22 @@ const hostResponse = z.strictObject({
     .optional()
 });
 const binding = z.tuple([destination, z.string()]);
+
+const responseExpiry = (response: Response): number | undefined => {
+  const header = response.headers.get("Schema-Stage-Expires-At");
+  if (header === null) {
+    return undefined;
+  }
+  const expiresAt = Number(header);
+  if (
+    !/^\d+$/u.test(header) ||
+    !Number.isSafeInteger(expiresAt) ||
+    hasExpired(expiresAt)
+  ) {
+    throw new AccessEndedError("expired");
+  }
+  return expiresAt;
+};
 
 export class InvalidDocumentError extends Error {
   constructor() {
@@ -85,12 +104,16 @@ export const requestStage = async (
     redirect: "error",
     signal
   });
+  if (response.status === 401 || response.status === 403) {
+    throw new AccessEndedError("denied");
+  }
   if (response.status === 204) {
     return null;
   }
   if (response.status !== 200) {
     throw new Error(`Request failed (${response.status}).`);
   }
+  const expiresAt = responseExpiry(response);
   if (
     response.headers
       .get("content-type")
@@ -100,5 +123,12 @@ export const requestStage = async (
   ) {
     throw new InvalidDocumentError();
   }
-  return parseHostResponse(await response.text());
+  try {
+    return { ...parseHostResponse(await response.text()), expiresAt };
+  } catch (error) {
+    if (hasExpired(expiresAt)) {
+      throw new AccessEndedError("expired");
+    }
+    throw error;
+  }
 };

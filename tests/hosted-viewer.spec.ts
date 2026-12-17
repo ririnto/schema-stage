@@ -214,10 +214,21 @@ test("recovers from an empty document and an expired session", async ({
   await expect(
     page.getByRole("link", { name: "Atlas of Mosses" })
   ).toBeVisible();
+  const status = page.getByLabel("Loan status");
+  await status.selectOption({ label: "Open loans" });
   desk.expireSession();
+  const denied = page.waitForResponse(
+    (response) =>
+      response.url() === `${desk.url}stage.json` && response.status() === 401
+  );
   await reload.click();
+  await denied;
+  await expect(page.getByRole("heading", { name: "Library desk" })).toHaveCount(
+    0
+  );
+  await expect(status).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText(
-    "Could not load the document"
+    "Access to this view ended."
   );
   await expect(page.getByRole("link", { name: "Atlas of Mosses" })).toHaveCount(
     0
@@ -230,6 +241,7 @@ test("recovers from an empty document and an expired session", async ({
   await expect(
     page.getByRole("link", { name: "Atlas of Mosses" })
   ).toBeVisible();
+  await expect(status).toHaveValue("all");
   expect(desk.events).toHaveLength(0);
 });
 

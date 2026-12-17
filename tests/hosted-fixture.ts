@@ -195,18 +195,26 @@ const respond =
   };
 type Reply = ReturnType<typeof respond>;
 
-const jsonReply = (reply: Reply) => (body: unknown) => {
-  reply(200, JSON.stringify(body), {
-    "Content-Type": "application/json; charset=utf-8"
-  });
-};
+const jsonReply =
+  (reply: Reply, expiresAt: string | undefined) => (body: unknown) => {
+    reply(200, JSON.stringify(body), {
+      "Content-Type": "application/json; charset=utf-8",
+      ...(expiresAt === undefined
+        ? {}
+        : { "Schema-Stage-Expires-At": expiresAt })
+    });
+  };
 
 export const startDesk = async () => {
   const events: unknown[] = [];
   let view: Parameters<typeof desk>[0] = "all";
   let returned = false;
   let readMode: ReadMode = "normal";
-  let sessionExpired = false;
+  let sessionDenial: 401 | 403 | undefined;
+  let expiresAt: string | undefined;
+  let nextEventHold:
+    | { gate: EventTarget; released: Promise<unknown[]> }
+    | undefined;
   const html = await readFile(new URL("index.html", dist), "utf-8");
   let shell = html.replace('id="root"', 'id="root" data-host-only');
   const setViewerPage = ({ title: pageTitle, hostOnly = true }: ViewerPage) => {
@@ -222,7 +230,7 @@ export const startDesk = async () => {
       : page;
   };
   const readStage = (isDetail: boolean, reply: Reply) => {
-    const json = jsonReply(reply);
+    const json = jsonReply(reply, expiresAt);
     const document = approved(isDetail ? record(returned) : desk(view));
     if (readMode === "unavailable") {
       reply(503);
@@ -245,7 +253,6 @@ export const startDesk = async () => {
     isDetail: boolean,
     reply: Reply
   ) => {
-    const json = jsonReply(reply);
     if (
       request.headers.origin !== `http://${request.headers.host}` ||
       request.headers["content-type"] !== "application/json"
@@ -260,6 +267,13 @@ export const startDesk = async () => {
     }
     const event: unknown = JSON.parse(body);
     events.push(event);
+    const held = nextEventHold;
+    nextEventHold = undefined;
+    if (held) {
+      held.gate.dispatchEvent(new Event("received"));
+      await held.released;
+    }
+    const json = jsonReply(reply, expiresAt);
     if (
       !isDetail &&
       isDeepStrictEqual(event, submit("filter", { status: "open" }))
@@ -295,6 +309,7 @@ export const startDesk = async () => {
     } else {
       reply(400);
     }
+    held?.gate.dispatchEvent(new Event("responded"));
   };
 
   const requireSession = (
@@ -312,18 +327,18 @@ export const startDesk = async () => {
       return false;
     }
     if (route === "/sign-in" && method === "POST") {
-      sessionExpired = false;
+      sessionDenial = undefined;
       reply(303, "", {
         Location: `${mount}#local`,
         "Set-Cookie": `${cookie}; HttpOnly; SameSite=Strict; Path=/`
       });
       return false;
     }
-    if (sessionExpired || request.headers.cookie !== cookie) {
+    if (sessionDenial || request.headers.cookie !== cookie) {
       if (method === "GET" && (route === mount || route === detail)) {
         reply(303, "", { Location: "/sign-in" });
       } else {
-        reply(401);
+        reply(sessionDenial ?? 401);
       }
       return false;
     }
@@ -384,8 +399,22 @@ export const startDesk = async () => {
   return {
     url: origin + mount,
     events,
-    expireSession: () => {
-      sessionExpired = true;
+    expireSession: (status: 401 | 403 = 401) => {
+      sessionDenial = status;
+    },
+    setViewExpiry: (next?: string) => {
+      expiresAt = next;
+    },
+    holdNextEvent: () => {
+      const gate = new EventTarget();
+      nextEventHold = { gate, released: once(gate, "release") };
+      return {
+        received: once(gate, "received"),
+        responded: once(gate, "responded"),
+        release: () => {
+          gate.dispatchEvent(new Event("release"));
+        }
+      };
     },
     setReadMode: (next: ReadMode) => {
       readMode = next;
