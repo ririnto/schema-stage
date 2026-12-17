@@ -1,7 +1,8 @@
 import "./jitless";
-import type { StageDocument, StageEvent } from "@schema-stage/core";
+import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { createRoot } from "react-dom/client";
 
 import matrix from "../../examples/matrix.json?raw";
@@ -9,6 +10,7 @@ import notes from "../../examples/notes.json?raw";
 import timeline from "../../examples/timeline.json?raw";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
+import type { StageView } from "./host";
 
 import "@schema-stage/react/style.css";
 import "./viewer.css";
@@ -19,6 +21,8 @@ type Source =
   | { kind: "example"; label: string; text: string };
 
 const offline = import.meta.env.MODE === "offline";
+const root = document.querySelector<HTMLElement>("#root");
+const hostOnly = !offline && root?.dataset.hostOnly !== undefined;
 const examples = offline
   ? ([
       { kind: "example", label: "Matrix", text: matrix },
@@ -27,15 +31,21 @@ const examples = offline
     ] as const)
   : null;
 const initial: Source | null =
-  examples?.[0] ?? (location.hash === "#local" ? null : { kind: "host" });
+  examples?.[0] ??
+  (!hostOnly && location.hash === "#local" ? null : { kind: "host" });
 
-const readSource = async (source: Source, signal: AbortSignal) => {
+const readSource = async (
+  source: Source,
+  signal: AbortSignal
+): Promise<StageView | null> => {
   if (source.kind === "host") {
     return offline ? null : await requestStage(signal);
   }
-  return parseDocument(
-    source.kind === "file" ? await source.file.text() : source.text
-  );
+  return {
+    document: parseDocument(
+      source.kind === "file" ? await source.file.text() : source.text
+    )
+  };
 };
 
 const messages = {
@@ -96,21 +106,25 @@ const HostButton = ({
         if (sending) {
           return;
         }
-        if (location.hash === "#local") {
+        if (local && location.hash === "#local") {
           history.replaceState(null, "", location.pathname + location.search);
         }
         load({ kind: "host" });
       }}
     >
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d={
-            local
-              ? "M9 5 3 11l6 6M3 11h12a5 5 0 0 1 0 10h-3"
-              : "M20 10a8 8 0 1 0-1 7M20 4v6h-6"
-          }
-        />
-      </svg>
+      {hostOnly ? (
+        label
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d={
+              local
+                ? "M9 5 3 11l6 6M3 11h12a5 5 0 0 1 0 10h-3"
+                : "M20 10a8 8 0 1 0-1 7M20 4v6h-6"
+            }
+          />
+        </svg>
+      )}
     </button>
   );
 };
@@ -125,15 +139,78 @@ const Failure = ({ status }: { status: keyof typeof messages }) => {
   );
 };
 
+const EmptyActions = ({
+  local,
+  choose
+}: {
+  local: boolean;
+  choose: () => void;
+}) =>
+  hostOnly ? (
+    <p>Use Reload document to check again.</p>
+  ) : (
+    <>
+      <p>
+        {local
+          ? "Open a Stage JSON file to try its controls and inspect events."
+          : "Reload the document or open a local JSON file to preview it."}
+      </p>
+      <button type="button" onClick={choose}>
+        Choose JSON file
+      </button>
+    </>
+  );
+
+const PreviewTools = ({
+  local,
+  file,
+  load
+}: {
+  local: boolean;
+  file: RefObject<HTMLInputElement | null>;
+  load: (next: Source) => void;
+}) => {
+  if (hostOnly) {
+    return null;
+  }
+  const sourceLabel = local ? "Local file" : "Host";
+  return (
+    <>
+      <span className="source">
+        {offline ? "Offline preview" : sourceLabel}
+      </span>
+      <button type="button" onClick={() => file.current?.click()}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 17V5h7l2 3h9v3M3 19l3-8h16l-3 8Z" />
+        </svg>
+        Open file
+      </button>
+      <input
+        hidden
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        aria-label="Local document"
+        onChange={(change) => {
+          const picked = change.target.files?.[0];
+          change.target.value = "";
+          if (picked) {
+            load({ kind: "file", file: picked });
+          }
+        }}
+      />
+    </>
+  );
+};
+
 const Viewer = () => {
   const file = useRef<HTMLInputElement>(null);
   const active = useRef<AbortController | null>(null);
   const needsReload = useRef(false);
   const visibleSubmit = useRef<HTMLButtonElement | null>(null);
-  const [stage, setStage] = useState<StageDocument | null>(null);
+  const [stage, setStage] = useState<StageView | null>(null);
   const [source, setSource] = useState<Source | null>(initial);
   const local = offline || source?.kind !== "host";
-  const sourceLabel = local ? "Local file" : "Host";
   const [last, setLast] = useState<StageEvent>();
   const [status, setStatus] = useState<keyof typeof messages>(
     initial ? "loading" : "idle"
@@ -146,7 +223,9 @@ const Viewer = () => {
     "reloadFailed"
   ].includes(status);
   const paused = () =>
-    active.current !== null || pending || (!local && needsReload.current);
+    active.current !== null ||
+    pending ||
+    (!local && (needsReload.current || (hostOnly && failed)));
 
   useLayoutEffect(() => {
     if (status !== "unconfirmed") {
@@ -212,7 +291,7 @@ const Viewer = () => {
   };
 
   const send = async (event: StageEvent) => {
-    if (paused() || stage?.events.includes(event.event) !== true) {
+    if (paused() || stage?.document.events.includes(event.event) !== true) {
       return;
     }
     const request = new AbortController();
@@ -266,29 +345,7 @@ const Viewer = () => {
             </svg>
             Schema Stage
           </div>
-          <span className="source">
-            {offline ? "Offline preview" : sourceLabel}
-          </span>
-          <button type="button" onClick={() => file.current?.click()}>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 17V5h7l2 3h9v3M3 19l3-8h16l-3 8Z" />
-            </svg>
-            Open file
-          </button>
-          <input
-            hidden
-            ref={file}
-            type="file"
-            accept=".json,application/json"
-            aria-label="Local document"
-            onChange={(change) => {
-              const picked = change.target.files?.[0];
-              change.target.value = "";
-              if (picked) {
-                load({ kind: "file", file: picked });
-              }
-            }}
-          />
+          <PreviewTools local={local} file={file} load={load} />
           {!offline && (
             <HostButton
               local={local}
@@ -329,7 +386,11 @@ const Viewer = () => {
               }
             }}
           >
-            <SchemaStage document={stage} onEvent={local ? setLast : send} />
+            <SchemaStage
+              document={stage.document}
+              links={pending || failed ? undefined : stage.links}
+              onEvent={local ? setLast : send}
+            />
           </div>
         ) : (
           !pending && (
@@ -376,14 +437,10 @@ const Viewer = () => {
                 />
               </svg>
               <h1>{local ? "Preview a document" : "No document available"}</h1>
-              <p>
-                {local
-                  ? "Open a Stage JSON file to try its controls and inspect events."
-                  : "Reload the document or open a local JSON file to preview it."}
-              </p>
-              <button type="button" onClick={() => file.current?.click()}>
-                Choose JSON file
-              </button>
+              <EmptyActions
+                local={local}
+                choose={() => file.current?.click()}
+              />
             </section>
           )
         )}
@@ -401,7 +458,6 @@ const Viewer = () => {
   );
 };
 
-const root = document.querySelector("#root");
 if (root) {
   createRoot(root).render(<Viewer />);
 }
