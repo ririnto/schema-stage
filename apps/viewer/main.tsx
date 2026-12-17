@@ -1,13 +1,22 @@
 import "./jitless";
 import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react";
+import type { RefObject, SyntheticEvent } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 import matrix from "../../examples/matrix.json?raw";
 import notes from "../../examples/notes.json?raw";
 import timeline from "../../examples/timeline.json?raw";
+import { AccessEndedError, hasExpired, watchExpiry } from "./expiry";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 import type { StageView } from "./host";
@@ -34,6 +43,7 @@ const examples = offline
 const initial: Source | null =
   examples?.[0] ??
   (!hostOnly && location.hash === "#local" ? null : { kind: "host" });
+const initialStatus = initial ? "loading" : "idle";
 
 const readSource = async (
   source: Source,
@@ -58,7 +68,27 @@ const messages = {
   invalid: "Invalid Stage document.",
   unavailable: "Could not load the document.",
   unconfirmed: "Could not confirm the result.",
-  reloadFailed: "Reload failed. The result is still unknown."
+  reloadFailed: "Reload failed. The result is still unknown.",
+  accessEnded: "Access to this view ended.",
+  accessEndedUnconfirmed:
+    "Access to this view ended. The result is still unknown."
+};
+
+interface ActiveRequest {
+  controller: AbortController;
+  kind: "read" | "send";
+}
+
+const visibleFocusedSubmit = (element: Element | null) => {
+  if (
+    !(element instanceof HTMLButtonElement) ||
+    element.type !== "submit" ||
+    element !== document.activeElement
+  ) {
+    return null;
+  }
+  const { top, bottom } = element.getBoundingClientRect();
+  return top >= 0 && bottom <= window.innerHeight ? element : null;
 };
 
 const Examples = ({
@@ -131,11 +161,19 @@ const HostButton = ({
 };
 
 const Failure = ({ status }: { status: keyof typeof messages }) => {
-  const uncertain = status === "unconfirmed" || status === "reloadFailed";
+  const accessEnded =
+    status === "accessEnded" || status === "accessEndedUnconfirmed";
+  const uncertain = [
+    "unconfirmed",
+    "reloadFailed",
+    "accessEndedUnconfirmed"
+  ].includes(status);
   return (
     <p role="alert" className={uncertain ? "uncertain" : undefined}>
       {messages[status]}
-      {uncertain && " Sending paused. Use Reload document."}
+      {accessEnded
+        ? " Use Reload document to check again, or reload the page to sign in."
+        : uncertain && " Sending paused. Use Reload document."}
     </p>
   );
 };
@@ -206,27 +244,69 @@ const PreviewTools = ({
 
 const Viewer = () => {
   const file = useRef<HTMLInputElement>(null);
-  const active = useRef<AbortController | null>(null);
+  const active = useRef<ActiveRequest | null>(null);
   const needsReload = useRef(false);
   const visibleSubmit = useRef<HTMLButtonElement | null>(null);
   const [stage, setStage] = useState<StageView | null>(null);
   const [source, setSource] = useState<Source | null>(initial);
   const local = offline || source?.kind !== "host";
   const [last, setLast] = useState<StageEvent>();
-  const [status, setStatus] = useState<keyof typeof messages>(
-    initial ? "loading" : "idle"
-  );
+  const [status, setStatus] = useState<keyof typeof messages>(initialStatus);
   const pending = ["loading", "sending"].includes(status);
   const failed = [
     "invalid",
     "unavailable",
     "unconfirmed",
-    "reloadFailed"
+    "reloadFailed",
+    "accessEnded",
+    "accessEndedUnconfirmed"
   ].includes(status);
   const paused = () =>
     active.current !== null ||
     pending ||
     (!local && (needsReload.current || (hostOnly && failed)));
+
+  const endAccess = useCallback((reason: AccessEndedError["reason"]) => {
+    const resultUnknown =
+      needsReload.current ||
+      (reason === "expired" && active.current?.kind === "send");
+    active.current?.controller.abort();
+    active.current = null;
+    visibleSubmit.current = null;
+    needsReload.current = resultUnknown;
+    setStage(null);
+    setLast(undefined);
+    setStatus(resultUnknown ? "accessEndedUnconfirmed" : "accessEnded");
+  }, []);
+
+  const expiresAt = stage?.expiresAt;
+  const expireStage = (): boolean => {
+    if (!hasExpired(expiresAt)) {
+      return false;
+    }
+    endAccess("expired");
+    return true;
+  };
+
+  const stopExpiredInteraction = (event: SyntheticEvent): boolean => {
+    if (!expireStage()) {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  };
+
+  useLayoutEffect(() => {
+    if (expiresAt === undefined) {
+      return undefined;
+    }
+    return watchExpiry(expiresAt, () => {
+      flushSync(() => {
+        endAccess("expired");
+      });
+    });
+  }, [endAccess, expiresAt]);
 
   useLayoutEffect(() => {
     if (status !== "unconfirmed") {
@@ -243,16 +323,40 @@ const Viewer = () => {
     }
   }, [status]);
 
+  const acceptsResponse = useCallback(
+    (
+      request: ActiveRequest,
+      previousExpiry: number | undefined,
+      next?: StageView | null
+    ): boolean => {
+      if (request.controller.signal.aborted) {
+        return false;
+      }
+      if (hasExpired(previousExpiry) || hasExpired(next?.expiresAt)) {
+        endAccess("expired");
+        return false;
+      }
+      return true;
+    },
+    [endAccess]
+  );
+
+  const currentExpiry = useEffectEvent(() => expiresAt);
+
   useEffect(() => {
     if (!source) {
       return undefined;
     }
-    const request = new AbortController();
+    const request: ActiveRequest = {
+      controller: new AbortController(),
+      kind: "read"
+    };
     active.current = request;
+    const previousExpiry = currentExpiry();
     const read = async () => {
       try {
-        const next = await readSource(source, request.signal);
-        if (request.signal.aborted) {
+        const next = await readSource(source, request.controller.signal);
+        if (!acceptsResponse(request, previousExpiry, next)) {
           return;
         }
         if (source.kind === "host") {
@@ -260,29 +364,34 @@ const Viewer = () => {
         }
         setStage(next);
         setStatus("idle");
-      } catch (error_) {
-        if (request.signal.aborted) {
+      } catch (error) {
+        if (!acceptsResponse(request, previousExpiry)) {
+          return;
+        }
+        if (error instanceof AccessEndedError) {
+          endAccess(error.reason);
           return;
         }
         if (source.kind === "host" && needsReload.current) {
           setStatus("reloadFailed");
         } else {
           setStatus(
-            error_ instanceof InvalidDocumentError ? "invalid" : "unavailable"
+            error instanceof InvalidDocumentError ? "invalid" : "unavailable"
           );
         }
       }
       active.current = null;
     };
     read().catch(reportError);
-    return () => active.current?.abort();
-  }, [source]);
+    return () => active.current?.controller.abort();
+  }, [acceptsResponse, endAccess, source]);
 
   const load = (next: Source) => {
     if (next === source) {
       return;
     }
-    active.current?.abort();
+    expireStage();
+    active.current?.controller.abort();
     setSource(next);
     setLast(undefined);
     setStatus("loading");
@@ -292,36 +401,39 @@ const Viewer = () => {
   };
 
   const send = async (event: StageEvent) => {
-    if (paused() || stage?.document.events.includes(event.event) !== true) {
+    if (
+      expireStage() ||
+      paused() ||
+      stage?.document.events.includes(event.event) !== true
+    ) {
       return;
     }
-    const request = new AbortController();
+    const request: ActiveRequest = {
+      controller: new AbortController(),
+      kind: "send"
+    };
+    const { signal } = request.controller;
     active.current = request;
     const button = document.activeElement;
     setStatus("sending");
     try {
-      const next = await requestStage(request.signal, event);
-      if (request.signal.aborted) {
+      const next = await requestStage(signal, event);
+      if (!acceptsResponse(request, expiresAt, next)) {
         return;
       }
       if (next) {
         setStage(next);
       }
       setStatus(next ? "updated" : "received");
-    } catch {
-      if (request.signal.aborted) {
+    } catch (error) {
+      if (!acceptsResponse(request, expiresAt)) {
         return;
       }
-      if (
-        button instanceof HTMLButtonElement &&
-        button.type === "submit" &&
-        button === document.activeElement
-      ) {
-        const { top, bottom } = button.getBoundingClientRect();
-        if (top >= 0 && bottom <= window.innerHeight) {
-          visibleSubmit.current = button;
-        }
+      if (error instanceof AccessEndedError) {
+        endAccess(error.reason);
+        return;
       }
+      visibleSubmit.current = visibleFocusedSubmit(button);
       needsReload.current = true;
       setStatus("unconfirmed");
     }
@@ -368,7 +480,13 @@ const Viewer = () => {
           <div
             ref={observeGrids}
             aria-busy={pending}
+            onAuxClickCapture={(click) => {
+              stopExpiredInteraction(click);
+            }}
             onClickCapture={(click) => {
+              if (stopExpiredInteraction(click)) {
+                return;
+              }
               if (
                 paused() &&
                 click.target instanceof Element &&
@@ -380,7 +498,13 @@ const Viewer = () => {
                 click.stopPropagation();
               }
             }}
+            onContextMenuCapture={(menu) => {
+              stopExpiredInteraction(menu);
+            }}
             onSubmitCapture={(submission) => {
+              if (stopExpiredInteraction(submission)) {
+                return;
+              }
               if (paused()) {
                 submission.preventDefault();
                 submission.stopPropagation();

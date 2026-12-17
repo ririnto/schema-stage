@@ -124,6 +124,18 @@ Use native browser navigation for session entry and details with their own URLs.
 
 ### Authenticate the mount
 
-Keep the session in a server-managed, HTTP-only cookie. Protect the viewer page and endpoints on the server. When the browser navigates to a protected page, the server may redirect it to a same-origin sign-in page. For document and event requests, return an HTTP error when the session expires. The viewer treats redirect responses as failures.
+Keep the session in a server-managed, HTTP-only cookie. Protect the viewer page, both endpoints, and link destinations on the server. When the browser navigates to a protected page, the server may redirect it to a same-origin sign-in page. When a document or event request loses access, return `401` or `403` from the endpoint. The viewer clears the current document, links, and unsaved edits on either status. The viewer treats redirects from the endpoints as request failures.
 
-After expiry, use browser reload to enter the sign-in flow. **Reload document** only requests the current document. Keep session tokens out of link paths, Stage documents and events. Authorize destination requests at the server, including any redirects they return.
+Use **Reload document** to request a fresh document. Use browser reload to enter a sign-in flow on the hosting page. The viewer never resends a pending or failed event on reload. Keep session tokens out of link paths, Stage documents, and events.
+
+### Expire a displayed view
+
+Set the optional `Schema-Stage-Expires-At` header on a `200` document response to expire the view when it is idle. Send the deadline as decimal Unix milliseconds between `0` and `9007199254740991`.
+
+```http
+Schema-Stage-Expires-At: 1798761600000
+```
+
+The viewer uses the browser clock. It clears the view at the deadline and checks the deadline when the browser resumes the page. It makes no background requests to check expiry. A malformed or elapsed deadline clears the view.
+
+A replacement document sets its own deadline. Omit the header on a new document to give that view no client deadline. A `204` event acknowledgement keeps the current view and its deadline. When a view expires during an event request, the result remains unknown until you check the current state. The server must still enforce session expiry and authorize each request.
