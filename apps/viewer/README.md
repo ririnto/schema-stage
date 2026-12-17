@@ -54,6 +54,14 @@ To use the viewer as a hosted application, set the `data-host-only` attribute on
 <div id="root" data-host-only></div>
 ```
 
+Set the `<title>` in the served page's `<head>` to name the app in the tab and the viewer header.
+
+```html
+<title>Library Desk</title>
+```
+
+The hosted header uses **Schema Stage** when the title is blank or you serve the default title. The regular viewer and offline preview keep the **Schema Stage** header.
+
 The attribute keeps document reload and request feedback visible. It removes the file picker and makes `#local` load the host document. A failed document reload pauses events until a reload succeeds.
 
 Serve both endpoints on the same origin without redirects. The viewer sends same-origin credentials and bypasses the browser cache for these requests. Serve private responses with `Cache-Control: no-store`. The example uses a content security policy that allows same-origin scripts and inline styles for chart and grid sizing. The viewer enables Zod's jitless option at startup.

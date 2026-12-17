@@ -174,6 +174,10 @@ const approved = (document: StageDocument) => ({
 });
 
 type ReadMode = "normal" | "empty" | "unavailable" | "unexpected" | "reserved";
+interface ViewerPage {
+  title?: string;
+  hostOnly?: boolean;
+}
 
 const respond =
   (response: ServerResponse) =>
@@ -204,7 +208,19 @@ export const startDesk = async () => {
   let readMode: ReadMode = "normal";
   let sessionExpired = false;
   const html = await readFile(new URL("index.html", dist), "utf-8");
-  const shell = html.replace('id="root"', 'id="root" data-host-only');
+  let shell = html.replace('id="root"', 'id="root" data-host-only');
+  const setViewerPage = ({ title: pageTitle, hostOnly = true }: ViewerPage) => {
+    const page =
+      pageTitle === undefined
+        ? html
+        : html.replace(
+            /<title>[^<]*<\/title>/u,
+            () => `<title>${pageTitle}</title>`
+          );
+    shell = hostOnly
+      ? page.replace('id="root"', 'id="root" data-host-only')
+      : page;
+  };
   const readStage = (isDetail: boolean, reply: Reply) => {
     const json = jsonReply(reply);
     const document = approved(isDetail ? record(returned) : desk(view));
@@ -374,6 +390,7 @@ export const startDesk = async () => {
     setReadMode: (next: ReadMode) => {
       readMode = next;
     },
+    setViewerPage,
     close: () => {
       server.close();
     }
