@@ -22,7 +22,13 @@ const signIn = async (page: Page) => {
 
 test("operates a library desk through the hosted viewer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
+  desk.setViewerPage({ title: "  Field Notes Library  " });
   await signIn(page);
+  const brand = page.getByRole("banner").getByText("Field Notes Library", {
+    exact: true
+  });
+  await expect(brand).toBeVisible();
+  await expect(page).toHaveTitle("Field Notes Library");
   await expect(
     page.getByRole("heading", { name: "Library desk" })
   ).toBeVisible();
@@ -65,6 +71,7 @@ test("operates a library desk through the hosted viewer", async ({ page }) => {
     page.getByRole("heading", { name: "Atlas of Mosses record" })
   ).toBeVisible();
   await expect(page.getByText("Catalogue number 12")).toBeVisible();
+  await expect(brand).toBeVisible();
   const save = page.getByRole("button", { name: "Record return" });
   const confirm = page.getByRole("checkbox", { name: "I checked the return" });
   await save.press("Enter");
@@ -114,9 +121,80 @@ test("operates a library desk through the hosted viewer", async ({ page }) => {
     page.getByRole("heading", { name: "More open loans" })
   ).toBeVisible();
   await expect(atlas).toBeVisible();
+  await expect(brand).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(320);
+});
+
+const testLongTitle = (width: number) => {
+  test(`keeps a long hosted title and its controls visible at ${width}px`, async ({
+    page
+  }) => {
+    const title = `별빛 도서관 희귀 자료 열람실 ${"FieldNotesLibrary".repeat(6)}`;
+    await page.setViewportSize({ width, height: 780 });
+    desk.setViewerPage({ title });
+    await signIn(page);
+
+    const brand = page.getByRole("banner").getByText(title, { exact: true });
+    const reload = page.getByRole("button", { name: "Reload document" });
+    await expect(brand).toBeInViewport({ ratio: 1 });
+    await expect(reload).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+
+    const atlas = page.getByRole("link", { name: "Atlas of Mosses" });
+    await expect(atlas).toBeVisible();
+    await reload.focus();
+    await expect(reload).toBeFocused();
+    await reload.press("Enter");
+    await expect(atlas).toBeVisible();
+    await atlas.press("Enter");
+    await expect(page).toHaveURL(`${desk.url}atlas/`);
+    await expect(brand).toBeVisible();
+    await page.goBack();
+    await expect(atlas).toBeVisible();
+    await expect(brand).toBeVisible();
+  });
+};
+
+testLongTitle(320);
+testLongTitle(1280);
+
+test("uses the viewer name for default and blank hosted titles", async ({
+  page
+}) => {
+  await signIn(page);
+  const brand = page.getByRole("banner").getByText("Schema Stage", {
+    exact: true
+  });
+  await expect(brand).toBeVisible();
+  desk.setViewerPage({ title: "   " });
+  await page.reload();
+  await expect(page).toHaveTitle("");
+  await expect(brand).toBeVisible();
+});
+
+test("keeps the viewer name in standalone and local preview", async ({
+  page
+}) => {
+  const title = "Field Notes Library";
+  desk.setViewerPage({ title, hostOnly: false });
+  await signIn(page);
+  const brand = page.getByRole("banner").getByText("Schema Stage", {
+    exact: true
+  });
+  await expect(page).toHaveTitle(title);
+  await expect(brand).toBeVisible();
+  await expect(
+    page.getByText("Local preview · Files and events stay in this tab.")
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Return to host" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Library desk" })
+  ).toBeVisible();
+  await expect(brand).toBeVisible();
 });
 
 test("recovers from an empty document and an expired session", async ({

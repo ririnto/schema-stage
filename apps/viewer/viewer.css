@@ -53,6 +53,11 @@ main {
 
   letter-spacing: -0.035em;
   margin-right: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.brand svg {
+  flex: none;
 }
 .source {
   font-size: 0.85rem;

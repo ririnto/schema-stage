@@ -23,6 +23,7 @@ type Source =
 const offline = import.meta.env.MODE === "offline";
 const root = document.querySelector<HTMLElement>("#root");
 const hostOnly = !offline && root?.dataset.hostOnly !== undefined;
+const hostTitle = hostOnly ? document.title.trim() : "";
 const examples = offline
   ? ([
       { kind: "example", label: "Matrix", text: matrix },
@@ -343,7 +344,7 @@ const Viewer = () => {
                 strokeLinejoin="round"
               />
             </svg>
-            Schema Stage
+            <span>{hostTitle || "Schema Stage"}</span>
           </div>
           <PreviewTools local={local} file={file} load={load} />
           {!offline && (
