@@ -2,7 +2,7 @@
 
 Use the [offline preview](#offline-preview) to inspect files without a server. To receive events and return new documents, [mount the static viewer](#mount-the-build) under one or more paths. Each host supplies the layout, choices, data and allowed actions. The viewer validates the document and renders it with [SchemaStage](../../packages/react). The server needs no viewer package.
 
-The hosted and offline viewers have no destination map, so they display link labels as plain text. Both honor [polite status updates and urgent alerts](../../docs/contract.md#links-and-status-updates).
+Hosted views can [receive link bindings](#bind-links) from their server. Local files display link labels as plain text. Both modes honor [polite status updates and urgent alerts](../../docs/contract.md#links-and-status-updates).
 
 ## Try the viewer
 
@@ -37,14 +37,31 @@ Choose **Open file** to inspect another Stage document. Picking a file or switch
 
 ## Mount the build
 
-Copy the contents of `apps/viewer/dist/` to a directory on an HTTP server. Serve `index.html` at the directory URL and keep the relative `assets/` paths intact. Redirect a bare directory name to its trailing-slash URL before serving the page. For example, a page at `/views/current/` reads `/views/current/stage.json` and posts to `/views/current/events`. No rebuild is needed when the mount or document changes.
+Build a pinned checkout with Node.js 24.15 or newer and the pnpm version in the root `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+Copy the contents of `apps/viewer/dist/` to a directory on an HTTP server. The same built files can serve several mounts. Record the source commit alongside the files so you can rebuild them. The npm packages provide the CLI and libraries.
+
+Serve `index.html` at the directory URL and keep the relative `assets/` paths intact. Redirect a bare directory name to its trailing-slash URL before serving the page. For example, a page at `/views/current/` reads `/views/current/stage.json` and posts to `/views/current/events`. No rebuild is needed when the mount or document changes.
+
+To use the viewer as a hosted application, set the `data-host-only` attribute on the root in the served `index.html`.
+
+```html
+<div id="root" data-host-only></div>
+```
+
+The attribute keeps document reload and request feedback visible. It removes the file picker and makes `#local` load the host document. A failed document reload pauses events until a reload succeeds.
 
 Serve both endpoints on the same origin without redirects. The viewer sends same-origin credentials and bypasses the browser cache for these requests. Serve private responses with `Cache-Control: no-store`. The example uses a content security policy that allows same-origin scripts and inline styles for chart and grid sizing. The viewer enables Zod's jitless option at startup.
 
 | Request | 200 with `Content-Type: application/json` | 204 without a body |
 | --- | --- | --- |
-| `GET ./stage.json` on startup or reload | A complete [Stage document](../../docs/contract.md) | Show the empty view |
-| `POST ./events` on a declared interaction | Replace the view with a complete Stage document | Acknowledge the event and retain the current view |
+| `GET ./stage.json` on startup or reload | A complete [Stage document](../../docs/contract.md) or [host response](#bind-links) | Show the empty view |
+| `POST ./events` on a declared interaction | Replace the view with a complete Stage document or host response | Acknowledge the event and retain the current view |
 
 The POST body is a single [StageEvent](../../packages/core/src/contract.ts) encoded as JSON. For example, selecting a matrix cell sends the following object.
 
@@ -61,3 +78,44 @@ The message **Could not confirm the result.** means the host may already have ac
 Switching sources cancels the previous request in the browser and ignores late results. This cannot undo a server operation.
 
 Keep the document ID stable to reconcile compatible edits. Changed fields can require review before submission. Use a new ID for a fresh draft. Include a `theme` node to offer explicit appearance choices.
+
+### Bind links
+
+Return a version 1 host response from either endpoint to bind document destination IDs to same-origin root paths. The host response uses `application/json`. Place the complete Stage document under `document` and the optional map under `links`. Each map key is a Stage destination ID, and each value is a string. An unsupported version, unknown response field, invalid map key or non-string value invalidates the response.
+
+```json
+{
+  "version": 1,
+  "document": {
+    "version": 1,
+    "id": "library",
+    "events": [],
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "data": {},
+    "layout": [
+      {
+        "type": "link",
+        "id": "record",
+        "label": "Open record",
+        "destination": "detail"
+      }
+    ]
+  },
+  "links": { "detail": "/library/records/atlas/" }
+}
+```
+
+The viewer turns valid bindings into native links. Use a path that starts with one slash. Supply the path query or fragment in the same string when needed. Unknown destinations and unsafe paths render as text. A replacement response replaces the entire map. A raw Stage document clears it. While a request is pending or has failed, the viewer withholds host links. A successful event acknowledgement with status 204 retains the current map. Local file preview accepts the Stage document itself.
+
+Use native browser navigation for session entry and details with their own URLs. A detail URL may mount the same static viewer with its own endpoints, so browser Back returns to the previous URL. Event updates keep the current URL. Serve downloads at an approved URL with the intended content type and `Content-Disposition: attachment`.
+
+### Authenticate the mount
+
+Keep the session in a server-managed, HTTP-only cookie. Protect the viewer page and endpoints on the server. When the browser navigates to a protected page, the server may redirect it to a same-origin sign-in page. For document and event requests, return an HTTP error when the session expires. The viewer treats redirect responses as failures.
+
+After expiry, use browser reload to enter the sign-in flow. **Reload document** only requests the current document. Keep session tokens out of link paths, Stage documents and events. Authorize destination requests at the server, including any redirects they return.
