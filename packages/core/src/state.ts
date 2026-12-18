@@ -34,6 +34,14 @@ const parseBoolean = (
     ? value
     : undefined;
 
+export const compileTextPattern = (pattern: string): RegExp | undefined => {
+  try {
+    return new RegExp(pattern, "u");
+  } catch {
+    return undefined;
+  }
+};
+
 export const parseFieldValue = (
   property: StageProperty,
   value: unknown
@@ -52,7 +60,11 @@ export const parseFieldValue = (
       return undefined;
     }
     const { length } = value.match(/./gsu) ?? [];
-    return matchesTextLength(property, length) ? value : undefined;
+    return matchesTextLength(property, length) &&
+      (property.pattern === undefined ||
+        compileTextPattern(property.pattern)?.test(value) === true)
+      ? value
+      : undefined;
   }
   if (
     typeof value !== "number" ||
@@ -115,7 +127,10 @@ const constraintsChanged = (
   property: StageProperty
 ) => {
   if (isTextProperty(oldProperty) && isTextProperty(property)) {
-    return textLengthConstraintsChanged(oldProperty, property);
+    return (
+      oldProperty.pattern !== property.pattern ||
+      textLengthConstraintsChanged(oldProperty, property)
+    );
   }
   return (
     oldProperty.type !== property.type ||

@@ -88,6 +88,10 @@ const textProperty = z
     ...lengthBounds,
     type: z.literal("string"),
     default: z.string().optional(),
+    pattern: z
+      .string()
+      .optional()
+      .describe("An ECMAScript regular expression matched in Unicode mode."),
     allOf: z.array(lengthBranch).min(1).optional(),
     anyOf: z.array(lengthBranch).min(1).optional(),
     examples: z.array(z.string()).optional()

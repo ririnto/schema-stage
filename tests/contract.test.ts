@@ -206,7 +206,7 @@ describe("the shipped draft 2020-12 contract", () => {
       schema: {
         ...base.schema,
         properties: {
-          value: { type: "string", title: "Value", pattern: "unsafe" }
+          value: { type: "string", title: "Value", contentEncoding: "base64" }
         }
       }
     }
@@ -264,7 +264,7 @@ describe("the standalone field meta-schema", () => {
     { type: "integer", maximum: 0, oneOf: [{ const: 0, title: "Zero" }] },
     { type: "object", properties: {} },
     { type: "array" },
-    { type: "string", pattern: "^a" }
+    { type: "number", pattern: "^1" }
   ])("rejects unsupported field %j at both schema boundaries", (property) => {
     const fields = {
       ...base.schema,
@@ -397,6 +397,48 @@ describe("composed string length constraints", () => {
         )
       )
     ).toThrow(TypeError);
+  });
+});
+
+describe("text patterns", () => {
+  it.each([
+    { pattern: "\\p{L}🌱", value: "1あ🌱2" },
+    { pattern: "", value: "" }
+  ])("accepts a matching string for $pattern", ({ pattern, value }) => {
+    const document = withLabel({ pattern, default: value }, { label: value });
+    expect(validateMeta(document.schema)).toBe(true);
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
+  it.each([
+    { pattern: 42 },
+    { pattern: "^a", format: "date-time" },
+    { pattern: "^a", oneOf: [{ const: "a", title: "A" }] }
+  ])("rejects unsupported pattern configuration %j", (property) => {
+    const document = withLabel(property);
+    expect(validateMeta(document.schema)).toBe(false);
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+
+  it("identifies an invalid pattern even when the field has a default", () => {
+    expect(() =>
+      parseStageDocument(withLabel({ pattern: "[", default: "a" }))
+    ).toThrow(/Invalid.*pattern.*label/u);
+  });
+
+  it("requires initial data and defaults to match the pattern and length", () => {
+    const pattern = "^A[0-9]+$";
+    expect(() =>
+      parseStageDocument(withLabel({ pattern, default: "B12" }))
+    ).toThrow(/Invalid default for label/u);
+    expect(() =>
+      parseStageDocument(withLabel({ pattern }, { label: "xA12" }))
+    ).toThrow(/Invalid data for label/u);
+    expect(() =>
+      parseStageDocument(withLabel({ pattern, minLength: 4 }, { label: "A12" }))
+    ).toThrow(/Invalid data for label/u);
   });
 });
 

@@ -7,6 +7,64 @@ import steps from "../examples/steps.json" with { type: "json" };
 const root = "http://127.0.0.1:4174/";
 const form = `${root}notes/`;
 
+test("submits a required text field only when it matches its pattern", async ({
+  page
+}) => {
+  const events: unknown[] = [];
+  await page.route(`${form}stage.json`, async (route) => {
+    await route.fulfill({
+      json: {
+        ...notes,
+        data: {},
+        schema: {
+          ...notes.schema,
+          properties: {
+            reference: {
+              type: "string",
+              title: "Reference code",
+              description:
+                "Use two uppercase letters, a hyphen, and four digits.",
+              pattern: "^[A-Z]{2}-[0-9]{4}$"
+            }
+          },
+          required: ["reference"]
+        },
+        layout: [
+          {
+            ...notes.layout[0],
+            fields: [{ ref: "#/properties/reference" }]
+          }
+        ]
+      }
+    });
+  });
+  await page.route(`${form}events`, async (route) => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto(form);
+  const input = page.getByRole("textbox", { name: "Reference code" });
+  const submit = page.getByRole("button", { name: "Save" });
+  await input.fill("xAB-1234");
+  await submit.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(events).toEqual([]);
+
+  await input.fill("AB-1234");
+  await input.press("Enter");
+  await expect(page.getByText("Received", { exact: true })).toBeVisible();
+  await expect(input).toHaveAttribute("aria-invalid", "false");
+  expect(events).toEqual([
+    {
+      type: "submit",
+      source: "entry",
+      event: "save",
+      values: { reference: "AB-1234" }
+    }
+  ]);
+});
+
 const statusDocument = (mode: string, label: string) => ({
   ...steps,
   layout: [

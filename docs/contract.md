@@ -101,6 +101,10 @@ Plain string properties can combine length rules with `allOf` and `anyOf`. Each 
 
 The parser rejects reversed bounds and combinations that allow no lengths. Initial data and defaults must meet the combined rules. The form uses one text editor and checks the same rules before submitting. Describe the allowed lengths in `description` so the user can correct their input. Reordering or repeating the same effective ranges preserves the draft without another review. Replacing the ranges with a different set can require review.
 
+Add a `pattern` string to a plain string property to check its format. Use a [JSON Schema regular expression](https://json-schema.org/draft/2020-12/json-schema-validation#name-pattern) with ECMAScript Unicode syntax. A search for `[A-Z]{2}` can match anywhere. Use anchors such as `^[A-Z]{2}$` to require a whole value. Supply the expression without slash delimiters or flags.
+
+Initial data, defaults, and submitted values must satisfy the pattern and any length rules. Invalid syntax rejects the document. Describe the expected input in `description`. A replacement that changes the pattern requires form review. The browser evaluates the expression locally, so use patterns from trusted authors and avoid expensive backtracking.
+
 Add an optional `examples` array of strings to suggest values for a plain string field. One nonempty example appears as a placeholder. A single-line editor offers multiple distinct examples as native suggestions. Examples stay separate from the submitted value and the validation rules.
 
 For a required checkbox that must be checked, declare `{ "type": "boolean", "title": "I have reviewed these notes", "const": true }` and list its property name in `required`. Leave its data and default absent to require a new check. The constraint supplies no initial value. An explicit `true` in data or a default starts checked. The parser rejects `false` in either place for this constraint. An optional confirmation can be absent, and clearing it in the renderer removes its value. An ordinary required boolean still accepts an explicit `false`.

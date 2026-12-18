@@ -572,6 +572,29 @@ const labelDocument = (constraints: Record<string, unknown>) =>
     ]
   });
 
+it("requires review when a replacement changes a text pattern", () => {
+  const draft = updateDraft(
+    createDraft(labelDocument({ pattern: "[A-Z][0-9]" })),
+    { field: "label", value: "A1" }
+  );
+  const unchanged = reconcileDraft(
+    draft,
+    labelDocument({ pattern: "[A-Z][0-9]" })
+  );
+  expect(getFormState(unchanged, "label-form").event?.values).toEqual({
+    label: "A1"
+  });
+
+  const replacement = labelDocument({ pattern: "^A[0-9]$" });
+  const next = reconcileDraft(draft, replacement);
+  expect(getFormState(next, "label-form").changed).toBe(true);
+  expect(getFormState(next, "label-form").event).toBeUndefined();
+  const reviewed = updateDraft(next, { accept: "label-form" });
+  expect(getFormState(reviewed, "label-form").event?.values).toEqual({
+    label: "A1"
+  });
+});
+
 describe("composed string length constraints in drafts", () => {
   const property = {
     maxLength: 6,

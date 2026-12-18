@@ -6,7 +6,7 @@ import type {
   StageProperty,
   StageValue
 } from "./contract.js";
-import { parseFieldValue, propertyName } from "./state.js";
+import { compileTextPattern, parseFieldValue, propertyName } from "./state.js";
 import { textLengthRanges } from "./text-length.js";
 
 const requireValid = (condition: boolean, message: string): void => {
@@ -48,6 +48,12 @@ const unique = (items: (string | number)[], context: string) => {
 };
 
 const checkProperty = (name: string, property: StageProperty) => {
+  if ("pattern" in property && property.pattern !== undefined) {
+    requireValid(
+      compileTextPattern(property.pattern) !== undefined,
+      `Invalid regular expression in pattern for ${name}.`
+    );
+  }
   if (property.default !== undefined) {
     requireValid(
       parseFieldValue(property, property.default) !== undefined,
