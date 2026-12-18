@@ -131,6 +131,10 @@
         "default": {
           "type": "string"
         },
+        "pattern": {
+          "description": "An ECMAScript regular expression matched in Unicode mode.",
+          "type": "string"
+        },
         "allOf": {
           "minItems": 1,
           "type": "array",
