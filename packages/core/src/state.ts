@@ -6,8 +6,13 @@ import type {
   StageNode,
   StageProperty,
   StageValue,
-  StageValues
+  StageValues,
+  TextProperty
 } from "./contract.js";
+import {
+  matchesTextLength,
+  textLengthConstraintsChanged
+} from "./text-length.js";
 
 type Form = Extract<StageNode, { type: "form" }> & {
   conditions: StageCondition[];
@@ -47,10 +52,7 @@ export const parseFieldValue = (
       return undefined;
     }
     const { length } = value.match(/./gsu) ?? [];
-    return length >= (property.minLength ?? 0) &&
-      length <= (property.maxLength ?? Infinity)
-      ? value
-      : undefined;
+    return matchesTextLength(property, length) ? value : undefined;
   }
   if (
     typeof value !== "number" ||
@@ -105,22 +107,27 @@ const visible = (draft: StageDraft, form: Form) =>
 const initial = (document: StageDocument, name: string) =>
   document.data[name] ?? document.schema.properties[name].default;
 
+const isTextProperty = (property: StageProperty): property is TextProperty =>
+  property.type === "string" && !("format" in property || "oneOf" in property);
+
 const constraintsChanged = (
   oldProperty: StageProperty,
   property: StageProperty
-) =>
-  oldProperty.type !== property.type ||
-  ("minimum" in oldProperty ? oldProperty.minimum : undefined) !==
-    ("minimum" in property ? property.minimum : undefined) ||
-  ("maximum" in oldProperty ? oldProperty.maximum : undefined) !==
-    ("maximum" in property ? property.maximum : undefined) ||
-  ("minLength" in oldProperty ? oldProperty.minLength : undefined) !==
-    ("minLength" in property ? property.minLength : undefined) ||
-  ("maxLength" in oldProperty ? oldProperty.maxLength : undefined) !==
-    ("maxLength" in property ? property.maxLength : undefined) ||
-  "const" in oldProperty !== "const" in property ||
-  "format" in oldProperty !== "format" in property ||
-  "oneOf" in oldProperty !== "oneOf" in property;
+) => {
+  if (isTextProperty(oldProperty) && isTextProperty(property)) {
+    return textLengthConstraintsChanged(oldProperty, property);
+  }
+  return (
+    oldProperty.type !== property.type ||
+    ("minimum" in oldProperty ? oldProperty.minimum : undefined) !==
+      ("minimum" in property ? property.minimum : undefined) ||
+    ("maximum" in oldProperty ? oldProperty.maximum : undefined) !==
+      ("maximum" in property ? property.maximum : undefined) ||
+    "const" in oldProperty !== "const" in property ||
+    "format" in oldProperty !== "format" in property ||
+    "oneOf" in oldProperty !== "oneOf" in property
+  );
+};
 
 const choicesChanged = (
   before: StageProperty,

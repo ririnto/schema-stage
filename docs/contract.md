@@ -87,6 +87,22 @@ The [notes example](../examples/notes.json) combines a multiline editor, an ordi
 
 Set `"multiline": true` on a field binding such as `{ "ref": "#/properties/notes", "multiline": true }`. Only plain strings accept this option. The parser and CLI reject it on choices, date-times and other types, even when the option is `false`. Enter inserts a line break in the text area. The editor keeps existing line breaks visible even if a replacement removes the option. Length limits count Unicode code points, so `🌱` and a single line feed each count as one. Users can correct overlong text without losing the excess characters.
 
+Plain string properties can combine length rules with `allOf` and `anyOf`. Each array has at least one branch. A branch contains `minLength`, `maxLength`, or both. A value must meet the outer bounds, every `allOf` branch, and at least one `anyOf` branch when that array is present. Nested composition and other branch keywords are outside the supported field schema.
+
+```json
+{
+  "type": "string",
+  "title": "Specimen label",
+  "description": "Use one character, or three to five characters.",
+  "allOf": [{ "minLength": 1 }, { "maxLength": 5 }],
+  "anyOf": [{ "maxLength": 1 }, { "minLength": 3 }]
+}
+```
+
+The parser rejects reversed bounds and combinations that allow no lengths. Initial data and defaults must meet the combined rules. The form uses one text editor and checks the same rules before submitting. Describe the allowed lengths in `description` so the user can correct their input. Reordering or repeating the same effective ranges preserves the draft without another review. Replacing the ranges with a different set can require review.
+
+Add an optional `examples` array of strings to suggest values for a plain string field. One nonempty example appears as a placeholder. A single-line editor offers multiple distinct examples as native suggestions. Examples stay separate from the submitted value and the validation rules.
+
 For a required checkbox that must be checked, declare `{ "type": "boolean", "title": "I have reviewed these notes", "const": true }` and list its property name in `required`. Leave its data and default absent to require a new check. The constraint supplies no initial value. An explicit `true` in data or a default starts checked. The parser rejects `false` in either place for this constraint. An optional confirmation can be absent, and clearing it in the renderer removes its value. An ordinary required boolean still accepts an explicit `false`.
 
 A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The distinct constants match the property type. String constants and titles must contain a non-whitespace character. The array sets the order. Choices cannot also declare length, range, or date-time constraints. Values never undergo type coercion.

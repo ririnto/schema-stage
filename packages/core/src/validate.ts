@@ -7,6 +7,7 @@ import type {
   StageValue
 } from "./contract.js";
 import { parseFieldValue, propertyName } from "./state.js";
+import { textLengthRanges } from "./text-length.js";
 
 const requireValid = (condition: boolean, message: string): void => {
   if (!condition) {
@@ -59,11 +60,8 @@ const checkProperty = (name: string, property: StageProperty) => {
       `choice for ${name}`
     );
   } else if (property.type === "string" && !("format" in property)) {
-    const { minLength, maxLength } = property;
     requireValid(
-      minLength === undefined ||
-        maxLength === undefined ||
-        minLength <= maxLength,
+      textLengthRanges(property).length > 0,
       `Invalid length range for ${name}.`
     );
   } else if (property.type === "integer" || property.type === "number") {
