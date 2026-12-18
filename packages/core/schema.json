@@ -114,6 +114,16 @@
         "description": {
           "$ref": "#/$defs/Label"
         },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "type": {
           "type": "string",
           "const": "string"
@@ -121,6 +131,39 @@
         "default": {
           "type": "string"
         },
+        "allOf": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StringLengthBranch"
+          }
+        },
+        "anyOf": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StringLengthBranch"
+          }
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["title", "type"],
+      "additionalProperties": false,
+      "title": "Text input",
+      "description": "Text with length limits measured in Unicode code points. Match every allOf branch and at least one anyOf branch when supplied."
+    },
+    "Label": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "StringLengthBranch": {
+      "type": "object",
+      "properties": {
         "minLength": {
           "type": "integer",
           "minimum": 0,
@@ -132,14 +175,8 @@
           "maximum": 9007199254740991
         }
       },
-      "required": ["title", "type"],
       "additionalProperties": false,
-      "title": "Text input",
-      "description": "Text with optional length limits measured in Unicode code points."
-    },
-    "Label": {
-      "type": "string",
-      "pattern": "\\S"
+      "minProperties": 1
     },
     "datetime-local": {
       "type": "object",

@@ -71,22 +71,38 @@ const choices = <T extends z.ZodType>(value: T) => ({
     .meta({ uniqueItems: true })
 });
 export const timestamp = z.string().regex(z.regexes.datetime({ offset: true }));
+const lengthBounds = {
+  minLength: z.int().nonnegative().optional(),
+  maxLength: z.int().nonnegative().optional()
+};
+const lengthBranch = z
+  .strictObject(lengthBounds)
+  .refine(
+    ({ minLength, maxLength }) =>
+      minLength !== undefined || maxLength !== undefined
+  )
+  .meta({ id: "StringLengthBranch", minProperties: 1 });
+const textProperty = z
+  .strictObject({
+    ...propertyLabel,
+    ...lengthBounds,
+    type: z.literal("string"),
+    default: z.string().optional(),
+    allOf: z.array(lengthBranch).min(1).optional(),
+    anyOf: z.array(lengthBranch).min(1).optional(),
+    examples: z.array(z.string()).optional()
+  })
+  .meta({
+    id: "text",
+    title: "Text input",
+    description:
+      "Text with length limits measured in Unicode code points. Match every allOf branch and at least one anyOf branch when supplied."
+  });
+export type TextProperty = z.infer<typeof textProperty>;
+
 const property = z
   .xor([
-    z
-      .strictObject({
-        ...propertyLabel,
-        type: z.literal("string"),
-        default: z.string().optional(),
-        minLength: z.int().nonnegative().optional(),
-        maxLength: z.int().nonnegative().optional()
-      })
-      .meta({
-        id: "text",
-        title: "Text input",
-        description:
-          "Text with optional length limits measured in Unicode code points."
-      }),
+    textProperty,
     z
       .strictObject({
         ...propertyLabel,

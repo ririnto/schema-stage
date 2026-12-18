@@ -50,11 +50,13 @@ const fieldError = (
 };
 
 const TextInput = ({
+  examples,
   input,
   multiline,
   update,
   value
 }: {
+  examples: readonly string[] | undefined;
   input: Pick<
     InputHTMLAttributes<HTMLInputElement>,
     | "id"
@@ -69,6 +71,11 @@ const TextInput = ({
   value: string;
 }) => {
   const [textareaFocused, setTextareaFocused] = useState(false);
+  const suggestions = [
+    ...new Set(examples?.filter((example) => example !== ""))
+  ];
+  const placeholder = suggestions.length === 1 ? suggestions[0] : undefined;
+  const list = suggestions.length > 1 ? `${input.id}-examples` : undefined;
   const onChange = ({
     currentTarget
   }: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -77,6 +84,7 @@ const TextInput = ({
   return multiline === true || /[\r\n]/u.test(value) || textareaFocused ? (
     <textarea
       {...input}
+      placeholder={placeholder}
       rows={3}
       value={value}
       onChange={onChange}
@@ -88,7 +96,25 @@ const TextInput = ({
       }}
     />
   ) : (
-    <input {...input} type="text" value={value} onChange={onChange} />
+    <>
+      <input
+        {...input}
+        type="text"
+        value={value}
+        placeholder={placeholder}
+        list={list}
+        onChange={onChange}
+      />
+      {list !== undefined && (
+        <datalist id={list}>
+          {suggestions.map((example) => (
+            <option key={example} value={example}>
+              {example}
+            </option>
+          ))}
+        </datalist>
+      )}
+    </>
   );
 };
 
@@ -173,6 +199,7 @@ const Control = ({
   } else if (property.type === "string") {
     input = (
       <TextInput
+        examples={property.examples}
         input={inputProps}
         multiline={field.multiline}
         update={update}

@@ -323,6 +323,83 @@ describe("the standalone field meta-schema", () => {
   });
 });
 
+const withLabel = (property: Record<string, unknown>, data = {}) => ({
+  ...base,
+  schema: {
+    ...base.schema,
+    properties: { label: { type: "string", title: "Label", ...property } }
+  },
+  data
+});
+
+describe("composed string length constraints", () => {
+  const composed = {
+    type: "string",
+    title: "Label",
+    maxLength: 6,
+    allOf: [{ minLength: 1 }],
+    anyOf: [{ maxLength: 1 }, { minLength: 3, maxLength: 4 }, { minLength: 4 }]
+  };
+  it("accepts the documented shape through the meta-schema, document schema and parser", () => {
+    const document = withLabel(
+      { ...composed, default: "🌿", examples: ["ox", "oak"] },
+      { label: "leaf" }
+    );
+    expect(validateMeta(document.schema)).toBe(true);
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
+  it.each([
+    { allOf: [] },
+    { anyOf: [] },
+    { allOf: { minLength: 1 } },
+    { anyOf: [{}] },
+    { allOf: [{ maxLength: -1 }] },
+    { anyOf: [{ minLength: 1.5 }] },
+    { allOf: [{ maxLength: 9_007_199_254_740_992 }] },
+    { anyOf: [{ minLength: 1, pattern: "^a" }] },
+    { allOf: [{ anyOf: [{ minLength: 1 }] }] },
+    { anyOf: [{ $ref: "#/schema" }] },
+    { examples: [42] },
+    { format: "date-time", allOf: [{ minLength: 1 }] },
+    { oneOf: [{ const: "leaf", title: "Leaf" }], anyOf: [{ maxLength: 4 }] },
+    { type: "number", allOf: [{ minimum: 1 }] }
+  ])(
+    "rejects unsupported composition %j at both schema boundaries",
+    (property) => {
+      const document = withLabel(property);
+      expect(validateMeta(document.schema)).toBe(false);
+      expect(validate(document)).toBe(false);
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
+    }
+  );
+
+  it.each([
+    { anyOf: [{ minLength: 5, maxLength: 3 }, { maxLength: 1 }] },
+    { minLength: 3, allOf: [{ maxLength: 2 }] },
+    { allOf: [{ maxLength: 2 }], anyOf: [{ minLength: 3 }, { minLength: 4 }] }
+  ])("rejects reversed or unsatisfiable lengths %j", (property) => {
+    expect(() => parseStageDocument(withLabel(property))).toThrow(TypeError);
+  });
+
+  it("checks both initial data and defaults against the effective lengths", () => {
+    expect(() =>
+      parseStageDocument(
+        withLabel({ ...composed, default: "ox" }, { label: "oak" })
+      )
+    ).toThrow(TypeError);
+    expect(() =>
+      parseStageDocument(
+        withLabel(
+          { ...composed, default: "oak", examples: ["ox"] },
+          { label: "ox" }
+        )
+      )
+    ).toThrow(TypeError);
+  });
+});
+
 describe("timeline measurements", () => {
   const first = { id: "a", at: "2024-02-29T23:59:59Z" };
   const last = { id: "b", at: "2024-03-01T00:00:00Z" };

@@ -547,3 +547,112 @@ it("keeps multiline edits through review and validates their code-point length",
     confirmed: "😀\nab"
   });
 });
+
+const labelDocument = (constraints: Record<string, unknown>) =>
+  parseStageDocument({
+    ...example,
+    events: ["save"],
+    schema: {
+      ...example.schema,
+      properties: {
+        label: { type: "string", title: "Label", ...constraints }
+      },
+      required: ["label"]
+    },
+    data: {},
+    layout: [
+      {
+        type: "form",
+        id: "label-form",
+        title: "Label",
+        event: "save",
+        submit: "Save",
+        fields: [{ ref: "#/properties/label" }]
+      }
+    ]
+  });
+
+describe("composed string length constraints in drafts", () => {
+  const property = {
+    maxLength: 6,
+    allOf: [{ minLength: 1 }],
+    anyOf: [{ maxLength: 1 }, { minLength: 3, maxLength: 4 }, { minLength: 4 }]
+  };
+
+  it.each([
+    ["🌿", true],
+    ["🍃a", false],
+    ["🌿ab", true],
+    ["🌿abc", true],
+    ["🌿abcde", true],
+    ["🌿abcdef", false]
+  ])(
+    "submits %j only at an allowed Unicode code-point length",
+    (value, allowed) => {
+      const draft = updateDraft(createDraft(labelDocument(property)), {
+        field: "label",
+        value
+      });
+      expect(getFormState(draft, "label-form").event?.values.label).toBe(
+        allowed ? value : undefined
+      );
+    }
+  );
+
+  it("keeps edits ready to submit when only examples change", () => {
+    const draft = updateDraft(createDraft(labelDocument(property)), {
+      field: "label",
+      value: "leaf"
+    });
+    const next = reconcileDraft(
+      draft,
+      labelDocument({ ...property, examples: ["oak"] })
+    );
+    expect(getFormState(next, "label-form").changed).toBe(false);
+    expect(getFormState(next, "label-form").event?.values).toEqual({
+      label: "leaf"
+    });
+  });
+
+  it("keeps edits ready to submit after reordering or duplicating length branches", () => {
+    const draft = updateDraft(createDraft(labelDocument(property)), {
+      field: "label",
+      value: "leaf"
+    });
+    const equivalent = labelDocument({
+      ...property,
+      allOf: [{ maxLength: 6, minLength: 1 }],
+      anyOf: [
+        { minLength: 4 },
+        { maxLength: 1 },
+        { minLength: 3, maxLength: 4 },
+        { maxLength: 1 }
+      ]
+    });
+    const next = reconcileDraft(draft, equivalent);
+    expect(getFormState(next, "label-form").changed).toBe(false);
+    expect(getFormState(next, "label-form").event?.values).toEqual({
+      label: "leaf"
+    });
+  });
+
+  it("requires review when allowed lengths change even if an edit remains valid", () => {
+    const draft = updateDraft(createDraft(labelDocument(property)), {
+      field: "label",
+      value: "leaf"
+    });
+    const replacement = labelDocument({
+      ...property,
+      allOf: [{ minLength: 4 }]
+    });
+    const next = reconcileDraft(draft, replacement);
+    expect(getFormState(next, "label-form").changed).toBe(true);
+    expect(getFormState(next, "label-form").event).toBeUndefined();
+    const reviewed = updateDraft(next, { accept: "label-form" });
+    expect(getFormState(reviewed, "label-form").event?.values).toEqual({
+      label: "leaf"
+    });
+    const edited = updateDraft(reviewed, { field: "label", value: "oak" });
+    expect(getFormState(edited, "label-form").event).toBeUndefined();
+  });
+});

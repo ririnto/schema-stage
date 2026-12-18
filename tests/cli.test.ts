@@ -85,6 +85,31 @@ describe("schema-stage CLI", () => {
     }
   });
 
+  it("checks composed string length constraints on stdin", () => {
+    const schema = {
+      ...notes.schema,
+      properties: {
+        ...notes.schema.properties,
+        subject: {
+          ...notes.schema.properties.subject,
+          allOf: [{ minLength: 1 }, { maxLength: 5 }],
+          anyOf: [{ maxLength: 1 }, { minLength: 3 }]
+        }
+      }
+    };
+    const check = (subject: string) =>
+      run(
+        ["check"],
+        JSON.stringify({
+          ...notes,
+          schema,
+          data: { ...notes.data, subject }
+        })
+      ).status;
+    expect(check("Oak")).toBe(0);
+    expect(check("Ox")).toBe(1);
+  });
+
   it("reports safe diagnostics for each invalid input", () => {
     const result = run(["check", "examples/matrix.json", "missing-file"]);
     expect(result.status).toBe(1);
