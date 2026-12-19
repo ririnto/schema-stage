@@ -280,6 +280,7 @@ const checkLayout = (document: StageDocument) => {
       }
       case "button":
       case "link":
+      case "slot":
       case "status": {
         break;
       }

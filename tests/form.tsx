@@ -13,6 +13,7 @@ import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 import steps from "../examples/steps.json" with { type: "json" };
 import { Links } from "./links.tsx";
+import { Slots } from "./slots.tsx";
 import { Weather } from "./weather.tsx";
 
 const Schedule = () => {
@@ -302,6 +303,7 @@ if (main?.hasChildNodes() === true) {
 } else if (main) {
   const pages = new Map([
     ["?weather", Weather],
+    ["?slots", Slots],
     [
       "?throw",
       () => (

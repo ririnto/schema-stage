@@ -6,6 +6,7 @@ import {
   resolveValue
 } from "@schema-stage/core";
 import type { StageEvent, StageNode, StageDraft } from "@schema-stage/core";
+import type { ReactElement } from "react";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { StageForm } from "./form.js";
@@ -22,6 +23,10 @@ export type SchemaStageProps = {
   };
   document: unknown;
   inline?: boolean;
+  slots?: {
+    documentId: string;
+    content: ReadonlyMap<string, ReactElement>;
+  };
   links?: ReadonlyMap<string, { href: string; newTab?: boolean }>;
   onEvent:
     | ((event: StageEvent) => void)
@@ -34,6 +39,7 @@ export type SchemaStageProps = {
 interface ViewProps {
   timeline: SchemaStageProps["timeline"];
   links: SchemaStageProps["links"];
+  slots: ReadonlyMap<string, ReactElement> | undefined;
   draft: StageDraft;
   onChange: (draft: StageDraft) => void;
   onEvent: SchemaStageProps["onEvent"];
@@ -337,14 +343,24 @@ const Status = ({ node }: { node: Extract<StageNode, { type: "status" }> }) => (
   </span>
 );
 
-const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
+const Slot = ({
+  node,
+  slots
+}: {
+  node: Extract<StageNode, { type: "slot" }>;
+  slots: ViewProps["slots"];
+}) => slots?.get(node.id) ?? <p>{node.fallback}</p>;
+
+const Node = (props: ViewProps & { node: StageNode }) =>
+  matchesCondition(props.draft, props.node.when) ? (
+    <NodeContent {...props} />
+  ) : null;
+
+const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   const { draft, onChange, theme, onEvent } = view;
   const handleEvent = (event: StageEvent) => {
     Promise.resolve(onEvent(event)).catch(reportError);
   };
-  if (!matchesCondition(draft, node.when)) {
-    return null;
-  }
   switch (node.type) {
     case "group": {
       return (
@@ -373,6 +389,9 @@ const Node = ({ node, ...view }: ViewProps & { node: StageNode }) => {
     }
     case "link": {
       return <Link node={node} links={view.links} />;
+    }
+    case "slot": {
+      return <Slot node={node} slots={view.slots} />;
     }
     case "status": {
       return <Status node={node} />;
@@ -492,6 +511,11 @@ export const SchemaStage = (props: SchemaStageProps) => {
           key={node.id}
           node={node}
           links={props.links}
+          slots={
+            props.slots?.documentId === parsed.id
+              ? props.slots.content
+              : undefined
+          }
           timeline={
             props.timeline?.documentId === parsed.id
               ? props.timeline

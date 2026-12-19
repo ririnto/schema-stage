@@ -1,0 +1,74 @@
+import { SchemaStage } from "@schema-stage/react";
+import { useState } from "react";
+
+import controls from "../examples/controls.json" with { type: "json" };
+
+const score = {
+  type: "slot",
+  id: "score",
+  fallback: "<Score unavailable>"
+};
+const view = {
+  ...controls,
+  id: "practice",
+  layout: [
+    {
+      type: "group",
+      id: "workspace",
+      title: "Practice workspace",
+      children: [
+        score,
+        { ...score, id: "media", fallback: "Media unavailable" }
+      ]
+    }
+  ]
+};
+
+const Player = () => {
+  const [position, setPosition] = useState(0);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setPosition((current) => current + 1);
+      }}
+    >
+      {position === 0 ? "Seek score" : `Score position ${position}`}
+    </button>
+  );
+};
+
+export const Slots = () => {
+  const [document, setDocument] = useState(view);
+  return (
+    <>
+      <SchemaStage
+        document={document}
+        slots={{
+          documentId: view.id,
+          content: new Map([[score.id, <Player key="player" />]])
+        }}
+        onEvent={() => null}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          setDocument({
+            ...view,
+            layout: [{ ...view.layout[0], title: "Updated workspace" }]
+          });
+        }}
+      >
+        Refresh workspace
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setDocument({ ...view, id: "another-practice" });
+        }}
+      >
+        Switch workspace
+      </button>
+    </>
+  );
+};

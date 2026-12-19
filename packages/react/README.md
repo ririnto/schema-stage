@@ -55,6 +55,26 @@ When the document has exactly one top-level `link`, pass `inline` to render a `s
 
 [Native headings](https://html.spec.whatwg.org/multipage/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements) require phrasing content. Inline mode rejects groups, mixed layouts and invalid documents with a plain error message. An unapproved destination still renders as plain text. Omit `inline` for the default grid layout.
 
+## Mount host content
+
+Use a [slot](../../docs/contract.md#host-slots) for an interactive widget the host already owns, such as a score viewer or media player. Pass elements by slot ID and scope them to a single document ID.
+
+```tsx
+<SchemaStage
+  document={practiceDocument}
+  slots={{
+    documentId: practiceDocument.id,
+    content: new Map([
+      ["practice-score", <ScoreView />],
+      ["practice-video", <VideoPlayer />]
+    ])
+  }}
+  onEvent={handleEvent}
+/>
+```
+
+Build the map in trusted host code. A document ID scopes registration but is not an authorization check. Do not register sensitive content for a view the host has not authorized. The host still owns widget labels, props, state, and events. A matching slot keeps mounted content when a replacement retains the same document ID and placement. A slot that is removed, hidden by a condition, or moved to a different parent unmounts its content. A different document ID cannot reuse the old registration.
+
 ## Control a timeline
 
 In a [compact timeline](https://github.com/ririnto/schema-stage/blob/main/examples/compact.json), set [`compact.showLatest`](https://github.com/ririnto/schema-stage/blob/main/docs/contract.md#compare-with-the-latest-readings) to `true` to compare the latest readings with another instant. Full and compact plots share the same cursor and point events.
