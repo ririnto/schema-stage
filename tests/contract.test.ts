@@ -53,6 +53,16 @@ const table = {
   columns: [{ id: "a", label: "A" }],
   rows: [{ id: "row", cells: [{ value: 42 }] }]
 };
+const rowAction = (pressed: unknown) => ({
+  ...table,
+  actionsLabel: "Actions",
+  rows: [
+    {
+      ...table.rows[0],
+      actions: [{ label: "Open", event: "send", pressed }]
+    }
+  ]
+});
 
 describe("the shipped draft 2020-12 contract", () => {
   it.each([
@@ -231,6 +241,31 @@ describe("the shipped draft 2020-12 contract", () => {
     expect(validate(document)).toBe(false);
     expect(() => parseStageDocument(document)).toThrow(TypeError);
   });
+});
+
+describe("host-controlled action pressed state", () => {
+  it.each([true, false])(
+    "accepts pressed %s on buttons and row actions with both validators",
+    (pressed) => {
+      const document = {
+        ...base,
+        layout: [{ ...button, pressed }, rowAction(pressed)]
+      };
+      expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
+      expect(parseStageDocument(document)).toEqual(document);
+    }
+  );
+
+  it.each(["true", 1, null, {}])(
+    "rejects non-boolean pressed %j at both action positions",
+    (pressed) => {
+      for (const node of [{ ...button, pressed }, rowAction(pressed)]) {
+        const document = { ...base, layout: [node] };
+        expect(validate(document)).toBe(false);
+        expect(() => parseStageDocument(document)).toThrow(TypeError);
+      }
+    }
+  );
 });
 
 describe("the standalone field meta-schema", () => {
