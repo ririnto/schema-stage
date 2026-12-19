@@ -1,16 +1,23 @@
 import { SchemaStage } from "@schema-stage/react";
 import { useState } from "react";
 
-import controls from "../examples/controls.json" with { type: "json" };
-
 const score = {
   type: "slot",
   id: "score",
-  fallback: "<Score unavailable>"
+  fallback: "<Score unavailable>",
+  when: { ref: "#/properties/showScore", const: true }
 };
 const view = {
-  ...controls,
+  version: 1,
   id: "practice",
+  events: [],
+  schema: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    additionalProperties: false,
+    properties: { showScore: { type: "boolean", title: "Show score" } }
+  },
+  data: { showScore: true },
   layout: [
     {
       type: "group",
@@ -18,7 +25,7 @@ const view = {
       title: "Practice workspace",
       children: [
         score,
-        { ...score, id: "media", fallback: "Media unavailable" }
+        { type: "slot", id: "media", fallback: "Media unavailable" }
       ]
     }
   ]
@@ -60,6 +67,17 @@ export const Slots = () => {
         }}
       >
         Refresh workspace
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setDocument((current) => ({
+            ...current,
+            data: { showScore: !current.data.showScore }
+          }));
+        }}
+      >
+        Toggle score visibility
       </button>
       <button
         type="button"
