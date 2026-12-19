@@ -150,6 +150,7 @@ const Table = ({
                     key={action.event}
                     type="button"
                     disabled={action.disabled}
+                    aria-pressed={action.pressed}
                     data-tone={action.tone}
                     onClick={() => {
                       onEvent({
@@ -412,6 +413,7 @@ const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
           className="stage-button"
           data-tone={node.tone}
           disabled={node.disabled}
+          aria-pressed={node.pressed}
           onClick={() => {
             handleEvent({ type: "action", event: node.event, source: node.id });
           }}

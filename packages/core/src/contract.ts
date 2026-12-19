@@ -195,6 +195,10 @@ const action = {
   label,
   event: identifier,
   disabled: z.boolean().optional(),
+  pressed: z
+    .boolean()
+    .optional()
+    .describe("Expose host-supplied pressed state through aria-pressed."),
   tone: tone.optional()
 };
 const selectable = {

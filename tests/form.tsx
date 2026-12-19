@@ -13,6 +13,7 @@ import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 import steps from "../examples/steps.json" with { type: "json" };
 import { Links } from "./links.tsx";
+import { Pressed } from "./pressed.tsx";
 import { Slots } from "./slots.tsx";
 import { Weather } from "./weather.tsx";
 
@@ -329,6 +330,7 @@ if (main?.hasChildNodes() === true) {
     ["?heading", () => <Links inline />],
     ["?links", () => <Links />],
     ["?notes", Notes],
+    ["?pressed", Pressed],
     ["?blank", Blank],
     ["?controlled", Controlled]
   ]);

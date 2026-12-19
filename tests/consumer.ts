@@ -207,3 +207,79 @@ match(limited, /aria-pressed="true"/u);
 doesNotMatch(limited, /Preview/u);
 match(limited, /Wind speed ≤ 7\.5 m\/s/u);
 match(limited, /<strong>≤ 7\.5 m\/s<\/strong>/u);
+
+const actionMarkup = render({
+  version: 1,
+  id: "pressed-actions",
+  events: ["plain", "on", "off", "locked"],
+  schema: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    additionalProperties: false,
+    properties: {}
+  },
+  data: {},
+  layout: [
+    { type: "button", id: "plain", label: "Plain", event: "plain" },
+    {
+      type: "button",
+      id: "on",
+      label: "On",
+      event: "on",
+      pressed: true
+    },
+    {
+      type: "button",
+      id: "off",
+      label: "Off",
+      event: "off",
+      pressed: false
+    },
+    {
+      type: "button",
+      id: "locked",
+      label: "Locked",
+      event: "locked",
+      pressed: true,
+      disabled: true
+    },
+    {
+      type: "table",
+      id: "rows",
+      title: "Rows",
+      columns: [{ id: "name", label: "Name" }],
+      actionsLabel: "Actions",
+      rows: [
+        {
+          id: "row",
+          cells: [{ value: "Row" }],
+          actions: [
+            { label: "Row plain", event: "plain" },
+            { label: "Row on", event: "on", pressed: true },
+            { label: "Row off", event: "off", pressed: false }
+          ]
+        }
+      ]
+    }
+  ]
+});
+const actionButton = (label: string) => {
+  const markup = new RegExp(`<button[^>]*>${label}</button>`, "u").exec(
+    actionMarkup
+  );
+  if (markup === null) {
+    throw new Error(`Missing action button ${label}`);
+  }
+  return markup[0];
+};
+for (const label of ["Plain", "Row plain"]) {
+  doesNotMatch(actionButton(label), /aria-pressed/u);
+}
+for (const label of ["On", "Row on"]) {
+  match(actionButton(label), /aria-pressed="true"/u);
+}
+for (const label of ["Off", "Row off"]) {
+  match(actionButton(label), /aria-pressed="false"/u);
+}
+match(actionButton("Locked"), /disabled=""/u);
+match(actionButton("Locked"), /aria-pressed="true"/u);

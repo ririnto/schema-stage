@@ -798,6 +798,10 @@
                         "disabled": {
                           "type": "boolean"
                         },
+                        "pressed": {
+                          "description": "Expose host-supplied pressed state through aria-pressed.",
+                          "type": "boolean"
+                        },
                         "tone": {
                           "$ref": "#/$defs/Tone"
                         }
@@ -842,6 +846,10 @@
               "$ref": "#/$defs/Identifier"
             },
             "disabled": {
+              "type": "boolean"
+            },
+            "pressed": {
+              "description": "Expose host-supplied pressed state through aria-pressed.",
               "type": "boolean"
             },
             "tone": {
