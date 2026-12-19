@@ -75,6 +75,22 @@ describe("the shipped draft 2020-12 contract", () => {
     expect(parseStageDocument(document)).toEqual(document);
   });
 
+  it("accepts declarative slots but not executable input", () => {
+    const slot = { type: "slot", id: "score", fallback: "Score unavailable" };
+    const document = { ...base, layout: [slot] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    for (const invalid of [
+      { ...slot, src: "player.js" },
+      { ...slot, props: { autoPlay: true } },
+      { ...slot, fallback: " " }
+    ]) {
+      const invalidDocument = { ...base, layout: [invalid] };
+      expect(validate(invalidDocument)).toBe(false);
+      expect(() => parseStageDocument(invalidDocument)).toThrow(TypeError);
+    }
+  });
+
   it("accepts links and optional polite status updates without events", () => {
     const document = {
       ...base,

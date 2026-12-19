@@ -257,6 +257,9 @@ const leaf = z.discriminatedUnion("type", [
     })
     .describe("Link to a destination the host resolves by identifier."),
   z
+    .strictObject({ ...common, type: z.literal("slot"), fallback: label })
+    .describe("Place host-provided content or display plain fallback text."),
+  z
     .strictObject({
       ...common,
       type: z.literal("theme"),

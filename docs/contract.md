@@ -129,6 +129,20 @@ Give each node a unique `id` and a `type`. Look up the required and optional key
 
 Use a `group` to arrange children in order, `text` for a title, body or caption, and `metric` for a labeled value. Use a `button` for an action or a [form](#form-state-and-replacement) to collect values. For interactive examples, see [grids, charts, tables and themes](#grids-charts-tables-and-themes) and [timelines](#timelines).
 
+### Host slots
+
+A `slot` reserves a layout position for a component supplied by the host.
+
+```json
+{
+  "type": "slot",
+  "id": "practice-score",
+  "fallback": "The score is available in the practice app."
+}
+```
+
+A slot supports the same `when` condition as other layout nodes. The node ID identifies the content to the host and must be unique in the document. The fallback is nonblank plain text. Documents cannot supply a component, script, URL, or component props. An unregistered slot, including one in the standalone viewer, displays its fallback. See [host slots in React](../packages/react/README.md#mount-host-content) for registration and lifecycle.
+
 ### Links and status updates
 
 ```json

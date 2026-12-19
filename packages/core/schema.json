@@ -594,6 +594,27 @@
             },
             "type": {
               "type": "string",
+              "const": "slot"
+            },
+            "fallback": {
+              "$ref": "#/$defs/Label"
+            }
+          },
+          "required": ["id", "type", "fallback"],
+          "additionalProperties": false,
+          "description": "Place host-provided content or display plain fallback text."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
               "const": "theme"
             },
             "label": {
