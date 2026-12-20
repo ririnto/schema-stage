@@ -27,6 +27,10 @@ const maxReadingLength = 64;
 const scalar = z
   .xor([z.string(), z.number(), z.boolean()])
   .meta({ id: "Value" });
+const selection = z
+  .array(label)
+  .readonly()
+  .meta({ id: "Selection", readOnly: undefined, uniqueItems: true });
 const display = z
   .union([scalar, z.strictObject({ ref: reference })])
   .meta({ id: "DisplayValue" });
@@ -63,13 +67,15 @@ const bounds = {
   minimum: z.number().optional(),
   maximum: z.number().optional()
 };
+const choiceList = <T extends z.ZodType>(value: T) =>
+  z
+    .array(z.strictObject({ const: value, title: label }))
+    .min(1)
+    .meta({ uniqueItems: true });
 const choices = <T extends z.ZodType>(value: T) => ({
   ...propertyLabel,
   default: value.optional(),
-  oneOf: z
-    .array(z.strictObject({ const: value, title: label }))
-    .min(1)
-    .meta({ uniqueItems: true })
+  oneOf: choiceList(value)
 });
 export const timestamp = z.string().regex(z.regexes.datetime({ offset: true }));
 const lengthBounds = {
@@ -173,6 +179,21 @@ const property = z
         title: "Single select",
         description:
           "Choose one labeled constant. Values must be distinct, and any default must match a choice."
+      }),
+    z
+      .strictObject({
+        ...propertyLabel,
+        type: z.literal("array"),
+        items: z.strictObject({ oneOf: choiceList(label) }),
+        uniqueItems: z.literal(true),
+        minItems: z.int().nonnegative().optional(),
+        default: selection.optional()
+      })
+      .meta({
+        id: "multi-select",
+        title: "Multiple choices",
+        description:
+          "Choose distinct string constants from a labeled list. Use minItems to require a minimum number of selections."
       })
   ])
   .meta({ id: "Property", title: "Form control" });
@@ -482,7 +503,7 @@ export const stageDocument = z
     id: identifier,
     events: z.array(identifier).meta({ uniqueItems: true }),
     schema: stageSchema,
-    data: z.record(propertyKey, scalar),
+    data: z.record(propertyKey, z.union([scalar, selection])),
     layout: z.array(node).min(1)
   })
   .meta({
@@ -495,8 +516,9 @@ export type StageDocument = z.infer<typeof stageDocument>;
 
 export type StageField = z.infer<typeof field>;
 export type StageProperty = z.infer<typeof property>;
-export type StageValue = z.infer<typeof scalar>;
+export type StageDisplayValue = z.infer<typeof display>;
 export type StageValues = StageDocument["data"];
+export type StageValue = StageValues[string];
 export type StageCondition = z.infer<typeof when>;
 export type Tone = z.infer<typeof tone>;
 export type ThemeMode = z.infer<typeof themeMode>;

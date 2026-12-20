@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "calendar-filters",
+  "events": ["apply"],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "kinds": {
+        "type": "array",
+        "title": "Event types",
+        "description": "Choose the events to show.",
+        "items": {
+          "oneOf": [
+            { "const": "earnings", "title": "Earnings releases" },
+            { "const": "filings", "title": "Regulatory filings" },
+            { "const": "meetings", "title": "Shareholder meetings" }
+          ]
+        },
+        "uniqueItems": true,
+        "minItems": 1
+      }
+    },
+    "required": ["kinds"]
+  },
+  "data": { "kinds": ["earnings"] },
+  "layout": [
+    {
+      "type": "form",
+      "id": "filters",
+      "title": "Calendar filters",
+      "fields": [{ "ref": "#/properties/kinds" }],
+      "submit": "Apply",
+      "reset": "Restore",
+      "event": "apply"
+    }
+  ]
+}

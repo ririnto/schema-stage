@@ -81,7 +81,7 @@ IDs and property names start with an ASCII letter. The remaining characters may 
 
 Use the [field meta-schema](../packages/core/meta-schema.json) to define a flat object with a nonblank title for each property. List required property names once in `required`. A property can supply a description and a default of its own type.
 
-Choose `integer` for safe integers or `number` for finite numbers. Both use inclusive bounds. Use a plain string for text, a date-time string for an instant, or a boolean for a checkbox. The [controls example](../examples/controls.json) shows how each field renders.
+Choose `integer` for safe integers or `number` for finite numbers. Both use inclusive bounds. Use a plain string for text, a date-time string for an instant, or a boolean for a checkbox. The [controls example](../examples/controls.json) shows how scalar fields render.
 
 The [notes example](../examples/notes.json) combines a multiline editor, an ordinary checkbox and a required confirmation.
 
@@ -109,7 +109,11 @@ Add an optional `examples` array of strings to suggest values for a plain string
 
 For a required checkbox that must be checked, declare `{ "type": "boolean", "title": "I have reviewed these notes", "const": true }` and list its property name in `required`. Leave its data and default absent to require a new check. The constraint supplies no initial value. An explicit `true` in data or a default starts checked. The parser rejects `false` in either place for this constraint. An optional confirmation can be absent, and clearing it in the renderer removes its value. An ordinary required boolean still accepts an explicit `false`.
 
-A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The distinct constants match the property type. String constants and titles must contain a non-whitespace character. The array sets the order. Choices cannot also declare length, range, or date-time constraints. Values never undergo type coercion.
+A choice list is a nonempty `oneOf` array of `{ const, title }` objects. The distinct constants match the property type. String constants and titles must contain a non-whitespace character. The array sets the display order. Single choices cannot also declare length, range, or date-time constraints. Values never undergo type coercion.
+
+Use `type: "array"`, `uniqueItems: true`, and `items.oneOf` to render a checkbox group of string choices. See the [calendar filters example](../examples/choices.json). The property accepts a string array in `data` or `default`, and the submit event carries an array in the same order as the draft. Checking an option appends it.
+
+An untouched optional field with no initial value is absent from the submit event. Unchecking every option leaves an explicit empty array. A required field accepts an empty array unless `minItems` is positive. Use `default: []` to start with an empty array. Array properties bind to form fields. Display and condition bindings use scalar properties.
 
 Date-time strings include seconds and a UTC offset, for example `2025-04-10T15:30:00+02:00`. The editor shows UTC by default. Set `timeZone` on the field binding to `"local"` to use the browser's time zone, or to `"UTC"` for explicit UTC. Only date-time fields accept this option. The parser and CLI check the referenced property. See the [schedule example](../examples/schedule.json).
 

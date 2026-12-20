@@ -1,6 +1,7 @@
 import { deepStrictEqual } from "node:assert";
 import { readFile, writeFile } from "node:fs/promises";
 
+import choices from "../examples/choices.json" with { type: "json" };
 import controls from "../examples/controls.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
@@ -14,13 +15,13 @@ await Promise.all(
       file: "schema.json",
       id: "document",
       source: stageDocument,
-      examples: [controls, schedule, notes, steps, timeline]
+      examples: [controls, schedule, notes, steps, timeline, choices]
     },
     {
       file: "meta-schema.json",
       id: "meta-schema",
       source: stageSchema,
-      examples: [controls.schema, schedule.schema, notes.schema]
+      examples: [controls.schema, schedule.schema, notes.schema, choices.schema]
     }
   ].map(async ({ file, id, source, examples }) => {
     const path = new URL(`../packages/core/${file}`, import.meta.url);

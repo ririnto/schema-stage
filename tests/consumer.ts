@@ -33,7 +33,7 @@ const render = (input: unknown) =>
     })
   );
 match(render(JSON.parse(readFileSync(0, "utf-8"))), /Signal matrix/u);
-const [example, schedule, notes, steps, weather] = schema.examples;
+const [example, schedule, notes, steps, weather, choices] = schema.examples;
 match(
   render(steps),
   /<button[^>]*aria-current="step"[^>]*aria-pressed="false"/u
@@ -124,9 +124,16 @@ match(
 );
 deepStrictEqual(example.schema, meta.examples[0]);
 const html = render(example);
+const choicesForm = render(choices);
+deepStrictEqual(choices.schema, meta.examples[3]);
 for (const { $ref } of meta.$defs.Property.oneOf) {
   const control = $ref.slice("#/$defs/".length);
-  ok(html.includes(control === "select" ? "<select" : `type="${control}"`));
+  if (control === "multi-select") {
+    match(choicesForm, /<fieldset[^>]*><legend[^>]*>Event types/u);
+    match(choicesForm, /type="checkbox"[^>]*checked=""\/>Earnings releases/u);
+  } else {
+    ok(html.includes(control === "select" ? "<select" : `type="${control}"`));
+  }
 }
 match(html, /value="bold" selected=""/u);
 

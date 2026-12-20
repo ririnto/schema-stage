@@ -1,12 +1,17 @@
 import { stageDocument } from "./contract.js";
 import type {
   StageCondition,
+  StageDisplayValue,
   StageDocument,
   StageNode,
-  StageProperty,
-  StageValue
+  StageProperty
 } from "./contract.js";
-import { compileTextPattern, parseFieldValue, propertyName } from "./state.js";
+import {
+  choiceOptions,
+  compileTextPattern,
+  parseFieldValue,
+  propertyName
+} from "./state.js";
 import { textLengthRanges } from "./text-length.js";
 
 const requireValid = (condition: boolean, message: string): void => {
@@ -60,17 +65,25 @@ const checkProperty = (name: string, property: StageProperty) => {
       `Invalid default for ${name}.`
     );
   }
-  if ("oneOf" in property) {
+  const options = choiceOptions(property);
+  if (options) {
     unique(
-      property.oneOf.map((option) => option.const),
+      options.map((option) => option.const),
       `choice for ${name}`
+    );
+    requireValid(
+      property.type !== "array" || (property.minItems ?? 0) <= options.length,
+      `Invalid minimum selection count for ${name}.`
     );
   } else if (property.type === "string" && !("format" in property)) {
     requireValid(
       textLengthRanges(property).length > 0,
       `Invalid length range for ${name}.`
     );
-  } else if (property.type === "integer" || property.type === "number") {
+  } else if (
+    !("oneOf" in property) &&
+    (property.type === "integer" || property.type === "number")
+  ) {
     const { minimum, maximum } = property;
     requireValid(
       minimum === undefined || maximum === undefined || minimum <= maximum,
@@ -137,9 +150,13 @@ const checkLayout = (document: StageDocument) => {
     return name;
   };
 
-  const checkDisplay = (value: StageValue | { ref: string }) => {
+  const checkDisplay = (value: StageDisplayValue) => {
     if (typeof value === "object") {
       const name = binding(value.ref);
+      requireValid(
+        properties[name].type !== "array",
+        `Display needs a scalar property for ${name}.`
+      );
       requireValid(
         document.data[name] !== undefined ||
           properties[name].default !== undefined,

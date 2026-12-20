@@ -1,6 +1,7 @@
 import { timestamp } from "./contract.js";
 import type {
   StageCondition,
+  StageDisplayValue,
   StageDocument,
   StageEvent,
   StageNode,
@@ -42,10 +43,53 @@ export const compileTextPattern = (pattern: string): RegExp | undefined => {
   }
 };
 
+const parseSelection = (
+  property: Extract<StageProperty, { type: "array" }>,
+  value: unknown
+) => {
+  if (!Array.isArray(value) || value.length < (property.minItems ?? 0)) {
+    return undefined;
+  }
+  const available = new Set(property.items.oneOf.map((option) => option.const));
+  const input: readonly unknown[] = value;
+  const selected = new Set<string>();
+  for (const choice of input) {
+    if (
+      typeof choice !== "string" ||
+      !available.has(choice) ||
+      selected.has(choice)
+    ) {
+      return undefined;
+    }
+    selected.add(choice);
+  }
+  return [...selected];
+};
+
+const parseNumber = (
+  property: { type: "number" | "integer"; minimum?: number; maximum?: number },
+  value: unknown
+) => {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    (property.type === "integer" && !Number.isSafeInteger(value))
+  ) {
+    return undefined;
+  }
+  return value >= (property.minimum ?? -Infinity) &&
+    value <= (property.maximum ?? Infinity)
+    ? value
+    : undefined;
+};
+
 export const parseFieldValue = (
   property: StageProperty,
   value: unknown
 ): StageValue | undefined => {
+  if (property.type === "array") {
+    return parseSelection(property, value);
+  }
   if ("oneOf" in property) {
     return property.oneOf.find((option) => option.const === value)?.const;
   }
@@ -66,27 +110,17 @@ export const parseFieldValue = (
       ? value
       : undefined;
   }
-  if (
-    typeof value !== "number" ||
-    !Number.isFinite(value) ||
-    (property.type === "integer" && !Number.isSafeInteger(value))
-  ) {
-    return undefined;
-  }
-  return value >= (property.minimum ?? -Infinity) &&
-    value <= (property.maximum ?? Infinity)
-    ? value
-    : undefined;
+  return parseNumber(property, value);
 };
 
 export const propertyName = (ref: string) =>
   ref.slice("#/properties/".length).replaceAll("~1", "/").replaceAll("~0", "~");
 
-export const resolveValue = (
-  draft: StageDraft,
-  input: StageValue | { ref: string }
-) =>
-  typeof input === "object" ? draft.values[propertyName(input.ref)] : input;
+export const resolveValue = (draft: StageDraft, input: StageDisplayValue) => {
+  const value =
+    typeof input === "object" ? draft.values[propertyName(input.ref)] : input;
+  return typeof value === "object" ? undefined : value;
+};
 
 export const matchesCondition = (draft: StageDraft, when?: StageCondition) =>
   !when || resolveValue(draft, when) === when.const;
@@ -106,11 +140,12 @@ const formEntries = function* formEntries(
 };
 
 export const createDraft = (document: StageDocument): StageDraft => {
-  const values: StageValues = { ...document.data };
+  const values: StageValues = {};
   const forms = new Map(formEntries(document.layout, []));
-  for (const [name, property] of Object.entries(document.schema.properties)) {
-    if (values[name] === undefined && property.default !== undefined) {
-      values[name] = property.default;
+  for (const name of Object.keys(document.schema.properties)) {
+    const value = snapshotValue(initial(document, name));
+    if (value !== undefined) {
+      values[name] = value;
     }
   }
   return { document, values, forms, changed: new Set() };
@@ -121,6 +156,19 @@ const visible = (draft: StageDraft, form: Form) =>
 
 const initial = (document: StageDocument, name: string) =>
   document.data[name] ?? document.schema.properties[name].default;
+
+const snapshotValue = (value: StageValue | undefined) =>
+  typeof value === "object" ? Object.freeze([...value]) : value;
+
+const sameValue = (
+  before: StageValue | undefined,
+  after: StageValue | undefined
+) =>
+  before === after ||
+  (typeof before === "object" &&
+    typeof after === "object" &&
+    before.length === after.length &&
+    before.every((value, index) => value === after[index]));
 
 const isTextProperty = (property: StageProperty): property is TextProperty =>
   property.type === "string" && !("format" in property || "oneOf" in property);
@@ -135,6 +183,9 @@ const constraintsChanged = (
       textLengthConstraintsChanged(oldProperty, property)
     );
   }
+  if (oldProperty.type === "array" && property.type === "array") {
+    return (oldProperty.minItems ?? 0) !== (property.minItems ?? 0);
+  }
   return (
     oldProperty.type !== property.type ||
     ("minimum" in oldProperty ? oldProperty.minimum : undefined) !==
@@ -147,23 +198,37 @@ const constraintsChanged = (
   );
 };
 
+export const choiceOptions = (property: StageProperty) => {
+  if (property.type === "array") {
+    return property.items.oneOf;
+  }
+  return "oneOf" in property ? property.oneOf : undefined;
+};
+
 const choicesChanged = (
   before: StageProperty,
   after: StageProperty,
   value: StageValue | undefined
 ) => {
-  if (!("oneOf" in before && "oneOf" in after)) {
+  const beforeOptions = choiceOptions(before);
+  const afterOptions = choiceOptions(after);
+  if (!beforeOptions || !afterOptions) {
     return false;
   }
-  const choices = new Set<StageValue>(
-    after.oneOf.map((option) => option.const)
+  const choices = new Set<string | number | boolean>(
+    afterOptions.map((option) => option.const)
   );
-  if (value !== undefined && !choices.has(value)) {
+  if (
+    value !== undefined &&
+    (typeof value === "object"
+      ? value.some((choice) => !choices.has(choice))
+      : !choices.has(value))
+  ) {
     return false;
   }
   return (
-    choices.size !== before.oneOf.length ||
-    before.oneOf.some((option) => !choices.has(option.const))
+    choices.size !== beforeOptions.length ||
+    beforeOptions.some((option) => !choices.has(option.const))
   );
 };
 
@@ -190,7 +255,7 @@ const fieldsChanged = (draft: StageDraft, next: StageDraft, form: Form) => {
       (prior.timeZone ?? "UTC") !== (field.timeZone ?? "UTC") ||
       Boolean(prior.multiline) !== Boolean(field.multiline) ||
       Boolean(prior.disabled) !== Boolean(field.disabled) ||
-      initial(draft.document, name) !== initial(next.document, name) ||
+      !sameValue(initial(draft.document, name), initial(next.document, name)) ||
       constraintsChanged(oldProperty, property) ||
       choicesChanged(oldProperty, property, next.values[name]) ||
       Boolean(oldSchema.required?.includes(name)) !==
@@ -253,11 +318,11 @@ export const reconcileDraft = (
       }
       if (
         edited.has(name) ||
-        ("oneOf" in oldProperty &&
-          "oneOf" in property &&
+        (choiceOptions(oldProperty) &&
+          choiceOptions(property) &&
           draft.values[name] !== undefined &&
           (parseFieldValue(property, draft.values[name]) === undefined ||
-            draft.values[name] !== initial(draft.document, name)))
+            !sameValue(draft.values[name], initial(draft.document, name))))
       ) {
         values[name] = draft.values[name];
       }
@@ -295,7 +360,7 @@ export const updateDraft = (
         return {
           ...draft,
           edited: new Set(draft.edited).add(edit.field),
-          values: { ...draft.values, [edit.field]: edit.value }
+          values: { ...draft.values, [edit.field]: snapshotValue(edit.value) }
         };
       }
     }
@@ -313,7 +378,7 @@ export const updateDraft = (
     const edited = new Set(draft.edited);
     for (const { ref } of form.fields) {
       const name = propertyName(ref);
-      values[name] = initial(draft.document, name);
+      values[name] = snapshotValue(initial(draft.document, name));
       edited.delete(name);
     }
     return { ...draft, values, edited };

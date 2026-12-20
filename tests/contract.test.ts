@@ -4,6 +4,7 @@ import schema from "@schema-stage/core/schema.json" with { type: "json" };
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 
+import calendarFilters from "../examples/choices.json" with { type: "json" };
 import controls from "../examples/controls.json" with { type: "json" };
 import filtered from "../examples/filtered.json" with { type: "json" };
 import firstReading from "../examples/first-reading.json" with { type: "json" };
@@ -74,6 +75,7 @@ describe("the shipped draft 2020-12 contract", () => {
     steps,
     timeline,
     firstReading,
+    calendarFilters,
     base
   ])("accepts $id with both validators", (document) => {
     expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
@@ -240,6 +242,71 @@ describe("the shipped draft 2020-12 contract", () => {
     const document = { ...base, ...change };
     expect(validate(document)).toBe(false);
     expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});
+
+describe("multiple choices", () => {
+  const { kinds } = calendarFilters.schema.properties;
+
+  it.each([{ value: ["earnings", "earnings"] }, { value: ["earnings", 2] }])(
+    "rejects malformed data $value",
+    ({ value }) => {
+      const input = { ...calendarFilters, data: { kinds: value } };
+      expect(validate(input)).toBe(false);
+      expect(() => parseStageDocument(input)).toThrow(TypeError);
+    }
+  );
+
+  it("checks initial and default values against the declared choices", () => {
+    for (const value of ["earnings", ["other"]]) {
+      const input = { ...calendarFilters, data: { kinds: value } };
+      expect(validate(input)).toBe(true);
+      expect(() => parseStageDocument(input)).toThrow(TypeError);
+    }
+    expect(() =>
+      parseStageDocument({
+        ...calendarFilters,
+        schema: {
+          ...calendarFilters.schema,
+          properties: { kinds: { ...kinds, default: [] } }
+        }
+      })
+    ).toThrow(TypeError);
+    expect(() =>
+      parseStageDocument({
+        ...calendarFilters,
+        schema: {
+          ...calendarFilters.schema,
+          properties: {
+            kinds: {
+              ...kinds,
+              items: {
+                oneOf: [
+                  kinds.items.oneOf[0],
+                  { const: "earnings", title: "Other" }
+                ]
+              }
+            }
+          }
+        }
+      })
+    ).toThrow(TypeError);
+  });
+
+  it("keeps arrays out of display and condition bindings", () => {
+    const ref = "#/properties/kinds";
+    for (const node of [
+      { ...text, value: { ref } },
+      { ...text, when: { ref, const: "earnings" } }
+    ]) {
+      expect(() =>
+        parseStageDocument({ ...calendarFilters, layout: [node] })
+      ).toThrow(TypeError);
+    }
+    const layout = [{ ...text, value: ["earnings"] }];
+    const input = { ...calendarFilters, layout };
+    expect(validate(input)).toBe(false);
+    expect(() => parseStageDocument(input)).toThrow(TypeError);
   });
 });
 
@@ -427,7 +494,11 @@ describe("the standalone field meta-schema", () => {
 
   it("makes each supported property discoverable by its control", () => {
     const used = new Set<string>();
-    for (const field of Object.values(controls.schema.properties)) {
+    const properties = {
+      ...controls.schema.properties,
+      ...calendarFilters.schema.properties
+    };
+    for (const field of Object.values(properties)) {
       const matches = meta.$defs.Property.oneOf.filter(
         ({ $ref }) => ajv.getSchema(meta.$id + $ref)?.(field) === true
       );
