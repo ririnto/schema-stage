@@ -43,6 +43,9 @@ Documents still use `"version": 1`. In 0.2, `StageProperty` and the properties o
 import type { StageProperty } from "@schema-stage/core";
 
 export function describeField(property: StageProperty) {
+  if (property.type === "array") {
+    return property.items.oneOf.map((option) => option.title).join(", ");
+  }
   if ("oneOf" in property) {
     return property.oneOf.map((option) => option.title).join(", ");
   }

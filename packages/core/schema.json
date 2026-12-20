@@ -60,7 +60,14 @@
         "$ref": "#/$defs/PropertyKey"
       },
       "additionalProperties": {
-        "$ref": "#/$defs/Value"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Value"
+          },
+          {
+            "$ref": "#/$defs/Selection"
+          }
+        ]
       }
     },
     "layout": {
@@ -101,6 +108,9 @@
         },
         {
           "$ref": "#/$defs/select"
+        },
+        {
+          "$ref": "#/$defs/multi-select"
         }
       ],
       "title": "Form control"
@@ -446,6 +456,69 @@
       ],
       "title": "Single select",
       "description": "Choose one labeled constant. Values must be distinct, and any default must match a choice."
+    },
+    "multi-select": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/Label"
+        },
+        "description": {
+          "$ref": "#/$defs/Label"
+        },
+        "type": {
+          "type": "string",
+          "const": "array"
+        },
+        "items": {
+          "type": "object",
+          "properties": {
+            "oneOf": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "const": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "title": {
+                    "$ref": "#/$defs/Label"
+                  }
+                },
+                "required": ["const", "title"],
+                "additionalProperties": false
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": ["oneOf"],
+          "additionalProperties": false
+        },
+        "uniqueItems": {
+          "type": "boolean",
+          "const": true
+        },
+        "minItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "default": {
+          "$ref": "#/$defs/Selection"
+        }
+      },
+      "required": ["title", "type", "items", "uniqueItems"],
+      "additionalProperties": false,
+      "title": "Multiple choices",
+      "description": "Choose distinct string constants from a labeled list. Use minItems to require a minimum number of selections."
+    },
+    "Selection": {
+      "uniqueItems": true,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Label"
+      }
     },
     "Value": {
       "oneOf": [
@@ -1744,6 +1817,60 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "id": "calendar-filters",
+      "events": ["apply"],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "title": "Event types",
+            "description": "Choose the events to show.",
+            "items": {
+              "oneOf": [
+                {
+                  "const": "earnings",
+                  "title": "Earnings releases"
+                },
+                {
+                  "const": "filings",
+                  "title": "Regulatory filings"
+                },
+                {
+                  "const": "meetings",
+                  "title": "Shareholder meetings"
+                }
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1
+          }
+        },
+        "required": ["kinds"]
+      },
+      "data": {
+        "kinds": ["earnings"]
+      },
+      "layout": [
+        {
+          "type": "form",
+          "id": "filters",
+          "title": "Calendar filters",
+          "fields": [
+            {
+              "ref": "#/properties/kinds"
+            }
+          ],
+          "submit": "Apply",
+          "reset": "Restore",
+          "event": "apply"
         }
       ]
     }

@@ -1,7 +1,7 @@
 import { getFormState, updateDraft } from "@schema-stage/core";
 import type { StageDraft, StageNode, StageValue } from "@schema-stage/core";
-import type { ChangeEvent, InputHTMLAttributes } from "react";
-import { useId, useRef, useState } from "react";
+import type { ChangeEvent, InputHTMLAttributes, ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { DateTime } from "./date-time.js";
 import type { SchemaStageProps } from "./index.js";
@@ -17,6 +17,16 @@ const textBoundsError = (value: string, minimum?: number, maximum?: number) => {
     return `Enter no more than ${maximum} ${maximum === 1 ? "character" : "characters"}.`;
   }
   return null;
+};
+
+const selectionError = (value: StageValue | undefined, minimum: number) => {
+  const count = typeof value === "object" ? value.length : 0;
+  if (count < minimum) {
+    return `Choose at least ${minimum} ${minimum === 1 ? "option" : "options"}.`;
+  }
+  return value === undefined
+    ? "This field is required."
+    : "Some selections are no longer available. Update your choices.";
 };
 
 const fieldError = (
@@ -37,6 +47,9 @@ const fieldError = (
   if (confirmation) {
     return "Check this box to confirm.";
   }
+  if (property.type === "array") {
+    return selectionError(value, property.minItems ?? 0);
+  }
   if (required && (value === undefined || value === "")) {
     return "This field is required.";
   }
@@ -47,6 +60,108 @@ const fieldError = (
     );
   }
   return "Enter a valid value.";
+};
+
+const fieldInputProps = (
+  id: string,
+  field: Field,
+  error: string | null,
+  busy: boolean
+) => ({
+  id,
+  disabled: busy || field.disabled,
+  "aria-required": field.required,
+  "aria-invalid": error !== null,
+  "aria-describedby":
+    field.property.description === undefined ? undefined : `${id}-description`,
+  "aria-errormessage": error === null ? undefined : `${id}-error`,
+  "data-invalid": field.invalid
+});
+
+const ChoiceGroup = ({
+  property,
+  value,
+  input,
+  update,
+  children
+}: {
+  property: Extract<Field["property"], { type: "array" }>;
+  value: StageValue | undefined;
+  input: ReturnType<typeof fieldInputProps>;
+  update: (value: readonly string[]) => void;
+  children: ReactNode;
+}) => {
+  const options = property.items.oneOf;
+  const available = new Set(options.map((option) => option.const));
+  const selected = new Set(typeof value === "object" ? value : undefined);
+  const group = useRef<HTMLFieldSetElement>(null);
+  const focusBeforeRemoval = useRef<Element | null>(null);
+  const rememberFocusOnDetach = useCallback(
+    (choice: HTMLInputElement | null) => {
+      const fieldset = group.current;
+      if (choice !== null || !fieldset) {
+        return;
+      }
+      const { ownerDocument } = fieldset;
+      const root = fieldset.getRootNode();
+      const view = ownerDocument.defaultView;
+      const active =
+        view && root instanceof view.ShadowRoot
+          ? root.activeElement
+          : ownerDocument.activeElement;
+      if (fieldset.contains(active)) {
+        focusBeforeRemoval.current = active;
+      }
+    },
+    []
+  );
+  useLayoutEffect(() => {
+    const previous = focusBeforeRemoval.current;
+    focusBeforeRemoval.current = null;
+    const fieldset = group.current;
+    if (!fieldset || previous?.isConnected !== false) {
+      return;
+    }
+    const { activeElement, body } = fieldset.ownerDocument;
+    if (activeElement === body) {
+      const next = fieldset.querySelector<HTMLInputElement>("input:enabled");
+      (next ?? fieldset.querySelector("legend"))?.focus();
+    }
+  });
+  return (
+    <fieldset
+      ref={group}
+      className="stage-field"
+      data-kind="array"
+      disabled={input.disabled}
+      aria-describedby={input["aria-describedby"]}
+    >
+      <legend tabIndex={-1}>
+        {property.title}
+        {input["aria-required"] && <span> *</span>}
+      </legend>
+      {options.map((option) => (
+        <label key={option.const}>
+          <input
+            ref={rememberFocusOnDetach}
+            type="checkbox"
+            checked={selected.has(option.const)}
+            aria-invalid={input["aria-invalid"]}
+            aria-errormessage={input["aria-errormessage"]}
+            data-invalid={input["data-invalid"]}
+            onChange={({ currentTarget: { checked } }) => {
+              const next = [...selected].filter(
+                (choice) => available.has(choice) && choice !== option.const
+              );
+              update(checked ? [...next, option.const] : next);
+            }}
+          />
+          {option.title}
+        </label>
+      ))}
+      {children}
+    </fieldset>
+  );
 };
 
 const TextInput = ({
@@ -133,16 +248,37 @@ const Control = ({
   const { property, value, required } = field;
   const date = "format" in property;
   const error = fieldError(field, attempted);
-  const inputProps = {
-    id,
-    disabled: busy || field.disabled,
-    "aria-required": required,
-    "aria-invalid": Boolean(error),
-    "aria-describedby":
-      property.description === undefined ? undefined : `${id}-description`,
-    "aria-errormessage": error === null ? undefined : `${id}-error`,
-    "data-invalid": field.invalid
-  };
+  const inputProps = fieldInputProps(id, field, error, busy);
+  const feedback = (
+    <>
+      {property.description !== undefined && (
+        <small id={inputProps["aria-describedby"]}>
+          {property.description}
+        </small>
+      )}
+      {error !== null && (
+        <small
+          className="stage-error"
+          id={inputProps["aria-errormessage"]}
+          role="alert"
+        >
+          {error}
+        </small>
+      )}
+    </>
+  );
+  if (property.type === "array") {
+    return (
+      <ChoiceGroup
+        property={property}
+        value={value}
+        input={inputProps}
+        update={update}
+      >
+        {feedback}
+      </ChoiceGroup>
+    );
+  }
   let input;
   if (property.type === "boolean") {
     input = (
@@ -234,14 +370,7 @@ const Control = ({
         {required && <span> *</span>}
       </label>
       {input}
-      {property.description !== undefined && (
-        <small id={`${id}-description`}>{property.description}</small>
-      )}
-      {error !== null && (
-        <small className="stage-error" id={`${id}-error`} role="alert">
-          {error}
-        </small>
-      )}
+      {feedback}
     </div>
   );
 };

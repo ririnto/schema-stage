@@ -69,7 +69,8 @@ Read the [document and event reference](docs/contract.md) for supported nodes, f
 
 Use **Open file** in the viewer to try an example or inspect its JSON below.
 
-- [Controls](examples/controls.json) shows the supported field types.
+- [Controls](examples/controls.json) shows scalar field types.
+- [Calendar filters](examples/choices.json) shows how to submit multiple choices from a checkbox group.
 - [Schedule](examples/schedule.json) compares local and UTC date-time editing and includes a disabled field and a reset button (0.3.0 or later).
 - [Notes](examples/notes.json) combines multiline text and a required confirmation (0.4.0 or later).
 - [Steps](examples/steps.json) distinguishes the current step from the selected one.

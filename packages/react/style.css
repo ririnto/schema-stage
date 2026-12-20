@@ -498,7 +498,7 @@
   border-top: 1px solid var(--stage-line);
 }
 
-.stage-field label {
+.stage-field :is(label, legend) {
   display: flex;
   align-items: baseline;
   gap: 0.25em;
@@ -553,6 +553,29 @@
   height: 19px;
   min-height: auto;
   margin: 0;
+}
+
+.stage-field[data-kind="array"] {
+  min-inline-size: 0;
+  margin-inline: 0;
+  border: 0;
+  padding: 0;
+}
+
+.stage-field[data-kind="array"] legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.stage-field[data-kind="array"] label {
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.stage-field[data-kind="array"] input {
+  flex-shrink: 0;
 }
 
 .stage-field small {
