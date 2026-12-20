@@ -1,5 +1,18 @@
 # @schema-stage/react
 
+## 0.12.0
+
+### Minor Changes
+
+- 23fdad1: Use a checkbox group to choose several values for one form field. Declare the allowed strings with `items.oneOf` and submit the selection as an array.
+- 3dcf646: Add table time cells. Set `value` to the display text and `dateTime` to the HTML datetime attribute supplied by the host.
+
+### Patch Changes
+
+- Updated dependencies [23fdad1]
+- Updated dependencies [3dcf646]
+  - @schema-stage/core@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

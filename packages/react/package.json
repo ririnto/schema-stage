@@ -1,6 +1,6 @@
 {
   "name": "@schema-stage/react",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Render schema-stage documents in React with typed host events.",
   "repository": {
     "type": "git",
