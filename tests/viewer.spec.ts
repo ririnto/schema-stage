@@ -132,11 +132,13 @@ for (const [mount, choice, before, after, previousTab, nextTab] of [
   });
 }
 
-test("sends row events from keyboard and pointer actions in table cells", async ({
+test("renders table times and sends row events from keyboard and pointer actions", async ({
   page
 }) => {
   const submission = "12345678-1234-4abc-8abc-1234567890ab";
   const row = `submission-${submission}`;
+  const dateTime = "2026-11-17T19:34:08.120400+09:00";
+  const received = "Nov 17, 10:34 AM";
   const events: unknown[] = [];
   await page.setViewportSize({ width: 320, height: 780 });
   await page.route(`${root}stage.json`, async (route) => {
@@ -152,6 +154,7 @@ test("sends row events from keyboard and pointer actions in table cells", async 
             columns: [
               { id: "submission", label: "Submission ID" },
               { id: "status", label: "Status" },
+              { id: "received", label: "Received at" },
               { id: "audit", label: "Audit" },
               { id: "retry", label: "Retry" }
             ],
@@ -161,6 +164,7 @@ test("sends row events from keyboard and pointer actions in table cells", async 
                 cells: [
                   { value: submission, event: "open" },
                   { value: "Pending" },
+                  { value: received, dateTime, tone: "accent" },
                   { value: "Audit", event: "audit", disabled: true },
                   { value: "Retry", event: "retry" }
                 ]
@@ -183,6 +187,9 @@ test("sends row events from keyboard and pointer actions in table cells", async 
   await expect(table.getByRole("cell", { name: "Pending" })).toHaveText(
     "Pending"
   );
+  const time = table.locator("time");
+  await expect(time).toHaveText(received);
+  await expect(time).toHaveAttribute("datetime", dateTime);
   await expect(table.getByRole("button")).toHaveCount(3);
   await expect(open).toBeInViewport({ ratio: 1 });
   await expect(audit).toBeDisabled();

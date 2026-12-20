@@ -21,7 +21,8 @@ const reference = z
     id: "PropertyReference",
     description: "A local JSON Pointer to one property."
   });
-const label = z.string().regex(/\S/u).meta({ id: "Label" });
+const nonblank = z.string().regex(/\S/u);
+const label = nonblank.meta({ id: "Label" });
 const maxReadingLength = 64;
 const scalar = z
   .xor([z.string(), z.number(), z.boolean()])
@@ -224,6 +225,11 @@ const actionBehavior = {
 const action = { label, ...actionBehavior };
 const tableCell = z.union([
   z.strictObject({ value: display, tone: tone.optional() }),
+  z.strictObject({
+    value: label,
+    dateTime: nonblank.describe("An HTML datetime value supplied by the host."),
+    tone: tone.optional()
+  }),
   z.strictObject({
     value: z.union([label, z.number(), z.boolean()]),
     ...actionBehavior
