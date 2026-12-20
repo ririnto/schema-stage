@@ -201,21 +201,21 @@ const checkLayout = (document: StageDocument) => {
         row.cells.length === node.columns.length,
         `Wrong number of cells for ${row.id}.`
       );
+      const rowEvents = row.actions?.map(({ event }) => event) ?? [];
+      requireValid(
+        rowEvents.length === 0 || node.actionsLabel !== undefined,
+        "Row actions need a column label."
+      );
       for (const cell of row.cells) {
-        checkDisplay(cell.value);
-      }
-      if (row.actions && row.actions.length > 0) {
-        requireValid(
-          node.actionsLabel !== undefined,
-          "Row actions need a column label."
-        );
-        unique(
-          row.actions.map((action) => action.event),
-          "row event"
-        );
-        for (const action of row.actions) {
-          checkEvent(action.event);
+        if ("event" in cell) {
+          rowEvents.push(cell.event);
+        } else {
+          checkDisplay(cell.value);
         }
+      }
+      unique(rowEvents, "row event");
+      for (const event of rowEvents) {
+        checkEvent(event);
       }
     }
   };

@@ -771,17 +771,54 @@
                   "cells": {
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "value": {
-                          "$ref": "#/$defs/DisplayValue"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "$ref": "#/$defs/DisplayValue"
+                            },
+                            "tone": {
+                              "$ref": "#/$defs/Tone"
+                            }
+                          },
+                          "required": ["value"],
+                          "additionalProperties": false
                         },
-                        "tone": {
-                          "$ref": "#/$defs/Tone"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/$defs/Label"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            },
+                            "event": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "disabled": {
+                              "type": "boolean"
+                            },
+                            "pressed": {
+                              "description": "Expose host-supplied pressed state through aria-pressed.",
+                              "type": "boolean"
+                            },
+                            "tone": {
+                              "$ref": "#/$defs/Tone"
+                            }
+                          },
+                          "required": ["value", "event"],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": ["value"],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "actions": {
@@ -824,7 +861,7 @@
           },
           "required": ["id", "type", "title", "columns", "rows"],
           "additionalProperties": false,
-          "description": "Display rows with optional actions."
+          "description": "Display rows with optional cell actions and an actions column."
         },
         {
           "type": "object",

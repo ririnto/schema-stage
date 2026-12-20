@@ -191,8 +191,7 @@ export const stageSchema = z
   });
 
 const common = { id: identifier, when: when.optional() };
-const action = {
-  label,
+const actionBehavior = {
   event: identifier,
   disabled: z.boolean().optional(),
   pressed: z
@@ -201,6 +200,14 @@ const action = {
     .describe("Expose host-supplied pressed state through aria-pressed."),
   tone: tone.optional()
 };
+const action = { label, ...actionBehavior };
+const tableCell = z.union([
+  z.strictObject({ value: display, tone: tone.optional() }),
+  z.strictObject({
+    value: z.union([label, z.number(), z.boolean()]),
+    ...actionBehavior
+  })
+]);
 const selectable = {
   id: identifier,
   label,
@@ -318,16 +325,14 @@ const leaf = z.discriminatedUnion("type", [
       rows: z.array(
         z.strictObject({
           id: identifier,
-          cells: z.array(
-            z.strictObject({ value: display, tone: tone.optional() })
-          ),
+          cells: z.array(tableCell),
           actions: z.array(z.strictObject(action)).optional()
         })
       ),
       actionsLabel: label.optional(),
       empty: label.optional()
     })
-    .describe("Display rows with optional actions."),
+    .describe("Display rows with optional cell actions and an actions column."),
   z
     .strictObject({ ...common, type: z.literal("button"), ...action })
     .describe("Emit a declared action when pressed."),
