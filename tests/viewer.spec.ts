@@ -1,11 +1,136 @@
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import calendarFilters from "../examples/choices.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import steps from "../examples/steps.json" with { type: "json" };
 
 const root = "http://127.0.0.1:4174/";
 const form = `${root}notes/`;
+
+test("submits a checkbox group as an array and restores its initial selection", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: calendarFilters });
+  });
+  const events: unknown[] = [];
+  await page.route(`${root}events`, async (route) => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto(root);
+  const group = page.getByRole("group", { name: /Event types/u });
+  const earnings = group.getByRole("checkbox", { name: "Earnings releases" });
+  const filings = group.getByRole("checkbox", { name: "Regulatory filings" });
+  const apply = page.getByRole("button", { name: "Apply" });
+  await expect(group).toHaveAccessibleDescription("Choose the events to show.");
+  await expect(earnings).toBeChecked();
+  await earnings.press("Space");
+  await apply.click();
+  await expect(earnings).toBeFocused();
+  await expect(page.getByText("Choose at least 1 option.")).toBeVisible();
+  expect(events).toHaveLength(0);
+  await earnings.press("Space");
+  await filings.check();
+  await apply.click();
+  await expect(page.getByText("Received", { exact: true })).toBeVisible();
+  expect(events).toEqual([
+    {
+      type: "submit",
+      event: "apply",
+      source: "filters",
+      values: { kinds: ["earnings", "filings"] }
+    }
+  ]);
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(earnings).toBeChecked();
+  await expect(filings).not.toBeChecked();
+  expect(events).toHaveLength(1);
+});
+
+const openViewer = async (page: Page, mount: "document" | "shadow root") => {
+  await page.goto(root);
+  if (mount === "shadow root") {
+    await page.locator("#root").evaluate((viewer) => {
+      const host = document.createElement("div");
+      viewer.before(host);
+      host.attachShadow({ mode: "open" }).append(viewer);
+    });
+  }
+};
+
+for (const [mount, choice, before, after, previousTab, nextTab] of [
+  ["document", "removed choice", "meetings", "earnings", "accept", "filings"],
+  ["document", "remaining choice", "filings", "filings", "earnings", "restore"],
+  ["document", "reset button", "restore", "restore", "filings", "refresh"],
+  ["shadow root", "removed choice", "meetings", "earnings", "accept", "filings"]
+] as const) {
+  test(`handles focus on the ${choice} in the ${mount} when the host removes a checkbox`, async ({
+    browserName,
+    page
+  }) => {
+    const previous = {
+      ...calendarFilters,
+      events: [...calendarFilters.events, "refresh"],
+      layout: [
+        ...calendarFilters.layout,
+        {
+          type: "button",
+          id: "refresh",
+          label: "Refresh filters",
+          event: "refresh"
+        }
+      ]
+    };
+    const { kinds } = previous.schema.properties;
+    const requests: Route[] = [];
+    await page.route(`${root}stage.json`, async (route) => {
+      await route.fulfill({ json: previous });
+    });
+    await page.route(`${root}events`, (route) => {
+      requests.push(route);
+    });
+    await openViewer(page, mount);
+    const controls = {
+      accept: page.getByRole("button", { name: "Accept changes" }),
+      earnings: page.getByRole("checkbox", { name: "Earnings releases" }),
+      filings: page.getByRole("checkbox", { name: "Regulatory filings" }),
+      meetings: page.getByRole("checkbox", { name: "Shareholder meetings" }),
+      refresh: page.getByRole("button", { name: "Refresh filters" }),
+      restore: page.getByRole("button", { name: "Restore" })
+    };
+    await controls.refresh.press("Enter");
+    await expect.poll(() => requests.length).toBe(1);
+    await controls[before].focus();
+    await expect(controls[before]).toBeFocused();
+    await requests[0].fulfill({
+      json: {
+        ...previous,
+        schema: {
+          ...previous.schema,
+          properties: {
+            kinds: { ...kinds, items: { oneOf: kinds.items.oneOf.slice(0, 2) } }
+          }
+        }
+      }
+    });
+
+    await expect(controls.meetings).toHaveCount(0);
+    await expect(controls.accept).toBeVisible();
+    await expect(controls[after]).toBeFocused();
+    const tab = { chromium: "Tab", firefox: "Tab", webkit: "Alt+Tab" }[
+      browserName
+    ];
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect(controls[previousTab]).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(controls[after]).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(controls[nextTab]).toBeFocused();
+  });
+}
 
 test("sends row events from keyboard and pointer actions in table cells", async ({
   page

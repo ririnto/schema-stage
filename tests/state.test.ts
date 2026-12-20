@@ -10,6 +10,7 @@ import {
 import type { StageProperty } from "@schema-stage/core";
 import { describe, expect, it } from "vitest";
 
+import calendarFilters from "../examples/choices.json" with { type: "json" };
 import example from "../examples/controls.json" with { type: "json" };
 
 const controls = [
@@ -183,6 +184,134 @@ describe("form drafts", () => {
     ).toBeUndefined();
     const other = reconcileDraft(empty, { ...documentFor(), id: "another" });
     expect(getFormState(other, "options").event?.values.scope).toBe("wide");
+  });
+});
+
+describe("multiple choices", () => {
+  it("keeps array edits and submissions independent from host input", () => {
+    const input = ["earnings"];
+    const document = parseStageDocument({
+      ...calendarFilters,
+      data: { kinds: input }
+    });
+    const draft = createDraft(document);
+    input.push("filings");
+    const edited = updateDraft(draft, { field: "kinds", value: input });
+    input.push("meetings");
+    const state = getFormState(edited, "filters");
+    expect(state.event?.values).toEqual({ kinds: ["earnings", "filings"] });
+    expect(state.event?.values.kinds).not.toBe(edited.values.kinds);
+    expect(getFormState(draft, "filters").event?.values).toEqual({
+      kinds: ["earnings"]
+    });
+    expect(
+      getFormState(updateDraft(edited, { reset: "filters" }), "filters").event
+        ?.values
+    ).toEqual({ kinds: ["earnings"] });
+    expect(resolveValue(edited, { ref: "#/properties/kinds" })).toBeUndefined();
+  });
+
+  it("reconciles equivalent arrays and keeps an invalidated edit until reset", () => {
+    const { kinds } = calendarFilters.schema.properties;
+    const draft = updateDraft(
+      createDraft(parseStageDocument(calendarFilters)),
+      {
+        field: "kinds",
+        value: ["earnings", "filings"]
+      }
+    );
+    const equivalent = reconcileDraft(
+      draft,
+      parseStageDocument({
+        ...calendarFilters,
+        schema: {
+          ...calendarFilters.schema,
+          properties: {
+            kinds: {
+              ...kinds,
+              items: {
+                oneOf: [
+                  kinds.items.oneOf[2],
+                  kinds.items.oneOf[1],
+                  kinds.items.oneOf[0]
+                ]
+              }
+            }
+          }
+        }
+      })
+    );
+    expect(getFormState(equivalent, "filters").event?.values).toEqual({
+      kinds: ["earnings", "filings"]
+    });
+    const restricted = reconcileDraft(
+      equivalent,
+      parseStageDocument({
+        ...calendarFilters,
+        schema: {
+          ...calendarFilters.schema,
+          properties: {
+            kinds: {
+              ...kinds,
+              items: { oneOf: [kinds.items.oneOf[0], kinds.items.oneOf[2]] }
+            }
+          }
+        }
+      })
+    );
+    const { event, fields } = getFormState(restricted, "filters");
+    expect(event).toBeUndefined();
+    expect(fields[0].value).toEqual(["earnings", "filings"]);
+    expect(
+      getFormState(updateDraft(restricted, { reset: "filters" }), "filters")
+        .event?.values
+    ).toEqual({ kinds: ["earnings"] });
+  });
+
+  it("distinguishes absent and empty choices and omits a disabled group", () => {
+    const { minItems, ...kinds } = calendarFilters.schema.properties.kinds;
+    expect(minItems).toBe(1);
+    const optional = {
+      ...calendarFilters,
+      schema: {
+        ...calendarFilters.schema,
+        properties: { kinds },
+        required: []
+      },
+      data: {}
+    };
+    const draft = createDraft(parseStageDocument(optional));
+    expect(getFormState(draft, "filters").event?.values).toEqual({});
+    const empty = updateDraft(draft, { field: "kinds", value: [] });
+    expect(getFormState(empty, "filters").event?.values).toEqual({ kinds: [] });
+
+    const required = createDraft(
+      parseStageDocument({
+        ...optional,
+        schema: { ...optional.schema, required: ["kinds"] }
+      })
+    );
+    expect(getFormState(required, "filters").event).toBeUndefined();
+    expect(
+      getFormState(
+        updateDraft(required, { field: "kinds", value: [] }),
+        "filters"
+      ).event?.values
+    ).toEqual({ kinds: [] });
+
+    const disabled = createDraft(
+      parseStageDocument({
+        ...optional,
+        data: { kinds: ["earnings"] },
+        layout: [
+          {
+            ...calendarFilters.layout[0],
+            fields: [{ ref: "#/properties/kinds", disabled: true }]
+          }
+        ]
+      })
+    );
+    expect(getFormState(disabled, "filters").event?.values).toEqual({});
   });
 });
 
