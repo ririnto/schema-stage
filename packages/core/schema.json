@@ -789,6 +789,24 @@
                           "type": "object",
                           "properties": {
                             "value": {
+                              "$ref": "#/$defs/Label"
+                            },
+                            "dateTime": {
+                              "type": "string",
+                              "pattern": "\\S",
+                              "description": "An HTML datetime value supplied by the host."
+                            },
+                            "tone": {
+                              "$ref": "#/$defs/Tone"
+                            }
+                          },
+                          "required": ["value", "dateTime"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value": {
                               "anyOf": [
                                 {
                                   "$ref": "#/$defs/Label"

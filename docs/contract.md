@@ -241,6 +241,8 @@ The host supplies [the current position](https://www.w3.org/TR/wai-aria-1.2/#ari
 
 A table column has `id` and `label`. A row has `id`, one `{ value, tone? }` cell per column in order, and optional `actions`. Add `event` to a cell to render its value as a button. Use a nonblank string, number, or boolean as the button text. Regular cells also accept display bindings. Set `disabled` to `true` to block the action.
 
+Use `{ value: "Nov 17, 10:34 AM", dateTime: "2026-11-17T10:34:08.12Z" }` for a time cell. Both values are nonblank strings. The renderer displays `value` inside a `<time>` element and copies `dateTime` to its `datetime` attribute verbatim. The host is responsible for supplying a valid HTML `datetime` value and formatting the display text. Time cells accept `tone` and reject action keys.
+
 Use `actions` for a separate column. Each action has `event` and `label`, with optional `disabled` and `tone`. Supply `actionsLabel` when any row has a separate action. See the [filtered view](../examples/filtered.json). Both positions emit a `row` event with the table and row IDs. Use a distinct event ID for each action in the same row.
 
 A standalone button and any table action accept optional `pressed` with a boolean value. The host supplies the value and updates it through a replacement document. The renderer writes `true` and `false` to [`aria-pressed`](https://www.w3.org/TR/wai-aria-1.2/#aria-pressed). Omit `pressed` to keep an ordinary action without `aria-pressed`. The renderer never changes the value itself. A disabled action remains inactive and emits no event.

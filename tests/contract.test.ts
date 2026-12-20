@@ -322,6 +322,35 @@ describe("table cell actions", () => {
   });
 });
 
+describe("table time cells", () => {
+  it.each(["2026-11-17T19:34:08.120400+09:00", " 11/17/2026 "])(
+    "keeps the host-supplied dateTime %j and its display text",
+    (dateTime) => {
+      const cells = [{ value: "Nov 17, 7:34 PM", dateTime, tone: "accent" }];
+      const document = {
+        ...base,
+        layout: [{ ...table, rows: [{ id: "row", cells }] }]
+      };
+      expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
+      expect(parseStageDocument(document)).toEqual(document);
+    }
+  );
+
+  it.each([
+    { value: "Nov 17", dateTime: " \t" },
+    { value: "Nov 17", dateTime: 42 },
+    { value: " ", dateTime: "2026-11-17" },
+    { value: "Nov 17", dateTime: "2026-11-17", event: "send" }
+  ])("rejects an invalid time cell %j with both validators", (cell) => {
+    const document = {
+      ...base,
+      layout: [{ ...table, rows: [{ id: "row", cells: [cell] }] }]
+    };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});
+
 describe("the standalone field meta-schema", () => {
   it("describes a schema, not a document or a data instance", () => {
     expect(validateMeta(controls)).toBe(false);

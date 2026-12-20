@@ -163,13 +163,10 @@ const Table = ({
       <tbody>
         {node.rows.map((row) => (
           <tr key={row.id}>
-            {row.cells.map((cell, index) => (
-              <td
-                key={node.columns[index].id}
-                data-label={node.columns[index].label}
-                data-tone={cell.tone}
-              >
-                {"event" in cell ? (
+            {row.cells.map((cell, index) => {
+              let content;
+              if ("event" in cell) {
+                content = (
                   <RowActionButton
                     action={cell}
                     label={String(cell.value)}
@@ -177,11 +174,24 @@ const Table = ({
                     row={row.id}
                     onEvent={onEvent}
                   />
-                ) : (
+                );
+              } else if ("dateTime" in cell) {
+                content = <time dateTime={cell.dateTime}>{cell.value}</time>;
+              } else {
+                content = (
                   <span>{String(resolveValue(draft, cell.value) ?? "")}</span>
-                )}
-              </td>
-            ))}
+                );
+              }
+              return (
+                <td
+                  key={node.columns[index].id}
+                  data-label={node.columns[index].label}
+                  data-tone={cell.tone}
+                >
+                  {content}
+                </td>
+              );
+            })}
             {node.actionsLabel !== undefined && (
               <td data-label={node.actionsLabel}>
                 {row.actions?.map((action) => (
