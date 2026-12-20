@@ -36,11 +36,14 @@ test("operates a library desk through the hosted viewer", async ({ page }) => {
   await expect(
     page.getByText("Reload document", { exact: true })
   ).toBeVisible();
-  const atlas = page.getByRole("link", { name: "Atlas of Mosses" });
+  const catalogue = page.getByRole("table", { name: "Catalogue" });
+  const atlas = catalogue.getByRole("link", { name: "Atlas of Mosses" });
   await expect(atlas).toHaveAttribute("href", `${desk.url}atlas/`);
-  await expect(page.getByText("Unapproved guide")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Unapproved guide" })
+    catalogue.getByRole("cell", { name: "Unapproved guide" })
+  ).toBeVisible();
+  await expect(
+    catalogue.getByRole("link", { name: "Unapproved guide" })
   ).toHaveCount(0);
   const exportRegister = page.getByRole("link", { name: "Download register" });
   const downloaded = page.waitForEvent("download");
@@ -150,7 +153,7 @@ const testLongTitle = (width: number) => {
     await expect(reload).toBeFocused();
     await reload.press("Enter");
     await expect(atlas).toBeVisible();
-    await atlas.press("Enter");
+    await atlas.click();
     await expect(page).toHaveURL(`${desk.url}atlas/`);
     await expect(brand).toBeVisible();
     await page.goBack();

@@ -389,6 +389,35 @@ describe("table cell actions", () => {
   });
 });
 
+describe("table link cells", () => {
+  const cell = { value: "Open submission", destination: "submission-1" };
+
+  it("accepts a destination ID and link text without a Stage event", () => {
+    const document = {
+      ...base,
+      events: [],
+      layout: [{ ...table, rows: [{ id: "row", cells: [cell] }] }]
+    };
+    expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
+  it.each([
+    { ...cell, destination: "/files/one/" },
+    { ...cell, href: "/files/one/" },
+    { ...cell, value: " " },
+    { ...cell, event: "send" },
+    { ...cell, dateTime: "2026-11-17" }
+  ])("rejects an invalid link cell %j with both validators", (invalid) => {
+    const document = {
+      ...base,
+      layout: [{ ...table, rows: [{ id: "row", cells: [invalid] }] }]
+    };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});
+
 describe("table time cells", () => {
   it.each(["2026-11-17T19:34:08.120400+09:00", " 11/17/2026 "])(
     "keeps the host-supplied dateTime %j and its display text",

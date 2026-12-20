@@ -880,6 +880,22 @@
                           "type": "object",
                           "properties": {
                             "value": {
+                              "$ref": "#/$defs/Label"
+                            },
+                            "destination": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "tone": {
+                              "$ref": "#/$defs/Tone"
+                            }
+                          },
+                          "required": ["value", "destination"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "value": {
                               "anyOf": [
                                 {
                                   "$ref": "#/$defs/Label"

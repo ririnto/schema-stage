@@ -245,6 +245,8 @@ The host supplies [the current position](https://www.w3.org/TR/wai-aria-1.2/#ari
 
 A table column has `id` and `label`. A row has `id`, one `{ value, tone? }` cell per column in order, and optional `actions`. Add `event` to a cell to render its value as a button. Use a nonblank string, number, or boolean as the button text. Regular cells also accept display bindings. Set `disabled` to `true` to block the action.
 
+Use `{ value: "Open submission 42", destination: "submission-42" }` for a link cell. Use a nonblank string for the link text and a destination ID from the [host's link map](../packages/react/README.md#approve-links). Navigation uses a native anchor and emits no Stage event. If the host does not approve the destination, the cell shows plain text. Link cells accept `tone`.
+
 Use `{ value: "Nov 17, 10:34 AM", dateTime: "2026-11-17T10:34:08.12Z" }` for a time cell. Both values are nonblank strings. The renderer displays `value` inside a `<time>` element and copies `dateTime` to its `datetime` attribute verbatim. The host is responsible for supplying a valid HTML `datetime` value and formatting the display text. Time cells accept `tone` and reject action keys.
 
 Use `actions` for a separate column. Each action has `event` and `label`, with optional `disabled` and `tone`. Supply `actionsLabel` when any row has a separate action. See the [filtered view](../examples/filtered.json). Both positions emit a `row` event with the table and row IDs. Use a distinct event ID for each action in the same row.
