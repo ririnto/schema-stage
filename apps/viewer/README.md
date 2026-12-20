@@ -37,7 +37,7 @@ Choose **Open file** to inspect another Stage document. Picking a file or switch
 
 ## Mount the build
 
-Build a pinned checkout with Node.js 24.15 or newer and the pnpm version in the root `package.json`.
+Build a pinned checkout with the [workspace's Node.js and pnpm versions](../../README.md#build-and-try-the-examples-locally).
 
 ```sh
 pnpm install --frozen-lockfile

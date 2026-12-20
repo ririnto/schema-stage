@@ -98,7 +98,7 @@ Success is silent. If a check fails, use the input number to locate the file wit
 
 ## Build and try the examples locally
 
-Use Node.js 24.15 or newer and the pnpm version in [`package.json`](package.json). Build from the repository root.
+Use Node.js 24.15 or later in the 24.x line, or Node.js 26 or later. Build from the repository root with the pnpm version in [`package.json`](package.json).
 
 ```sh
 pnpm install --frozen-lockfile
