@@ -1,5 +1,27 @@
 # @schema-stage/react
 
+## 0.11.0
+
+### Minor Changes
+
+- 79da45b: Accept bounded allOf and anyOf length rules on plain string fields. Validate defaults and edits against the same rules and preserve drafts when the effective ranges stay the same.
+
+  Plain string fields also accept examples. The renderer can show a placeholder or offer native suggestions without constraining submitted values.
+
+- 89bd018: Add optional `pressed` state to standalone buttons and table row actions. The host supplies the value through replacement documents. The renderer exposes it with `aria-pressed` and preserves existing events and disabled behavior.
+- 111ec70: Add declarative host slots to place existing React widgets inside a document layout without making components, scripts, or props part of the JSON contract. An unregistered slot shows plain fallback text.
+- a25d80c: Add table cell buttons that emit a `row` event with the table and row IDs. Use them to open a record from its identifier cell without adding an action column.
+
+### Patch Changes
+
+- Updated dependencies [13b44bb]
+- Updated dependencies [79da45b]
+- Updated dependencies [89bd018]
+- Updated dependencies [e8a1349]
+- Updated dependencies [111ec70]
+- Updated dependencies [a25d80c]
+  - @schema-stage/core@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes
