@@ -107,12 +107,41 @@ const Chart = ({
   );
 };
 
+type TableNode = Extract<StageNode, { type: "table" }>;
+type TableAction = NonNullable<TableNode["rows"][number]["actions"]>[number];
+
+const RowActionButton = ({
+  action,
+  label,
+  source,
+  row,
+  onEvent
+}: {
+  action: Omit<TableAction, "label">;
+  label: string;
+  source: string;
+  row: string;
+  onEvent: (event: StageEvent) => void;
+}) => (
+  <button
+    type="button"
+    disabled={action.disabled}
+    aria-pressed={action.pressed}
+    data-tone={action.tone}
+    onClick={() => {
+      onEvent({ type: "row", event: action.event, source, row });
+    }}
+  >
+    {label}
+  </button>
+);
+
 const Table = ({
   node,
   onEvent,
   draft
 }: {
-  node: Extract<StageNode, { type: "table" }>;
+  node: TableNode;
   onEvent: (event: StageEvent) => void;
   draft: StageDraft;
 }) => (
@@ -140,29 +169,30 @@ const Table = ({
                 data-label={node.columns[index].label}
                 data-tone={cell.tone}
               >
-                <span>{String(resolveValue(draft, cell.value) ?? "")}</span>
+                {"event" in cell ? (
+                  <RowActionButton
+                    action={cell}
+                    label={String(cell.value)}
+                    source={node.id}
+                    row={row.id}
+                    onEvent={onEvent}
+                  />
+                ) : (
+                  <span>{String(resolveValue(draft, cell.value) ?? "")}</span>
+                )}
               </td>
             ))}
             {node.actionsLabel !== undefined && (
               <td data-label={node.actionsLabel}>
                 {row.actions?.map((action) => (
-                  <button
+                  <RowActionButton
                     key={action.event}
-                    type="button"
-                    disabled={action.disabled}
-                    aria-pressed={action.pressed}
-                    data-tone={action.tone}
-                    onClick={() => {
-                      onEvent({
-                        type: "row",
-                        event: action.event,
-                        source: node.id,
-                        row: row.id
-                      });
-                    }}
-                  >
-                    {action.label}
-                  </button>
+                    action={action}
+                    label={action.label}
+                    source={node.id}
+                    row={row.id}
+                    onEvent={onEvent}
+                  />
                 ))}
               </td>
             )}

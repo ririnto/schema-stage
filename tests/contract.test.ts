@@ -268,6 +268,60 @@ describe("host-controlled action pressed state", () => {
   );
 });
 
+describe("table cell actions", () => {
+  it("accepts multiple cell actions without an action column or changing input", () => {
+    const cells = Object.freeze([
+      Object.freeze({ value: "Submission 1", event: "send" }),
+      Object.freeze({ value: 0, event: "inspect", disabled: true })
+    ]);
+    const document = {
+      ...base,
+      events: ["send", "inspect"],
+      layout: [
+        {
+          ...table,
+          columns: [...table.columns, { id: "b", label: "B" }],
+          rows: Object.freeze([Object.freeze({ id: "row", cells })])
+        }
+      ]
+    };
+    expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
+  it.each([
+    { value: "  ", event: "send" },
+    { value: { ref: "#/properties/identifier" }, event: "send" },
+    { value: "Open", disabled: true }
+  ])("rejects invalid cell action %j with both validators", (cell) => {
+    const document = {
+      ...base,
+      schema: {
+        ...base.schema,
+        properties: { identifier: { type: "string", title: "Identifier" } }
+      },
+      data: { identifier: "" },
+      layout: [{ ...table, rows: [{ id: "row", cells: [cell] }] }]
+    };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+
+  it("requires declared events and a distinct event for each action in a row", () => {
+    const row = { id: "row", cells: [{ value: "Open", event: "open" }] };
+    const layout = [{ ...table, rows: [row] }];
+    expect(() => parseStageDocument({ ...base, layout })).toThrow(TypeError);
+    const duplicate = { ...row, actions: [{ label: "Open", event: "open" }] };
+    expect(() =>
+      parseStageDocument({
+        ...base,
+        events: ["open"],
+        layout: [{ ...table, actionsLabel: "Actions", rows: [duplicate] }]
+      })
+    ).toThrow(TypeError);
+  });
+});
+
 describe("the standalone field meta-schema", () => {
   it("describes a schema, not a document or a data instance", () => {
     expect(validateMeta(controls)).toBe(false);

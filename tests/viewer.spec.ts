@@ -7,6 +7,76 @@ import steps from "../examples/steps.json" with { type: "json" };
 const root = "http://127.0.0.1:4174/";
 const form = `${root}notes/`;
 
+test("sends row events from keyboard and pointer actions in table cells", async ({
+  page
+}) => {
+  const submission = "12345678-1234-4abc-8abc-1234567890ab";
+  const row = `submission-${submission}`;
+  const events: unknown[] = [];
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({
+      json: {
+        ...steps,
+        events: ["open", "audit", "retry"],
+        layout: [
+          {
+            type: "table",
+            id: "submissions",
+            title: "Submissions",
+            columns: [
+              { id: "submission", label: "Submission ID" },
+              { id: "status", label: "Status" },
+              { id: "audit", label: "Audit" },
+              { id: "retry", label: "Retry" }
+            ],
+            rows: [
+              {
+                id: row,
+                cells: [
+                  { value: submission, event: "open" },
+                  { value: "Pending" },
+                  { value: "Audit", event: "audit", disabled: true },
+                  { value: "Retry", event: "retry" }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    });
+  });
+  await page.route(`${root}events`, async (route) => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto(root);
+  const table = page.getByRole("table", { name: "Submissions" });
+  const open = table.getByRole("button", { name: submission, exact: true });
+  const retry = table.getByRole("button", { name: "Retry", exact: true });
+  const audit = table.getByRole("button", { name: "Audit", exact: true });
+  await expect(table.getByRole("cell", { name: "Pending" })).toHaveText(
+    "Pending"
+  );
+  await expect(table.getByRole("button")).toHaveCount(3);
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await expect(audit).toBeDisabled();
+  await audit.hover();
+  await page.mouse.down();
+  await page.mouse.up();
+  await open.press("Enter");
+  await expect(page.getByText("Received", { exact: true })).toBeVisible();
+  const retryRequest = page.waitForRequest(`${root}events`);
+  await retry.click();
+  await retryRequest;
+  await expect
+    .poll(() => events)
+    .toEqual([
+      { type: "row", event: "open", source: "submissions", row },
+      { type: "row", event: "retry", source: "submissions", row }
+    ]);
+});
+
 test("submits a required text field only when it matches its pattern", async ({
   page
 }) => {
