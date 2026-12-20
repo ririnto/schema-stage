@@ -91,20 +91,25 @@ export const resolveValue = (
 export const matchesCondition = (draft: StageDraft, when?: StageCondition) =>
   !when || resolveValue(draft, when) === when.const;
 
+const collectForms = (
+  nodes: StageNode[],
+  ancestors: StageCondition[],
+  forms: Map<string, Form>
+) => {
+  for (const node of nodes) {
+    const conditions = node.when ? [...ancestors, node.when] : ancestors;
+    if (node.type === "form") {
+      forms.set(node.id, { ...node, conditions });
+    } else if (node.type === "group") {
+      collectForms(node.children, conditions, forms);
+    }
+  }
+};
+
 export const createDraft = (document: StageDocument): StageDraft => {
   const values: StageValues = { ...document.data };
   const forms = new Map<string, Form>();
-  const collect = (nodes: StageNode[], ancestors: StageCondition[]) => {
-    for (const node of nodes) {
-      const conditions = node.when ? [...ancestors, node.when] : ancestors;
-      if (node.type === "form") {
-        forms.set(node.id, { ...node, conditions });
-      } else if (node.type === "group") {
-        collect(node.children, conditions);
-      }
-    }
-  };
-  collect(document.layout, []);
+  collectForms(document.layout, [], forms);
   for (const [name, property] of Object.entries(document.schema.properties)) {
     if (values[name] === undefined && property.default !== undefined) {
       values[name] = property.default;
