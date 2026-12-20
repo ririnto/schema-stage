@@ -108,7 +108,7 @@ Run `pnpm dev` to start the private [demo workspace](apps/demo). Open the local 
 
 Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`. The browser tests use a separate development server for the demo and the form test page.
 
-## Verify changes
+## Check changes
 
 ```sh
 pnpm build
