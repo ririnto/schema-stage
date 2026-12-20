@@ -91,6 +91,19 @@ const desk = (view: "all" | "open" | "next"): StageDocument => ({
       submit: "Apply filter"
     },
     {
+      type: "link",
+      id: "atlas",
+      label: "Atlas of Mosses",
+      destination: "atlas"
+    },
+    exportRegister,
+    {
+      type: "link",
+      id: "unapproved",
+      label: "Unapproved guide",
+      destination: "guide"
+    },
+    {
       type: "table",
       id: "catalogue",
       title: "Catalogue",
@@ -98,15 +111,14 @@ const desk = (view: "all" | "open" | "next"): StageDocument => ({
       rows: [
         {
           id: "atlas",
-          cells: [{ value: "Atlas of Mosses", destination: "atlas" }]
+          cells: [{ value: "Open atlas record", destination: "atlas" }]
         },
         {
           id: "unapproved",
-          cells: [{ value: "Unapproved guide", destination: "guide" }]
+          cells: [{ value: "External catalogue", destination: "guide" }]
         }
       ]
     },
-    exportRegister,
     view === "next"
       ? {
           type: "button",
