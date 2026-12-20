@@ -231,6 +231,11 @@ const tableCell = z.union([
     tone: tone.optional()
   }),
   z.strictObject({
+    value: label,
+    destination: identifier,
+    tone: tone.optional()
+  }),
+  z.strictObject({
     value: z.union([label, z.number(), z.boolean()]),
     ...actionBehavior
   })

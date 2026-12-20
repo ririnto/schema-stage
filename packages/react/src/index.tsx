@@ -139,11 +139,13 @@ const RowActionButton = ({
 const Table = ({
   node,
   onEvent,
-  draft
+  draft,
+  links
 }: {
   node: TableNode;
   onEvent: (event: StageEvent) => void;
   draft: StageDraft;
+  links: SchemaStageProps["links"];
 }) => (
   <section className="stage-table">
     <table>
@@ -177,6 +179,14 @@ const Table = ({
                 );
               } else if ("dateTime" in cell) {
                 content = <time dateTime={cell.dateTime}>{cell.value}</time>;
+              } else if ("destination" in cell) {
+                content = (
+                  <Link
+                    label={cell.value}
+                    destination={cell.destination}
+                    links={links}
+                  />
+                );
               } else {
                 content = (
                   <span>{String(resolveValue(draft, cell.value) ?? "")}</span>
@@ -327,10 +337,12 @@ const resolveLink = (
 };
 
 const Link = ({
-  node,
+  label,
+  destination,
   links
 }: {
-  node: Extract<StageNode, { type: "link" }>;
+  label: string;
+  destination: string;
   links: SchemaStageProps["links"];
 }) => {
   const origin = useSyncExternalStore(
@@ -338,7 +350,7 @@ const Link = ({
     browserOrigin,
     serverOrigin
   );
-  const link = resolveLink(links, node.destination, origin);
+  const link = resolveLink(links, destination, origin);
   return link ? (
     <a
       className="stage-link"
@@ -346,10 +358,10 @@ const Link = ({
       target={link.newTab ? "_blank" : "_self"}
       rel={link.newTab ? "noopener noreferrer" : undefined}
     >
-      {node.label}
+      {label}
     </a>
   ) : (
-    <span>{node.label}</span>
+    <span>{label}</span>
   );
 };
 
@@ -429,7 +441,13 @@ const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       );
     }
     case "link": {
-      return <Link node={node} links={view.links} />;
+      return (
+        <Link
+          label={node.label}
+          destination={node.destination}
+          links={view.links}
+        />
+      );
     }
     case "slot": {
       return <Slot node={node} slots={view.slots} />;
@@ -466,7 +484,14 @@ const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       return <Grid node={node} onEvent={handleEvent} />;
     }
     case "table": {
-      return <Table node={node} draft={draft} onEvent={handleEvent} />;
+      return (
+        <Table
+          node={node}
+          draft={draft}
+          onEvent={handleEvent}
+          links={view.links}
+        />
+      );
     }
     case "timeline": {
       return (

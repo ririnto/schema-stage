@@ -36,13 +36,6 @@ const title = (value: string): StageNode => ({
   value
 });
 
-const atlas: StageNode = {
-  type: "link",
-  id: "atlas",
-  label: "Atlas of Mosses",
-  destination: "atlas"
-};
-
 const exportRegister: StageNode = {
   type: "link",
   id: "export",
@@ -97,13 +90,34 @@ const desk = (view: "all" | "open" | "next"): StageDocument => ({
       event: "filter",
       submit: "Apply filter"
     },
-    atlas,
+    {
+      type: "link",
+      id: "atlas",
+      label: "Atlas of Mosses",
+      destination: "atlas"
+    },
     exportRegister,
     {
       type: "link",
       id: "unapproved",
       label: "Unapproved guide",
       destination: "guide"
+    },
+    {
+      type: "table",
+      id: "catalogue",
+      title: "Catalogue",
+      columns: [{ id: "title", label: "Title" }],
+      rows: [
+        {
+          id: "atlas",
+          cells: [{ value: "Open atlas record", destination: "atlas" }]
+        },
+        {
+          id: "unapproved",
+          cells: [{ value: "External catalogue", destination: "guide" }]
+        }
+      ]
     },
     view === "next"
       ? {

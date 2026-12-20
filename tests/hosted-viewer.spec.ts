@@ -162,6 +162,45 @@ const testLongTitle = (width: number) => {
 testLongTitle(320);
 testLongTitle(1280);
 
+test("follows approved links from table cells and preserves the list on Back", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await signIn(page);
+  const catalogue = page.getByRole("table", { name: "Catalogue" });
+  const atlas = catalogue.getByRole("link", { name: "Open atlas record" });
+  await expect(atlas).toHaveAttribute("href", `${desk.url}atlas/`);
+  await expect(
+    catalogue.getByRole("cell", { name: "External catalogue" })
+  ).toBeVisible();
+  await expect(
+    catalogue.getByRole("link", { name: "External catalogue" })
+  ).toHaveCount(0);
+
+  const filter = page.getByLabel("Loan status");
+  await filter.selectOption({ label: "Open loans" });
+  await page.getByRole("button", { name: "Apply filter" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(
+    catalogue.getByRole("cell", { name: "Open atlas record" })
+  ).toBeVisible();
+  await expect(atlas).toHaveCount(0);
+  await page.getByRole("button", { name: "Refresh links" }).click();
+  await expect(atlas).toBeVisible();
+  await atlas.focus();
+  await expect(atlas).toBeFocused();
+  await atlas.press("Enter");
+  await expect(page).toHaveURL(`${desk.url}atlas/`);
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "More open loans" })
+  ).toBeVisible();
+  await expect(filter).toHaveValue("open");
+  await atlas.click();
+  await expect(page).toHaveURL(`${desk.url}atlas/`);
+  expect(desk.events).toHaveLength(3);
+});
+
 test("uses the viewer name for default and blank hosted titles", async ({
   page
 }) => {
