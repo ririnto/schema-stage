@@ -215,11 +215,11 @@ it("lets a newly added control use its own default only after review", () => {
   ).toBe("wide");
 });
 
-it("does not prepare an event for a form in a hidden group", () => {
-  const source = documentFor();
+it("requires every ancestor condition for a form without affecting sibling forms", () => {
+  const source = documentFor(choices, [controls[0]]);
   const document = parseStageDocument({
     ...source,
-    data: { ...source.data, shown: false },
+    data: { ...source.data, shown: true, enabled: true },
     schema: {
       ...source.schema,
       properties: {
@@ -234,18 +234,43 @@ it("does not prepare an event for a form in a hidden group", () => {
         when: { ref: "#/properties/shown", const: true },
         children: [
           {
-            type: "form",
-            id: "options",
-            title: "Scope",
-            submit: "Run",
-            event: "apply",
-            fields: [controls[0]]
+            type: "group",
+            id: "details",
+            when: { ref: "#/properties/enabled", const: true },
+            children: source.layout
           }
         ]
+      },
+      {
+        type: "form",
+        id: "sibling",
+        title: "Count",
+        submit: "Run",
+        event: "apply",
+        fields: [controls[1]]
       }
     ]
   });
-  expect(getFormState(createDraft(document), "options").event).toBeUndefined();
+  const original = structuredClone(document);
+  const draft = createDraft(document);
+  expect([...draft.forms.keys()]).toEqual(["options", "sibling"]);
+  expect(getFormState(draft, "options").event?.values).toEqual({
+    scope: "wide"
+  });
+  const hiddenParent = createDraft({
+    ...document,
+    data: { ...document.data, shown: false }
+  });
+  const hiddenDetails = createDraft({
+    ...document,
+    data: { ...document.data, enabled: false }
+  });
+  expect(getFormState(hiddenParent, "options").event).toBeUndefined();
+  expect(getFormState(hiddenDetails, "options").event).toBeUndefined();
+  expect(getFormState(hiddenDetails, "sibling").event?.values).toEqual({
+    count: 0
+  });
+  expect(document).toEqual(original);
 });
 
 it("round-trips escaped property names in controls, conditions, and submitted values", () => {
