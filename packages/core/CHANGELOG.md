@@ -1,5 +1,11 @@
 # @schema-stage/core
 
+## 0.13.0
+
+### Minor Changes
+
+- f17f6e2: Add table link cells. Set `value` to the visible link text and `destination` to an ID in the host's link map.
+
 ## 0.12.0
 
 ### Minor Changes
