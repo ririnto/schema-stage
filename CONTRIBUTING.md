@@ -16,6 +16,6 @@ pnpm changeset add --patch @schema-stage/react -m "Keep focus on the submit butt
 
 Run `pnpm check:changesets` to preview the release. The [fixed release group](.changeset/config.json) takes the highest requested bump. Leave version numbers and changelogs for the [release PR](docs/releases.md).
 
-## Verify the change
+## Check the change
 
-Run the [workspace checks](README.md#verify-changes) before opening a pull request.
+Run the [workspace checks](README.md#check-changes) before opening a pull request.

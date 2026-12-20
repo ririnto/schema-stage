@@ -85,7 +85,7 @@ jobs:
           path: artifacts
           merge-multiple: true
           digest-mismatch: error
-      - name: Publish and verify core, React and the CLI in order
+      - name: Publish and check core, React and the CLI in order
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
           NPM_CONFIG_FETCH_RETRIES: "0"
