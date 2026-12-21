@@ -7,6 +7,7 @@ import { build } from "vite";
 
 const root = new URL("../apps/viewer/", import.meta.url);
 const result = await build({
+  configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
   root: fileURLToPath(root),
   mode: "offline",
   build: {
