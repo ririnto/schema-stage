@@ -6,7 +6,7 @@ export default defineConfig({
   env: core.env,
   extends: [core, react],
   ignorePatterns: core.ignorePatterns,
-  options: { typeAware: true },
+  options: { typeAware: true, typeCheck: true },
   overrides: [
     {
       files: ["tests/*.spec.ts"],
