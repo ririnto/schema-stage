@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "run-s --npm-path pnpm build:site \"build:preview {@}\" --",
-    "build:site": "vite build --base ./",
+    "build:site": "vite build --base ./ --config ../../vite.config.ts",
     "build:preview": "node ../../scripts/preview.ts"
   },
   "dependencies": {
