@@ -302,29 +302,31 @@ export const reconcileDraft = (
       draft.forms.get(form.id)?.fields.map(({ ref }) => ref)
     );
     for (const { ref } of form.fields) {
-      if (!previous.has(ref)) {
-        continue;
-      }
-      const name = propertyName(ref);
-      if (
-        requiresFreshConfirmation(draft.document.schema, document.schema, name)
-      ) {
-        continue;
-      }
-      const property = document.schema.properties[name];
-      const oldProperty = draft.document.schema.properties[name];
-      if (draft.edited?.has(name) === true) {
-        edited.add(name);
-      }
-      if (
-        edited.has(name) ||
-        (choiceOptions(oldProperty) &&
-          choiceOptions(property) &&
-          draft.values[name] !== undefined &&
-          (parseFieldValue(property, draft.values[name]) === undefined ||
-            !sameValue(draft.values[name], initial(draft.document, name))))
-      ) {
-        values[name] = draft.values[name];
+      if (previous.has(ref)) {
+        const name = propertyName(ref);
+        if (
+          !requiresFreshConfirmation(
+            draft.document.schema,
+            document.schema,
+            name
+          )
+        ) {
+          const property = document.schema.properties[name];
+          const oldProperty = draft.document.schema.properties[name];
+          if (draft.edited?.has(name) === true) {
+            edited.add(name);
+          }
+          if (
+            edited.has(name) ||
+            (choiceOptions(oldProperty) &&
+              choiceOptions(property) &&
+              draft.values[name] !== undefined &&
+              (parseFieldValue(property, draft.values[name]) === undefined ||
+                !sameValue(draft.values[name], initial(draft.document, name))))
+          ) {
+            values[name] = draft.values[name];
+          }
+        }
       }
     }
   }

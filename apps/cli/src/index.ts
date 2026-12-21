@@ -8,6 +8,31 @@ const usage = `Usage: schema-stage check [file...]
        schema-stage schema meta`;
 
 const [command, ...args] = process.argv.slice(2);
+const checkInput = (index: number, file: string): void => {
+  let content: string;
+  try {
+    content = readFileSync(file === "-" ? 0 : file, "utf-8");
+  } catch {
+    console.error(`Input ${index + 1}: unreadable`);
+    process.exitCode = 1;
+    return;
+  }
+  let document: unknown;
+  try {
+    document = JSON.parse(content);
+  } catch {
+    console.error(`Input ${index + 1}: invalid JSON`);
+    process.exitCode = 1;
+    return;
+  }
+  try {
+    parseStageDocument(document);
+  } catch {
+    console.error(`Input ${index + 1}: schema mismatch`);
+    process.exitCode = 1;
+  }
+};
+
 if (command === "--help" && args.length === 0) {
   console.log(`${usage}
 
@@ -35,28 +60,7 @@ schema meta prints the meta-schema for document.schema.`);
     args.push("-");
   }
   for (const [index, file] of args.entries()) {
-    let content: string;
-    try {
-      content = readFileSync(file === "-" ? 0 : file, "utf-8");
-    } catch {
-      console.error(`Input ${index + 1}: unreadable`);
-      process.exitCode = 1;
-      continue;
-    }
-    let document: unknown;
-    try {
-      document = JSON.parse(content);
-    } catch {
-      console.error(`Input ${index + 1}: invalid JSON`);
-      process.exitCode = 1;
-      continue;
-    }
-    try {
-      parseStageDocument(document);
-    } catch {
-      console.error(`Input ${index + 1}: schema mismatch`);
-      process.exitCode = 1;
-    }
+    checkInput(index, file);
   }
 } else {
   console.error(usage);
