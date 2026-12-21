@@ -13,9 +13,9 @@ catalog:
   ajv: ^8.20.0
   eslint-plugin-playwright: ^2.12.3
   npm-run-all2: ^9.1.0
+  oxc-transform-react: ^0.156.0
   oxfmt: ^0.83.0
   oxlint: ^1.98.0
-  oxc-transform-react: ^0.156.0
   react: ^19.3.1
   react-dom: ^19.3.1
   tsrs: ^7.1.0

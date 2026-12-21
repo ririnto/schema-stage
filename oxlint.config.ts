@@ -87,7 +87,8 @@ export default defineConfig({
   rules: {
     "typescript/no-require-imports": "error",
     "import/no-dynamic-require": "error",
-    "eslint/no-void": ["error", { allowAsStatement: false }],
+    "no-continue": "error",
+    "no-void": "error",
     "jsx-a11y/no-autofocus": "error",
     "react/forward-ref-uses-ref": "error",
     "react/no-array-index-key": "error",
