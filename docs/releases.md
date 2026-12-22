@@ -8,8 +8,8 @@ Start on a clean branch from the latest `main` with [dependencies installed](../
 pnpm changeset version
 pnpm install --frozen-lockfile
 pnpm build
+pnpm exec playwright install chromium
 pnpm check
-pnpm test:browser
 ```
 
 Review the highest requested bump for the [fixed release group](../.changeset/config.json). Check that the changelogs account for every consumed note. Keep the workspace root, demo and viewer private and unversioned. React and the CLI must retain `workspace:*` for core so pnpm packs the exact release version. Commit the version changes, changelogs and note deletions in one PR.
