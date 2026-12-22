@@ -131,7 +131,8 @@
   gap: 8px;
 }
 
-.stage-group > :is(h2, p) + .stage-group-content {
+.stage-group > :is(h2, p) + :is(.stage-group-content, details),
+.stage-group > details > .stage-group-content {
   margin-top: 16px;
 }
 

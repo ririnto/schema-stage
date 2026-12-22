@@ -253,7 +253,11 @@ const group = z.strictObject({
   type: z.literal("group"),
   title: label.optional(),
   description: label.optional(),
-  columns: z.int().min(1).max(4).optional()
+  columns: z.int().min(1).max(4).optional(),
+  disclosure: z
+    .strictObject({ label: nonblank, initiallyOpen: z.boolean().optional() })
+    .optional()
+    .describe("Let the reader reveal this group's children.")
 });
 const leaf = z.discriminatedUnion("type", [
   z
