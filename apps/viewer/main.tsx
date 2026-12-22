@@ -20,6 +20,7 @@ import { AccessEndedError, hasExpired, watchExpiry } from "./expiry";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 import type { StageView } from "./host";
+import { bindReturnFocus, guardHistory } from "./navigation";
 
 import "@schema-stage/react/style.css";
 import "./viewer.css";
@@ -278,6 +279,13 @@ const Viewer = () => {
     setLast(undefined);
     setStatus(resultUnknown ? "accessEndedUnconfirmed" : "accessEnded");
   }, []);
+
+  useLayoutEffect(() => {
+    if (hostOnly && stage?.returnFocus && !pending && !failed) {
+      return bindReturnFocus(stage);
+    }
+    return undefined;
+  }, [stage, pending, failed]);
 
   const expiresAt = stage?.expiresAt;
   const expireStage = (): boolean => {
@@ -584,5 +592,8 @@ const Viewer = () => {
 };
 
 if (root) {
+  if (hostOnly) {
+    guardHistory(root.dataset.visit);
+  }
   createRoot(root).render(<Viewer />);
 }

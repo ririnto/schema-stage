@@ -20,6 +20,25 @@ const signIn = async (page: Page) => {
   await page.getByRole("button", { name: "Start test session" }).click();
 };
 
+test("restores the host-selected link on Back and notifies the departing mount", async ({
+  page
+}) => {
+  await signIn(page);
+  const atlas = page.getByRole("link", { name: "Atlas of Mosses" });
+  await atlas.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Atlas of Mosses record" })
+  ).toBeVisible();
+  await page.goBack();
+  await expect.poll(() => desk.leaves).toEqual(["desk-visit"]);
+  await expect(atlas).toBeFocused();
+  await expect(page).toHaveURL(desk.url);
+  await page.goto(`${desk.url}#book`);
+  await page.reload();
+  await expect(atlas).toBeFocused();
+  await expect(page).toHaveURL(desk.url);
+});
+
 test("operates a library desk through the hosted viewer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   desk.setViewerPage({ title: "  Field Notes Library  " });

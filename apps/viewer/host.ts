@@ -8,6 +8,7 @@ import { AccessEndedError, hasExpired } from "./expiry";
 export interface StageView {
   document: StageDocument;
   expiresAt?: number;
+  returnFocus?: Record<string, string>;
   links?: ReadonlyMap<string, { href: string }>;
 }
 
@@ -17,6 +18,7 @@ const destination = z
 const hostResponse = z.strictObject({
   version: z.literal(1),
   document: z.unknown(),
+  returnFocus: z.record(destination, destination).optional(),
   links: z
     .unknown()
     .refine(
@@ -81,7 +83,11 @@ const parseHostResponse = (text: string): StageView => {
         links.set(id, { href });
       }
     }
-    return { document: parseStageDocument(response.document), links };
+    return {
+      document: parseStageDocument(response.document),
+      links,
+      returnFocus: response.returnFocus
+    };
   } catch {
     throw new InvalidDocumentError();
   }
