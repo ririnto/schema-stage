@@ -113,9 +113,8 @@ Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the p
 
 ```sh
 pnpm build
-pnpm check
 pnpm exec playwright install chromium
-pnpm test:browser
+pnpm check
 ```
 
 Build first so the tests can pack the three public packages into `artifacts/` and install them in a temporary consumer. If a contract change leaves the schemas out of date, run `pnpm schema` and review both generated files. To isolate a failure, run the corresponding [`check:*` script](package.json), such as `pnpm check:typecheck` for a check without file output.
