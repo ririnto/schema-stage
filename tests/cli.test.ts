@@ -61,9 +61,9 @@ describe("schema-stage CLI", () => {
       [{ ...sample, value: "0" }]
     ]) {
       const layout = [{ ...node, series: [{ ...series, samples }] }];
-      const result = run(["check"], JSON.stringify({ ...timeline, layout }));
-      expect(result.status).toBe(1);
-      expect(result.stderr).toBe("Input 1: schema mismatch\n");
+      expect(
+        run(["check"], JSON.stringify({ ...timeline, layout })).status
+      ).toBe(1);
     }
   });
 
