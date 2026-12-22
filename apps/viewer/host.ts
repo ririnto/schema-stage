@@ -8,6 +8,7 @@ import { AccessEndedError, hasExpired } from "./expiry";
 export interface StageView {
   document: StageDocument;
   expiresAt?: number;
+  files?: Record<string, FileBinding>;
   returnFocus?: Record<string, string>;
   links?: ReadonlyMap<string, { href: string }>;
 }
@@ -15,9 +16,55 @@ export interface StageView {
 const destination = z
   .string()
   .regex(new RegExp(documentSchema.$defs.Identifier.pattern, "u"));
+export const hostPath = z
+  .string()
+  .refine(
+    (href) =>
+      href.startsWith("/") &&
+      !href.startsWith("//") &&
+      !/[\s\\\p{Cc}]/u.test(href) &&
+      URL.parse(href, location.origin)?.origin === location.origin
+  );
+const fileAction = { action: hostPath, submit: z.string().min(1) };
+const selection = {
+  ...fileAction,
+  label: z.string().min(1),
+  failure: z.string().min(1)
+};
+const fileBinding = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("download"), ...fileAction }),
+  z.strictObject({
+    kind: z.literal("digest"),
+    ...selection,
+    values: z.record(destination, z.string()).optional()
+  }),
+  z.strictObject({
+    kind: z.literal("upload"),
+    ...selection,
+    maxBytes: z.int().positive(),
+    choice: z
+      .strictObject({
+        name: destination.refine(
+          (name) => !["name", "size", "sha256"].includes(name)
+        ),
+        label: z.string().min(1),
+        options: z
+          .array(
+            z.strictObject({
+              value: z.string().min(1),
+              label: z.string().min(1)
+            })
+          )
+          .min(1)
+      })
+      .optional()
+  })
+]);
+export type FileBinding = z.infer<typeof fileBinding>;
 const hostResponse = z.strictObject({
   version: z.literal(1),
   document: z.unknown(),
+  files: z.record(destination, fileBinding).optional(),
   returnFocus: z.record(destination, destination).optional(),
   links: z
     .unknown()
@@ -74,18 +121,14 @@ const parseHostResponse = (text: string): StageView => {
     const links = new Map<string, { href: string }>();
     for (const entry of Object.entries(response.links ?? {})) {
       const [id, href] = binding.parse(entry);
-      if (
-        href.startsWith("/") &&
-        !href.startsWith("//") &&
-        !/[\s\\\p{Cc}]/u.test(href) &&
-        URL.parse(href, location.origin)?.origin === location.origin
-      ) {
+      if (hostPath.safeParse(href).success) {
         links.set(id, { href });
       }
     }
     return {
       document: parseStageDocument(response.document),
       links,
+      files: response.files,
       returnFocus: response.returnFocus
     };
   } catch {
