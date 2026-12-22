@@ -1,6 +1,7 @@
 import "./jitless";
 import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
+import type { SchemaStageProps } from "@schema-stage/react";
 import {
   useCallback,
   useEffect,
@@ -17,9 +18,12 @@ import matrix from "../../examples/matrix.json?raw";
 import notes from "../../examples/notes.json?raw";
 import timeline from "../../examples/timeline.json?raw";
 import { AccessEndedError, hasExpired, watchExpiry } from "./expiry";
+import { fileSlots, submitFile } from "./files";
+import type { FileSubmission } from "./files";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 import type { StageView } from "./host";
+import { bindReturnFocus, guardHistory } from "./navigation";
 
 import "@schema-stage/react/style.css";
 import "./viewer.css";
@@ -242,6 +246,25 @@ const PreviewTools = ({
   );
 };
 
+const StageContent = ({
+  stage,
+  disabled,
+  sendFile,
+  onEvent
+}: {
+  stage: StageView;
+  disabled: boolean;
+  sendFile: (selection: FileSubmission) => Promise<boolean>;
+  onEvent: SchemaStageProps["onEvent"];
+}) => (
+  <SchemaStage
+    document={stage.document}
+    slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
+    links={disabled ? undefined : stage.links}
+    onEvent={onEvent}
+  />
+);
+
 const Viewer = () => {
   const file = useRef<HTMLInputElement>(null);
   const active = useRef<ActiveRequest | null>(null);
@@ -278,6 +301,13 @@ const Viewer = () => {
     setLast(undefined);
     setStatus(resultUnknown ? "accessEndedUnconfirmed" : "accessEnded");
   }, []);
+
+  useLayoutEffect(() => {
+    if (hostOnly && stage?.returnFocus && !pending && !failed) {
+      return bindReturnFocus(stage);
+    }
+    return undefined;
+  }, [stage, pending, failed]);
 
   const expiresAt = stage?.expiresAt;
   const expireStage = (): boolean => {
@@ -400,6 +430,35 @@ const Viewer = () => {
     }
   };
 
+  const sendFile = async (selection: FileSubmission) => {
+    if (expireStage() || paused()) {
+      return false;
+    }
+    const request: ActiveRequest = {
+      controller: new AbortController(),
+      kind: "send"
+    };
+    active.current = request;
+    setStatus("sending");
+    try {
+      const next = await submitFile(selection, request.controller.signal);
+      if (acceptsResponse(request, expiresAt)) {
+        location.replace(next);
+      }
+      return true;
+    } catch (error) {
+      if (acceptsResponse(request, expiresAt)) {
+        if (error instanceof AccessEndedError) {
+          endAccess(error.reason);
+        } else {
+          active.current = null;
+          setStatus("idle");
+        }
+      }
+      return false;
+    }
+  };
+
   const send = async (event: StageEvent) => {
     if (
       expireStage() ||
@@ -511,9 +570,10 @@ const Viewer = () => {
               }
             }}
           >
-            <SchemaStage
-              document={stage.document}
-              links={pending || failed ? undefined : stage.links}
+            <StageContent
+              stage={stage}
+              disabled={pending || failed}
+              sendFile={sendFile}
               onEvent={local ? setLast : send}
             />
           </div>
@@ -584,5 +644,8 @@ const Viewer = () => {
 };
 
 if (root) {
+  if (hostOnly) {
+    guardHistory(root.dataset.visit);
+  }
   createRoot(root).render(<Viewer />);
 }

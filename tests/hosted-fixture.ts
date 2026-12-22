@@ -180,6 +180,7 @@ const record = (returned: boolean): StageDocument => ({
 const approved = (document: StageDocument) => ({
   version: 1,
   document,
+  returnFocus: { book: "atlas" },
   links: {
     atlas: detail,
     register: download,
@@ -192,6 +193,15 @@ interface ViewerPage {
   title?: string;
   hostOnly?: boolean;
 }
+
+const readBody = async (request: IncomingMessage) => {
+  let body = "";
+  request.setEncoding("utf-8");
+  for await (const chunk of request) {
+    body += chunk;
+  }
+  return body;
+};
 
 const respond =
   (response: ServerResponse) =>
@@ -221,6 +231,7 @@ const jsonReply =
 
 export const startDesk = async () => {
   const events: unknown[] = [];
+  const leaves: string[] = [];
   let view: Parameters<typeof desk>[0] = "all";
   let returned = false;
   let readMode: ReadMode = "normal";
@@ -274,11 +285,7 @@ export const startDesk = async () => {
       reply(403);
       return;
     }
-    let body = "";
-    request.setEncoding("utf-8");
-    for await (const chunk of request) {
-      body += chunk;
-    }
+    const body = await readBody(request);
     const event: unknown = JSON.parse(body);
     events.push(event);
     const held = nextEventHold;
@@ -359,6 +366,33 @@ export const startDesk = async () => {
     return true;
   };
 
+  const serveShell = (isDetail: boolean, reply: Reply) => {
+    const entry = isDetail
+      ? shell.replace(
+          "data-host-only",
+          'data-host-only data-visit="desk-visit"'
+        )
+      : shell;
+    reply(200, entry, {
+      "Content-Type": "text/html",
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    });
+  };
+
+  const serveAsset = async (local: string, reply: Reply) => {
+    const asset = /^assets\/(?<file>[\w.-]+\.(?:js|css))$/u.exec(local)?.groups
+      ?.file;
+    if (asset !== undefined) {
+      const type = asset.endsWith(".js") ? "text/javascript" : "text/css";
+      reply(200, await readFile(new URL(local, dist)), {
+        "Content-Type": type
+      });
+      return true;
+    }
+    return false;
+  };
+
   const serve = async (request: IncomingMessage, response: ServerResponse) => {
     const { method, url } = request;
     const route = new URL(url ?? "/", "http://localhost").pathname;
@@ -369,11 +403,7 @@ export const startDesk = async () => {
     const isDetail = route.startsWith(detail);
     const local = route.slice(isDetail ? detail.length : mount.length);
     if (method === "GET" && (route === mount || route === detail)) {
-      reply(200, shell, {
-        "Content-Type": "text/html",
-        "Content-Security-Policy":
-          "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"
-      });
+      serveShell(isDetail, reply);
       return;
     }
     if (method === "GET" && route === download) {
@@ -383,16 +413,17 @@ export const startDesk = async () => {
       });
       return;
     }
-    const asset = /^assets\/(?<file>[\w.-]+\.(?:js|css))$/u.exec(local)?.groups
-      ?.file;
-    if (method === "GET" && asset !== undefined && route.startsWith(mount)) {
-      const type = asset.endsWith(".js") ? "text/javascript" : "text/css";
-      reply(200, await readFile(new URL(local, dist)), {
-        "Content-Type": type
-      });
+    if (
+      method === "GET" &&
+      route.startsWith(mount) &&
+      (await serveAsset(local, reply))
+    ) {
       return;
     }
-    if (method === "GET" && local === "stage.json") {
+    if (method === "POST" && route === `${detail}leave`) {
+      leaves.push(await readBody(request));
+      reply(204);
+    } else if (method === "GET" && local === "stage.json") {
       readStage(isDetail, reply);
     } else if (method === "POST" && local === "events") {
       await receiveEvent(request, isDetail, reply);
@@ -412,6 +443,7 @@ export const startDesk = async () => {
   const origin = `http://127.0.0.1:${address.port}`;
   return {
     url: origin + mount,
+    leaves,
     events,
     expireSession: (status: 401 | 403 = 401) => {
       sessionDenial = status;

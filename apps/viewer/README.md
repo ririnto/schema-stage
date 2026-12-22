@@ -122,6 +122,42 @@ The viewer turns valid bindings into native links. Use a path that starts with o
 
 Use native browser navigation for session entry and details with their own URLs. A detail URL may mount the same static viewer with its own endpoints, so browser Back returns to the previous URL. Event updates keep the current URL. Serve downloads at an approved URL with the intended content type and `Content-Disposition: attachment`.
 
+### Restore focus on return
+
+On a host-only page, map fragment names to approved destination IDs in the optional `returnFocus` field of the host response. For example, `"returnFocus": { "book": "detail" }` records `#book` on the current history entry when the user follows the `detail` link in the same tab. On return, the viewer focuses the matching link and removes the fragment. The detail page can also link directly to the list URL with `#book`.
+
+Set `data-visit` on the host-only root to send its value as plain text to `POST ./leave` on page exit. Use a unique visit ID, not a credential. The notification can arrive late or not at all. Check the origin, session and active visit before clearing a draft. The viewer hides cached pages and reloads them on return.
+
+### Bind file forms
+
+Only host-only pages render file forms. Add a `slot` to the Stage document and bind its ID in `files` alongside `document` in the host response. The slot fallback appears without a binding. For example, this response field binds a file picker to the `notes` slot.
+
+```json
+{
+  "files": {
+    "notes": {
+      "kind": "upload",
+      "action": "/library/reserve",
+      "label": "Choose notes",
+      "maxBytes": 1048576,
+      "choice": {
+        "name": "shelf",
+        "label": "Shelf",
+        "options": [{ "value": "ref", "label": "Reference" }]
+      },
+      "submit": "Save notes",
+      "failure": "Check the file size and try again."
+    }
+  }
+}
+```
+
+Use HTTPS or loopback for the browser's SHA-256 calculation. Use same-origin root paths for `action` and every `Location`. Authenticate each request and check the origin, limits, contents and permissions on the server.
+
+- `upload` sends JSON with the file `name`, `size`, lowercase hexadecimal `sha256` and the optional selected choice to `POST action`. Return `202` with `Location` and `Retry-After` in whole seconds for a status GET, then `201` with the destination for one `application/octet-stream` POST. Return `204` with the page location after completion or for an already completed upload. Reuse the same reservation for retries of the same selection.
+- `digest` sends only `sha256` and the optional string fields in `values` as JSON to `POST action`. Supply `label`, `submit` and `failure` without `choice` or `maxBytes`. Return `204` with the page location.
+- `download` uses only `action` and `submit` beside `kind`. Allow same-origin form submissions in the page policy and serve an attachment in response to the native POST.
+
 ### Authenticate the mount
 
 Keep the session in a server-managed, HTTP-only cookie. Protect the viewer page, both endpoints, and link destinations on the server. When the browser navigates to a protected page, the server may redirect it to a same-origin sign-in page. When a document or event request loses access, return `401` or `403` from the endpoint. The viewer clears the current document, links, and unsaved edits on either status. The viewer treats redirects from the endpoints as request failures.
