@@ -133,6 +133,8 @@ Give each node a unique `id` and a `type`. Look up the required and optional key
 
 Use a `group` to arrange children in order, `text` for a title, body or caption, and `metric` for a labeled value. Use a `button` for an action or a [form](#form-state-and-replacement) to collect values. For interactive examples, see [grids, charts, tables and themes](#grids-charts-tables-and-themes) and [timelines](#timelines).
 
+Set `disclosure: { "label": "Layout options" }` on a group to make its children collapsible. The optional `initiallyOpen: true` opens the group when it mounts. The group title and description stay visible, and toggling the disclosure does not send a host event or reset nested controls. The browser keeps the open state while the group stays mounted.
+
 ### Host slots
 
 A `slot` reserves a layout position for a component supplied by the host.

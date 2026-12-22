@@ -6,7 +6,7 @@ import {
   resolveValue
 } from "@schema-stage/core";
 import type { StageEvent, StageNode, StageDraft } from "@schema-stage/core";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 
 import { StageForm } from "./form.js";
@@ -409,6 +409,27 @@ const Node = (props: ViewProps & { node: StageNode }) =>
     <NodeContent {...props} />
   ) : null;
 
+const Disclosure = ({
+  disclosure,
+  children
+}: {
+  disclosure: NonNullable<Extract<StageNode, { type: "group" }>["disclosure"]>;
+  children: ReactNode;
+}) => {
+  const [open, setOpen] = useState(disclosure.initiallyOpen ?? false);
+  return (
+    <details
+      open={open}
+      onToggle={(event) => {
+        setOpen(event.currentTarget.open);
+      }}
+    >
+      <summary>{disclosure.label}</summary>
+      {children}
+    </details>
+  );
+};
+
 const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   const { draft, onChange, theme, onEvent } = view;
   const handleEvent = (event: StageEvent) => {
@@ -416,15 +437,22 @@ const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
   };
   switch (node.type) {
     case "group": {
+      const content = (
+        <div className="stage-group-content" data-columns={node.columns ?? 1}>
+          {node.children.map((child) => (
+            <Node key={child.id} node={child} {...view} />
+          ))}
+        </div>
+      );
       return (
         <section className="stage-group">
           {node.title !== undefined && <h2>{node.title}</h2>}
           {node.description !== undefined && <p>{node.description}</p>}
-          <div className="stage-group-content" data-columns={node.columns ?? 1}>
-            {node.children.map((child) => (
-              <Node key={child.id} node={child} {...view} />
-            ))}
-          </div>
+          {node.disclosure ? (
+            <Disclosure disclosure={node.disclosure}>{content}</Disclosure>
+          ) : (
+            content
+          )}
         </section>
       );
     }

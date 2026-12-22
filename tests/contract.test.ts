@@ -87,6 +87,27 @@ describe("the shipped draft 2020-12 contract", () => {
     expect(parseStageDocument(document)).toEqual(document);
   });
 
+  it("checks a group's optional disclosure through both validators", () => {
+    const group = { type: "group", id: "options", children: [button] };
+    for (const disclosure of [
+      { label: "Options" },
+      { label: "Options", initiallyOpen: true }
+    ]) {
+      const document = { ...base, layout: [{ ...group, disclosure }] };
+      expect(validate(document)).toBe(true);
+      expect(parseStageDocument(document)).toEqual(document);
+    }
+    for (const disclosure of [
+      { label: " " },
+      { label: "Options", initiallyOpen: "true" },
+      { label: "Options", event: "send" }
+    ]) {
+      const document = { ...base, layout: [{ ...group, disclosure }] };
+      expect(validate(document)).toBe(false);
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
+    }
+  });
+
   it("accepts declarative slots but not executable input", () => {
     const slot = { type: "slot", id: "score", fallback: "Score unavailable" };
     const document = { ...base, layout: [slot] };

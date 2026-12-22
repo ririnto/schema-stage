@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import calendarFilters from "../examples/choices.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 
 const preview = new URL("../dist/preview.html", import.meta.url).href;
@@ -140,4 +141,57 @@ test("isolates file, example, invalid document and event state", async ({
   await expect(page.getByLabel("Subject")).toHaveValue("Garden");
   await expect(page.locator("pre")).toHaveText("No events yet.");
   expect(requests).toEqual([]);
+});
+
+test("reveals nested controls without sending an event or resetting a draft", async ({
+  page
+}) => {
+  const document = {
+    ...calendarFilters,
+    layout: [
+      {
+        type: "group",
+        id: "options",
+        title: "Preferences",
+        disclosure: { label: "Calendar options" },
+        children: calendarFilters.layout
+      },
+      {
+        type: "group",
+        id: "notes",
+        disclosure: { label: "Calendar notes", initiallyOpen: true },
+        children: [{ type: "text", id: "note", value: "Dates use local time" }]
+      }
+    ]
+  };
+  await page.goto(preview);
+  await page.getByLabel("Local document").setInputFiles({
+    name: "calendar-options.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(document))
+  });
+  const summary = page.getByText("Calendar options", { exact: true });
+  const filings = page.getByRole("checkbox", { name: "Regulatory filings" });
+  await expect(
+    page.getByRole("heading", { name: "Preferences" })
+  ).toBeVisible();
+  await expect(page.getByText("Dates use local time")).toBeVisible();
+  await expect(filings).toBeHidden();
+  await summary.press("Enter");
+  await filings.check();
+  await summary.click();
+  await expect(filings).toBeHidden();
+  await summary.press("Space");
+  await expect(filings).toBeChecked();
+  const events = page.locator("pre");
+  await expect(events).toHaveText("No events yet.");
+
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(events).toContainText('"filings"');
+  expect(JSON.parse((await events.textContent()) ?? "{}")).toEqual({
+    type: "submit",
+    event: "apply",
+    source: "filters",
+    values: { kinds: ["earnings", "filings"] }
+  });
 });
