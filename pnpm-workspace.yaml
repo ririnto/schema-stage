@@ -21,6 +21,6 @@ catalog:
   tsrs: ^7.1.0
   typescript: ^7.1.2
   ultracite: ^8.4.1
-  vite: ^8.4.4
+  vite: ^8.4.5
   vitest: ^5.1.2
   zod: ^4.6.7
