@@ -1,5 +1,11 @@
 # @schema-stage/core
 
+## 0.14.0
+
+### Minor Changes
+
+- 63fed0b: Let document groups use a native disclosure to hide secondary controls without resetting their state.
+
 ## 0.13.0
 
 ### Minor Changes

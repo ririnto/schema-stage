@@ -1,5 +1,17 @@
 # @schema-stage/react
 
+## 0.14.0
+
+### Minor Changes
+
+- 63fed0b: Let document groups use a native disclosure to hide secondary controls without resetting their state.
+
+### Patch Changes
+
+- 66fcc06: Keep data summaries readable at narrow widths and differentiate primary actions, row actions and input boundaries.
+- Updated dependencies [63fed0b]
+  - @schema-stage/core@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes
