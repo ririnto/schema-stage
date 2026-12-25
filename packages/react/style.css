@@ -1,24 +1,41 @@
+.schema-stage,
+:where(.stage-shell) {
+  --stage-page: light-dark(#f5f5f0, #10191c);
+  --stage-surface: light-dark(#fffefa, #182428);
+  --stage-ink: light-dark(#192d30, #edf4f1);
+  --stage-muted: light-dark(#536467, #acbfbe);
+  --stage-line: light-dark(#d9dfda, #34474a);
+  --stage-control-line: light-dark(#859490, #849997);
+  --stage-soft: light-dark(#edf2ee, #223437);
+  --stage-accent: light-dark(#135d94, #88ccff);
+  --stage-on-accent: light-dark(#fffefa, #10191c);
+  --stage-positive: light-dark(#006955, #6adcc3);
+  --stage-negative: light-dark(#a63446, #ffadb1);
+  --stage-warning: light-dark(#865011, #ffce88);
+  --stage-fill: light-dark(#dbeaf5, #213f56);
+  --stage-space-1: 0.125rem;
+  --stage-space-2: 0.25rem;
+  --stage-space-3: 0.5rem;
+  --stage-space-4: 0.75rem;
+  --stage-space-5: 1rem;
+  --stage-space-6: 1.5rem;
+  --stage-space-7: 2rem;
+  --stage-space-8: 2.5rem;
+  --stage-radius: 0.5rem;
+  --stage-target: 2.75rem;
+  --stage-gap: clamp(var(--stage-space-5), 2vw, var(--stage-space-6));
+  --stage-pad: clamp(var(--stage-space-5), 2.4vw, var(--stage-space-6));
+}
+
 .schema-stage {
-  --stage-surface: #fffefa;
-  --stage-ink: #192d30;
-  --stage-muted: #536467;
-  --stage-line: #d9dfda;
-  --stage-soft: #edf2ee;
-  --stage-accent: #135d94;
-  --stage-positive: #006955;
-  --stage-negative: #a63446;
-  --stage-warning: #865011;
-  --stage-fill: #dbeaf5;
   --stage-tint: var(--stage-soft);
   --stage-tone: var(--stage-muted);
-  --stage-gap: clamp(14px, 2vw, 22px);
-  --stage-pad: clamp(16px, 2.4vw, 26px);
   color-scheme: light;
   overflow-wrap: anywhere;
 }
 
 .schema-stage:where(div) {
-  background-color: var(--stage-background, light-dark(#f5f5f0, #10191c));
+  background-color: var(--stage-background, var(--stage-page));
   color: var(--stage-ink);
   font:
     400 1rem/1.5 ui-sans-serif,
@@ -33,16 +50,6 @@
 
 .schema-stage[data-theme="dark"] {
   color-scheme: dark;
-  --stage-surface: #182428;
-  --stage-ink: #edf4f1;
-  --stage-muted: #acbfbe;
-  --stage-line: #34474a;
-  --stage-soft: #223437;
-  --stage-accent: #88ccff;
-  --stage-positive: #6adcc3;
-  --stage-negative: #ffadb1;
-  --stage-warning: #ffce88;
-  --stage-fill: #213f56;
 }
 
 .schema-stage *,
@@ -72,8 +79,8 @@
 
 .schema-stage button {
   border: 0;
-  border-radius: 9px;
-  min-height: 44px;
+  border-radius: var(--stage-radius);
+  min-height: var(--stage-target);
   background: transparent;
   padding: 0;
 }
@@ -133,7 +140,7 @@
 
 .stage-group > :is(h2, p) + :is(.stage-group-content, details),
 .stage-group > details > .stage-group-content {
-  margin-top: 16px;
+  margin-top: var(--stage-space-5);
 }
 
 .stage-group > p,
@@ -169,9 +176,9 @@
   max-width: 100%;
   background: var(--stage-surface);
   border: 1px solid var(--stage-line);
-  border-radius: 12px;
-  padding: 4px;
-  gap: 2px;
+  border-radius: var(--stage-radius);
+  padding: var(--stage-space-2);
+  gap: var(--stage-space-1);
   font-size: 0.83rem;
   font-weight: 570;
 }
@@ -189,9 +196,9 @@
   gap: 6px;
   justify-content: center;
   align-items: center;
-  min-height: 40px;
-  padding: 0 13px;
-  border-radius: 8px;
+  min-height: var(--stage-target);
+  padding: 0 var(--stage-space-4);
+  border-radius: calc(var(--stage-radius) - var(--stage-space-2));
   color: var(--stage-muted);
 }
 
@@ -242,7 +249,7 @@
 .stage-chart,
 .stage-table,
 .stage-form {
-  border-radius: 10px;
+  border-radius: var(--stage-radius);
   background: var(--stage-surface);
   border: 1px solid var(--stage-line);
   padding: var(--stage-pad);
@@ -250,8 +257,8 @@
 
 .stage-metric {
   display: grid;
-  gap: 4px;
-  padding-block: 18px;
+  gap: var(--stage-space-2);
+  padding-block: var(--stage-space-5);
   border-top: 3px solid var(--stage-tone);
 }
 
@@ -288,7 +295,7 @@
 .stage-chart {
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 22px;
+  gap: var(--stage-space-6);
 }
 
 .stage-grid-cells,
@@ -432,17 +439,48 @@
 
 .schema-stage
   :is(.stage-submit, .stage-button, .stage-review button, td button) {
-  background: var(--stage-ink);
-  color: var(--stage-surface);
+  background: var(--stage-accent);
+  color: var(--stage-on-accent);
   font-weight: 600;
-  font-size: 0.88rem;
-  padding: 10px 18px;
+  font-size: 0.875rem;
+  padding: var(--stage-space-3) var(--stage-space-5);
   justify-self: start;
 }
 
-.schema-stage .stage-button[data-tone],
-.schema-stage td button {
+.schema-stage .stage-button[data-tone] {
   color: var(--stage-tone);
+  background: var(--stage-tint);
+}
+
+.schema-stage .stage-button[aria-pressed="true"] {
+  background: var(--stage-fill);
+  color: var(--stage-accent);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.schema-stage .stage-button[data-tone][aria-pressed="true"] {
+  background: var(--stage-tint);
+  color: var(--stage-tone);
+}
+
+.schema-stage .stage-table td button {
+  background: var(--stage-surface);
+  color: var(--stage-accent);
+  border: 1px solid var(--stage-control-line);
+}
+
+.schema-stage .stage-table td button[data-tone] {
+  color: var(--stage-tone);
+  border-color: currentColor;
+}
+
+.schema-stage .stage-table td button[aria-pressed="true"] {
+  background: var(--stage-fill);
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+.schema-stage .stage-table td button[data-tone][aria-pressed="true"] {
   background: var(--stage-tint);
 }
 
@@ -460,21 +498,30 @@
   box-shadow: inset 0 0 0 2px var(--stage-accent);
 }
 
+.schema-stage
+  :is(
+    .stage-submit,
+    .stage-button:not([data-tone], [aria-pressed="true"]),
+    .stage-review button
+  ):enabled:not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--stage-accent) 85%, var(--stage-ink));
+}
+
 .stage-form {
   display: flex;
   flex-wrap: wrap;
   align-items: start;
-  column-gap: 18px;
+  column-gap: var(--stage-space-5);
 }
 
 .stage-form > * + * {
-  margin-top: 18px;
+  margin-top: var(--stage-space-5);
 }
 
 .stage-field {
   display: grid;
   flex: 1 1 16rem;
-  gap: 6px;
+  gap: var(--stage-space-3);
 }
 
 .stage-form > :is(h2, .stage-review, .stage-actions, .stage-error),
@@ -491,11 +538,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--stage-space-3);
 }
 
 .stage-actions {
-  padding-top: 18px;
+  padding-top: var(--stage-space-5);
   border-top: 1px solid var(--stage-line);
 }
 
@@ -512,12 +559,12 @@
 }
 
 .stage-field :is(input, select, textarea) {
-  scroll-margin-block: 8px;
-  border-radius: 8px;
-  border: 1px solid var(--stage-line);
+  scroll-margin-block: var(--stage-space-3);
+  border-radius: var(--stage-radius);
+  border: 1px solid var(--stage-control-line);
   background: var(--stage-surface);
-  padding: 10px 12px;
-  min-height: 44px;
+  padding: var(--stage-space-3) var(--stage-space-4);
+  min-height: var(--stage-target);
   width: 100%;
   font-size: 1rem;
   accent-color: var(--stage-accent);
@@ -845,20 +892,19 @@
 }
 
 .stage-table caption {
-  padding-bottom: 16px;
+  padding-bottom: var(--stage-space-5);
 }
 
 .stage-table th {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 650;
-  letter-spacing: 0.02em;
   background: var(--stage-soft);
   color: var(--stage-muted);
   text-align: start;
 }
 
 .stage-table :is(th, td) {
-  padding: 12px 16px;
+  padding: var(--stage-space-4) var(--stage-space-5);
 }
 
 .stage-table tr:not(:last-child) td {
@@ -950,28 +996,24 @@
 
 @container (max-width: 500px) {
   .stage-group-content[data-columns="3"]:has(> .stage-metric) {
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stage-space-3);
   }
 
   .stage-metric {
-    padding: 12px 9px;
-    border-radius: 12px;
-    grid-template-rows: 1fr auto 1fr;
-  }
-
-  .stage-metric > span,
-  .stage-metric small {
-    font-size: 0.72rem;
-    line-height: 1.3;
-    align-self: center;
-  }
-
-  .stage-metric > span::before {
-    display: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    grid-template-rows: auto auto;
+    align-items: center;
+    padding: var(--stage-space-4) var(--stage-space-5);
+    border-top: 1px solid var(--stage-line);
+    border-inline-start: 3px solid var(--stage-tone);
   }
 
   .stage-metric strong {
-    font-size: 1.2rem;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    text-align: end;
+    font-size: 1.5rem;
   }
 
   .stage-grid-cells,
@@ -1028,8 +1070,8 @@
 .schema-stage .stage-reset {
   font-size: 0.88rem;
   font-weight: 600;
-  padding: 10px 18px;
-  border: 1px solid var(--stage-line);
+  padding: var(--stage-space-3) var(--stage-space-5);
+  border: 1px solid var(--stage-control-line);
   background: var(--stage-surface);
   color: var(--stage-ink);
 }

@@ -1,24 +1,17 @@
 :root {
+  color-scheme: light dark;
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-synthesis: none;
-  --page: #f5f5f0;
-  --header: #fffefa;
-  --ink: #192d30;
-  --muted: #536467;
-  --line: #d9dfda;
-  --highlight: #135d94;
-  color: var(--ink);
-  background: var(--page);
+  color: var(--stage-ink);
+  background: var(--stage-page);
 }
 
 :root:has(.schema-stage[data-theme="dark"]) {
-  --page: #10191c;
-  --header: #182428;
-  --ink: #edf4f1;
-  --muted: #acbfbe;
-  --line: #34474a;
-  --highlight: #88ccff;
   color-scheme: dark;
+}
+
+:root:has(.schema-stage[data-theme="light"]) {
+  color-scheme: light;
 }
 
 body {
@@ -26,14 +19,14 @@ body {
 }
 
 .demo-shell {
-  max-width: 1120px;
+  max-width: 70rem;
   margin-inline: auto;
-  padding-inline: clamp(14px, 4vw, 40px);
+  padding-inline: clamp(var(--stage-space-5), 4vw, var(--stage-space-8));
 }
 
 .demo-header {
-  background: var(--header);
-  border-bottom: 1px solid var(--line);
+  background: var(--stage-surface);
+  border-bottom: 1px solid var(--stage-line);
 }
 
 .demo-header .demo-shell,
@@ -68,7 +61,7 @@ body {
 }
 
 .demo-header nav {
-  gap: 26px;
+  gap: var(--stage-space-6);
   align-self: stretch;
 }
 
@@ -76,23 +69,23 @@ body {
   border: 0;
   background: none;
   cursor: pointer;
-  color: var(--muted);
+  color: var(--stage-muted);
   font: inherit;
   font-size: 0.925rem;
   font-weight: 600;
   padding: 0 2px;
-  min-height: 44px;
+  min-height: var(--stage-target);
   height: 100%;
   white-space: nowrap;
 }
 
 .demo-header button[aria-current] {
-  color: var(--highlight);
-  box-shadow: inset 0 -3px var(--highlight);
+  color: var(--stage-accent);
+  box-shadow: inset 0 -3px var(--stage-accent);
 }
 
 .demo-header button:hover {
-  color: var(--highlight);
+  color: var(--stage-accent);
 }
 
 .demo-version {
@@ -100,19 +93,19 @@ body {
     12px ui-monospace,
     monospace;
   letter-spacing: 0.02em;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 7px;
+  color: var(--stage-muted);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
   padding: 5px 9px;
   margin-left: auto;
 }
 
 main.demo-shell {
-  margin-block: clamp(22px, 3vw, 36px) 56px;
+  margin-block: clamp(var(--stage-space-6), 3vw, var(--stage-space-7)) 3.5rem;
 }
 
 .demo-header button:focus-visible {
-  outline: 2px solid var(--highlight);
+  outline: 2px solid var(--stage-accent);
   outline-offset: -2px;
 }
 @media (max-width: 36rem) {
