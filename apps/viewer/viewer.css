@@ -3,12 +3,8 @@
   font:
     400 1rem/1.5 system-ui,
     sans-serif;
-  --paper: light-dark(#fffefa, #182428);
-  --line: light-dark(#d9dfda, #34474a);
-  --muted: light-dark(#536467, #acbfbe);
-  --accent: light-dark(#135d94, #88ccff);
-  color: light-dark(#192d30, #edf4f1);
-  background: light-dark(#f5f5f0, #10191c);
+  color: var(--stage-ink);
+  background: var(--stage-page);
 }
 
 :root:has(.schema-stage[data-theme="dark"]) {
@@ -22,14 +18,14 @@ body {
   margin: 0;
 }
 header {
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  background: var(--stage-surface);
+  border-bottom: 1px solid var(--stage-line);
 }
 .bar,
 .examples,
 main {
-  max-width: 1080px;
-  padding-inline: clamp(14px, 4vw, 44px);
+  max-width: 70rem;
+  padding-inline: clamp(var(--stage-space-5), 4vw, var(--stage-space-8));
   margin: auto;
 }
 .bar,
@@ -62,7 +58,7 @@ main {
 .source {
   font-size: 0.85rem;
   font-weight: 550;
-  color: var(--muted);
+  color: var(--stage-muted);
   margin-right: 14px;
 }
 .source::before {
@@ -74,11 +70,11 @@ main {
 }
 .bar button {
   cursor: pointer;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--paper);
+  min-height: var(--stage-target);
+  padding: 0 var(--stage-space-4);
+  border-radius: var(--stage-radius);
+  border: 1px solid var(--stage-line);
+  background: var(--stage-surface);
   color: inherit;
   font:
     600 0.875rem system-ui,
@@ -92,17 +88,17 @@ main {
   fill: none;
 }
 .bar button:hover {
-  background: light-dark(#edf2ee, #223437);
+  background: var(--stage-soft);
 }
 .bar button:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--stage-accent);
   outline-offset: 2px;
 }
 main {
-  padding-block: clamp(20px, 3vw, 32px) 56px;
+  padding-block: clamp(var(--stage-space-6), 3vw, var(--stage-space-7)) 3.5rem;
 }
 main:has(.schema-stage > .stage-form:only-child) {
-  max-width: 720px;
+  max-width: 45rem;
 }
 .feedback[data-pending="true"] {
   position: fixed;
@@ -116,14 +112,14 @@ main:has(.schema-stage > .stage-form:only-child) {
   border-radius: 24px;
   font-weight: 600;
   font-size: 0.875rem;
-  color: var(--paper);
-  background: light-dark(#192d30, #edf4f1);
+  color: var(--stage-surface);
+  background: var(--stage-ink);
   pointer-events: none;
 }
 main > [role="alert"],
 .privacy {
   margin: 0 0 20px;
-  color: var(--muted);
+  color: var(--stage-muted);
   font-size: 0.925rem;
 }
 main > [role="alert"] {
@@ -139,26 +135,27 @@ main > .uncertain {
   z-index: 1;
   margin-block: -16px 8px;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: var(--stage-radius);
   background: light-dark(#fff0f1, #3b222e);
 }
 .empty {
   background:
-    radial-gradient(var(--line) 0.75px, transparent 1px) center / 16px 16px,
-    var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+    radial-gradient(var(--stage-line) 0.75px, transparent 1px) center / 16px
+      16px,
+    var(--stage-surface);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
   text-align: center;
   padding: clamp(44px, 9vh, 96px) 20px;
   overflow-wrap: anywhere;
 }
 .empty svg {
   max-width: 100%;
-  color: var(--muted);
+  color: var(--stage-muted);
   margin-bottom: 16px;
 }
 .empty p {
-  color: var(--muted);
+  color: var(--stage-muted);
   margin: 12px auto 0;
   max-width: 38ch;
   text-wrap: balance;
@@ -178,7 +175,7 @@ main > .uncertain {
   gap: 6px 22px;
   margin-top: 22px;
   padding: 16px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--stage-line);
 }
 .events h2 {
   margin: 0;
@@ -191,7 +188,7 @@ main > .uncertain {
   font:
     0.8125rem/1.6 ui-monospace,
     monospace;
-  color: var(--muted);
+  color: var(--stage-muted);
 }
 @media (max-width: 36rem) {
   .events {
@@ -223,27 +220,27 @@ main > .uncertain {
 .empty button {
   margin-top: 24px;
   padding: 12px 18px;
-  border-radius: 7px;
+  border-radius: var(--stage-radius);
   font:
     600 0.95rem system-ui,
     sans-serif;
-  color: var(--paper);
-  background: light-dark(#192d30, #edf4f1);
+  color: var(--stage-surface);
+  background: var(--stage-ink);
   cursor: pointer;
   border: none;
 }
 .empty button:hover {
-  background: var(--accent);
+  background: var(--stage-accent);
 }
 .empty button:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--stage-accent);
   outline-offset: 3px;
 }
 .feedback[data-pending="false"]:not(:empty) {
   display: block;
   width: fit-content;
   margin: 18px auto 0;
-  color: var(--muted);
+  color: var(--stage-muted);
 }
 
 .bar button[aria-disabled="true"],
@@ -331,38 +328,38 @@ main
   flex-wrap: wrap;
   margin: 0;
   min-width: 0;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border-radius: var(--stage-radius);
+  border: 1px solid var(--stage-line);
+  background: var(--stage-surface);
   padding: 3px;
 }
 .examples button {
   appearance: none;
   background: transparent;
-  color: var(--muted);
+  color: var(--stage-muted);
   font:
     600 0.9rem system-ui,
     sans-serif;
-  min-height: 44px;
-  padding: 0 24px;
+  min-height: var(--stage-target);
+  padding: 0 var(--stage-space-6);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--stage-radius);
   cursor: pointer;
 }
 .examples button[aria-pressed="true"] {
-  background: light-dark(#dbeaf5, #213f56);
-  color: var(--accent);
+  background: var(--stage-fill);
+  color: var(--stage-accent);
 }
 .examples button:hover {
-  color: var(--accent);
+  color: var(--stage-accent);
 }
 .examples button:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--stage-accent);
   outline-offset: 1px;
 }
 .examples p {
   margin: 0;
-  color: var(--muted);
+  color: var(--stage-muted);
   font-size: 0.875rem;
 }
 @media (max-width: 540px) {

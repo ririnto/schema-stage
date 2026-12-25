@@ -33,7 +33,7 @@ await mkdir(directory, { recursive: true });
 await writeFile(
   new URL("preview.html", directory),
   `<!doctype html>
-<html lang="en">
+<html lang="en" class="stage-shell">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'">
