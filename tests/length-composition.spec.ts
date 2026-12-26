@@ -35,6 +35,79 @@ const note = (revision: string) => ({
   ]
 });
 
+test("keeps an edited label ready after an equivalent host reload and requires review for a real change", async ({
+  page
+}) => {
+  const original = note("first");
+  const { specimen } = original.schema.properties;
+  const equivalent = {
+    ...specimen,
+    description: "Equivalent rules from the host.",
+    anyOf: [{ maxLength: 1 }, { minLength: 3, maxLength: 4 }, { minLength: 4 }]
+  };
+  const changed = {
+    ...equivalent,
+    description: "The host now permits at most four characters.",
+    allOf: [{ minLength: 1 }, { maxLength: 4 }]
+  };
+  let property: typeof equivalent = specimen;
+  const attempts: unknown[] = [];
+  await page.route(`${mount}stage.json`, async (route) => {
+    await route.fulfill({
+      json: {
+        ...original,
+        schema: { ...original.schema, properties: { specimen: property } }
+      }
+    });
+  });
+  await page.route(`${mount}events`, async (route) => {
+    attempts.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto(mount);
+
+  const label = page.getByLabel("Specimen label");
+  const reload = page.getByRole("button", { name: "Reload document" });
+  const save = page.getByRole("button", { name: "Save label" });
+  const accept = page.getByRole("button", { name: "Accept changes" });
+  await label.fill("fern");
+
+  property = equivalent;
+  await reload.press("Enter");
+  await expect(page.getByText(equivalent.description)).toBeVisible();
+  await expect(label).toHaveValue("fern");
+  await expect(save).toBeEnabled();
+  await expect(accept).toHaveCount(0);
+  await save.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Received");
+
+  await label.fill("oak");
+  property = changed;
+  await reload.press("Enter");
+  await expect(page.getByText(changed.description)).toBeVisible();
+  await expect(label).toHaveValue("oak");
+  await expect(save).toBeDisabled();
+  expect(attempts).toHaveLength(1);
+  await accept.press("Enter");
+  await save.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Received");
+  expect(attempts).toEqual([
+    {
+      type: "submit",
+      event: "save-first",
+      source: "entry",
+      values: { specimen: "fern" }
+    },
+    {
+      type: "submit",
+      event: "save-first",
+      source: "entry",
+      values: { specimen: "oak" }
+    }
+  ]);
+});
+
 test("blocks an invalid length and starts a fresh draft when the host replaces a stale view", async ({
   page
 }) => {
