@@ -813,6 +813,24 @@ describe("composed string length constraints in drafts", () => {
     });
   });
 
+  it("keeps submission available when equivalent length ranges are combined", () => {
+    const draft = updateDraft(createDraft(labelDocument(property)), {
+      field: "label",
+      value: "leaf"
+    });
+    const next = reconcileDraft(
+      draft,
+      labelDocument({
+        minLength: 1,
+        maxLength: 6,
+        anyOf: [{ maxLength: 1 }, { minLength: 3 }]
+      })
+    );
+    expect(getFormState(next, "label-form").event?.values).toEqual({
+      label: "leaf"
+    });
+  });
+
   it("requires review when allowed lengths change even if an edit remains valid", () => {
     const draft = updateDraft(createDraft(labelDocument(property)), {
       field: "label",

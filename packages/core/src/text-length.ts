@@ -45,32 +45,30 @@ const includesLength = (ranges: readonly LengthRange[], length: number) =>
 export const matchesTextLength = (property: TextProperty, length: number) =>
   includesLength(textLengthRanges(property), length);
 
-const rangeKeys = (property: TextProperty) =>
-  new Set(
-    textLengthRanges(property).map(
-      ({ minimum, maximum }) => `${minimum}:${maximum}`
-    )
-  );
+const rangeKeys = (property: TextProperty) => {
+  let merged: LengthRange[] = [];
+  for (const range of textLengthRanges(property)) {
+    let { minimum, maximum } = range;
+    merged = merged.filter((other) => {
+      if (other.minimum > maximum + 1 || minimum > other.maximum + 1) {
+        return true;
+      }
+      minimum = Math.min(minimum, other.minimum);
+      maximum = Math.max(maximum, other.maximum);
+      return false;
+    });
+    merged.push({ minimum, maximum });
+  }
+  return new Set(merged.map(({ minimum, maximum }) => `${minimum}:${maximum}`));
+};
 
 export const textLengthConstraintsChanged = (
   before: TextProperty,
   after: TextProperty
 ): boolean => {
-  if (!(before.allOf || before.anyOf || after.allOf || after.anyOf)) {
-    return (
-      before.minLength !== after.minLength ||
-      before.maxLength !== after.maxLength
-    );
-  }
   const previous = rangeKeys(before);
   const next = rangeKeys(after);
-  if (previous.size !== next.size) {
-    return true;
-  }
-  for (const key of previous) {
-    if (!next.has(key)) {
-      return true;
-    }
-  }
-  return false;
+  return (
+    previous.size !== next.size || [...previous].some((key) => !next.has(key))
+  );
 };
