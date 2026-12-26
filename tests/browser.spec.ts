@@ -41,6 +41,31 @@ for (const width of [320, 390, 1440]) {
   }
 }
 
+test("exposes compact table headers without repeating them in cell names", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Records" }).press("Enter");
+  const table = page.getByRole("table", { name: "Observations" });
+  await expect(table).toMatchAriaSnapshot(`
+    - table "Observations":
+      - rowgroup:
+        - row "Record Category Status Action":
+          - columnheader "Record"
+          - columnheader "Category"
+          - columnheader "Status"
+          - columnheader "Action"
+      - rowgroup:
+        - row "Ridgeline study Field Ready Inspect":
+          - cell "Ridgeline study"
+          - cell "Field"
+          - cell "Ready"
+          - cell "Inspect":
+            - button "Inspect"
+  `);
+});
+
 test("selects a reading, follows a chart peak and restores the original selection", async ({
   page
 }) => {
