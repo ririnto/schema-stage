@@ -17,7 +17,7 @@ Schema Stage renders structured data and actions without introducing a product-s
 - Adapt to the renderer's container width rather than assuming a viewport. At narrow widths, keep metric labels and values readable, stack independent content and preserve access to every table or grid item.
 - The demo and viewer consume the renderer's palette and spacing tokens. Host-specific headers, file controls and event feedback remain the host's responsibility.
 
-[Apple HIG](https://developer.apple.com/design/human-interface-guidelines/layout) emphasizes adaptable hierarchy, [Material 3](https://m3.material.io/) adaptive layouts, [Fluent 2](https://fluent2.microsoft.design/layout) proximity, [Atlassian](https://atlassian.design/foundations/spacing/) spacing and [Ant Design](https://ant.design/docs/spec/layout/) structured application layouts. Use these as secondary references for shared principles, not visual styles to mix into Carbon.
+[Apple HIG](https://developer.apple.com/design/human-interface-guidelines/layout) emphasizes adaptable hierarchy, [Material 3](https://m3.material.io/) adaptive layouts, [Fluent 2](https://fluent2.microsoft.design/layout) proximity, [Atlassian](https://atlassian.design/foundations/spacing/) spacing, [Ant Design](https://ant.design/docs/spec/layout/) structured application layouts and [Astryx](https://astryx.atmeta.com/) semantic tokens and accessible component states. Use these as secondary references for shared principles, not visual styles to mix into Carbon.
 
 ## Review
 
