@@ -10,7 +10,7 @@ catalog:
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.4.0
-  ajv: ^8.20.0
+  ajv: ^8.21.0
   eslint-plugin-playwright: ^2.12.3
   npm-run-all2: ^9.1.0
   oxc-transform-react: ^0.164.0
@@ -20,7 +20,7 @@ catalog:
   react-dom: ^19.3.1
   tsrs: ^7.1.0
   typescript: ^7.1.2
-  ultracite: ^8.4.1
-  vite: ^8.4.5
+  ultracite: ^8.4.2
+  vite: ^8.4.6
   vitest: ^5.1.2
   zod: ^4.6.7
