@@ -39,6 +39,85 @@ test("restores the host-selected link on Back and notifies the departing mount",
   await expect(page).toHaveURL(desk.url);
 });
 
+test("reviews a changed ancestor condition while preserving the visible form and edit", async ({
+  page
+}) => {
+  const before = "#/properties/shown";
+  const after = "#/properties/available";
+  let condition = before;
+  const attempts: unknown[] = [];
+  await page.route(`${desk.url}stage.json`, async (route) => {
+    await route.fulfill({
+      json: {
+        version: 1,
+        id: "specimen",
+        events: ["save"],
+        schema: {
+          $schema: "https://json-schema.org/draft/2020-12/schema",
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            label: { type: "string", title: "Specimen label" },
+            shown: { type: "boolean", title: "Shown" },
+            available: { type: "boolean", title: "Available" }
+          },
+          required: ["label"]
+        },
+        data: { shown: true, available: true },
+        layout: [
+          {
+            type: "group",
+            id: "group",
+            title:
+              condition === before ? "Current specimen" : "Updated specimen",
+            when: { ref: condition, const: true },
+            children: [
+              {
+                type: "form",
+                id: "entry",
+                title: "Label a specimen",
+                fields: [{ ref: "#/properties/label" }],
+                submit: "Save label",
+                event: "save"
+              }
+            ]
+          }
+        ]
+      }
+    });
+  });
+  await page.route(`${desk.url}events`, async (route) => {
+    attempts.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await signIn(page);
+
+  const label = page.getByLabel("Specimen label");
+  const save = page.getByRole("button", { name: "Save label" });
+  await label.fill("fern");
+  await expect(save).toBeEnabled();
+
+  condition = after;
+  await page.getByRole("button", { name: "Reload document" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Updated specimen" })
+  ).toBeVisible();
+  await expect(label).toHaveValue("fern");
+  await expect(save).toBeDisabled();
+  expect(attempts).toHaveLength(0);
+  await page.getByRole("button", { name: "Accept changes" }).click();
+  await save.press("Enter");
+  await expect(page.getByRole("status")).toHaveText("Received");
+  expect(attempts).toEqual([
+    {
+      type: "submit",
+      event: "save",
+      source: "entry",
+      values: { label: "fern" }
+    }
+  ]);
+});
+
 test("operates a library desk through the hosted viewer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   desk.setViewerPage({ title: "  Field Notes Library  " });
