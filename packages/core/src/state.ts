@@ -232,12 +232,25 @@ const choicesChanged = (
   );
 };
 
+const includesConditions = (
+  conditions: readonly StageCondition[],
+  required: readonly StageCondition[]
+) =>
+  required.every((condition) =>
+    conditions.some(
+      (candidate) =>
+        candidate.ref === condition.ref && candidate.const === condition.const
+    )
+  );
+
 const fieldsChanged = (draft: StageDraft, next: StageDraft, form: Form) => {
   const before = draft.forms.get(form.id);
   if (
     !before ||
     before.event !== form.event ||
     before.fields.length !== form.fields.length ||
+    !includesConditions(before.conditions, form.conditions) ||
+    !includesConditions(form.conditions, before.conditions) ||
     visible(draft, before) !== visible(next, form)
   ) {
     return true;

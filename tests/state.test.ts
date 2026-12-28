@@ -7,7 +7,7 @@ import {
   reconcileDraft,
   updateDraft
 } from "@schema-stage/core";
-import type { StageProperty } from "@schema-stage/core";
+import type { StageCondition, StageProperty } from "@schema-stage/core";
 import { describe, expect, it } from "vitest";
 
 import calendarFilters from "../examples/choices.json" with { type: "json" };
@@ -400,6 +400,71 @@ it("requires every ancestor condition for a form without affecting sibling forms
     count: 0
   });
   expect(document).toEqual(original);
+});
+
+const shown: StageCondition = { ref: "#/properties/shown", const: true };
+const enabled: StageCondition = { ref: "#/properties/enabled", const: true };
+
+const conditionedDocument = (form: StageCondition, group?: StageCondition) => {
+  const source = documentFor(choices, [controls[0]]);
+  return parseStageDocument({
+    ...source,
+    data: { ...source.data, shown: true, enabled: true },
+    schema: {
+      ...source.schema,
+      properties: {
+        ...source.schema.properties,
+        shown: { type: "boolean", title: "Show" }
+      }
+    },
+    layout: [
+      {
+        type: "group",
+        id: "parent",
+        ...(group && { when: group }),
+        children: [{ ...source.layout[0], when: form }]
+      }
+    ]
+  });
+};
+
+it.each([
+  ["form", conditionedDocument(shown), conditionedDocument(enabled)],
+  [
+    "ancestor",
+    conditionedDocument(shown, enabled),
+    conditionedDocument(shown, shown)
+  ]
+])(
+  "requires review when the %s condition changes while the form stays visible",
+  (_, before, after) => {
+    const draft = updateDraft(createDraft(before), {
+      field: "scope",
+      value: "narrow"
+    });
+    expect(getFormState(draft, "options").event?.values.scope).toBe("narrow");
+
+    const next = reconcileDraft(draft, after);
+    expect(getFormState(next, "options").changed).toBe(true);
+    expect(getFormState(next, "options").event).toBeUndefined();
+
+    const reviewed = updateDraft(next, { accept: "options" });
+    expect(getFormState(reviewed, "options").event?.values.scope).toBe(
+      "narrow"
+    );
+  }
+);
+
+it("preserves submission when the same form conditions move between ancestors", () => {
+  const before = conditionedDocument(shown, enabled);
+  const after = conditionedDocument(enabled, shown);
+  const draft = updateDraft(createDraft(before), {
+    field: "scope",
+    value: "narrow"
+  });
+  const next = reconcileDraft(draft, after);
+  expect(getFormState(next, "options").changed).toBe(false);
+  expect(getFormState(next, "options").event?.values.scope).toBe("narrow");
 });
 
 it("round-trips escaped property names in controls, conditions, and submitted values", () => {
