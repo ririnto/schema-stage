@@ -985,6 +985,7 @@
 
   .stage-table td::before {
     content: attr(data-label);
+    content: attr(data-label) / "";
     color: var(--stage-muted);
     font-size: 0.82rem;
   }
