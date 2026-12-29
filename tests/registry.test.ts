@@ -259,3 +259,33 @@ it("rejects a different prior tag while waiting for publication", async () => {
     .mockResolvedValueOnce(Response.json(tags));
   await expect(publication(pkg, "0.2.0")).rejects.toThrow("Unexpected latest");
 });
+
+it.each(["@schema-stage/web", "@schema-stage/vue"])(
+  "blocks direct publication with a clear diagnostic when %s has no public package",
+  async (name) => {
+    registry.mockImplementation((url) =>
+      url.endsWith("/dist-tags")
+        ? new Response(null, { status: 401 })
+        : missing()
+    );
+    await expect(publication({ ...pkg, name })).rejects.toThrow(
+      `No public npm package for ${name}`
+    );
+    expect(registry).toHaveBeenCalledTimes(3);
+  }
+);
+
+it("blocks direct publication when npm exposes only a staging placeholder", async () => {
+  const name = "@schema-stage/web";
+  const tags = { latest: "0.0.0-stage" };
+  const placeholder = () =>
+    Response.json({ name, "dist-tags": tags, versions: {} });
+  registry
+    .mockResolvedValueOnce(missing())
+    .mockResolvedValueOnce(placeholder())
+    .mockResolvedValueOnce(placeholder())
+    .mockResolvedValueOnce(Response.json(tags));
+  await expect(publication({ ...pkg, name })).rejects.toThrow(
+    "has a staging placeholder"
+  );
+});
