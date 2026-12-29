@@ -963,6 +963,47 @@
                 {
                   "type": "object",
                   "properties": {
+                    "tree": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "description": "The visible column that presents the hierarchy.",
+                          "$ref": "#/$defs/Identifier"
+                        }
+                      },
+                      "required": ["column"],
+                      "additionalProperties": false
+                    },
+                    "columns": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/$defs/Identifier"
+                          },
+                          "minWidth": {
+                            "type": "integer",
+                            "minimum": 96,
+                            "maximum": 960
+                          }
+                        },
+                        "required": ["id"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "cellRange": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": ["tree"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
                     "pivot": {
                       "type": "object",
                       "properties": {
@@ -1034,6 +1075,10 @@
                 "type": "object",
                 "properties": {
                   "id": {
+                    "$ref": "#/$defs/Identifier"
+                  },
+                  "parent": {
+                    "description": "The ID of this row’s parent in a data grid tree.",
                     "$ref": "#/$defs/Identifier"
                   },
                   "cells": {
@@ -1163,6 +1208,36 @@
           },
           "required": ["id", "type", "title", "columns", "rows"],
           "additionalProperties": false,
+          "if": {
+            "type": "object",
+            "required": ["dataGrid"],
+            "properties": {
+              "dataGrid": {
+                "type": "object",
+                "required": ["tree"],
+                "properties": {
+                  "tree": {}
+                }
+              }
+            }
+          },
+          "else": {
+            "type": "object",
+            "properties": {
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "not": {
+                    "required": ["parent"],
+                    "properties": {
+                      "parent": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
           "description": "Display rows with optional cell actions and an actions column."
         },
         {

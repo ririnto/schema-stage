@@ -9,6 +9,9 @@ import type {
 const addressOf = (
   element: Element | null | undefined
 ): Address | undefined => {
+  if (element?.closest("[data-tree-toggle]")) {
+    return undefined;
+  }
   const cell = element?.closest<HTMLElement>("td[data-range-column]");
   const row = cell?.closest<HTMLElement>("tr")?.dataset.row;
   const column = cell?.dataset.rangeColumn;

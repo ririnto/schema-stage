@@ -12,6 +12,7 @@ import {
   parseFieldValue,
   propertyName
 } from "./state.js";
+import { tableRowChildren } from "./table-tree.js";
 import { textLengthRanges } from "./text-length.js";
 
 const requireValid = (condition: boolean, message: string): void => {
@@ -88,6 +89,26 @@ const checkProperty = (name: string, property: StageProperty) => {
     requireValid(
       minimum === undefined || maximum === undefined || minimum <= maximum,
       `Invalid range for ${name}.`
+    );
+  }
+};
+
+const checkRowHierarchy = ({
+  dataGrid,
+  columns,
+  rows
+}: Extract<StageNode, { type: "table" }>) => {
+  if (typeof dataGrid === "object" && "tree" in dataGrid) {
+    const { column } = dataGrid.tree;
+    requireValid(
+      columns.some(({ id }) => id === column),
+      `Unknown hierarchy column ${column}.`
+    );
+    tableRowChildren(rows);
+  } else {
+    requireValid(
+      rows.every(({ parent }) => parent === undefined),
+      "Row parents require a data grid tree."
     );
   }
 };
@@ -211,7 +232,8 @@ const checkLayout = (document: StageDocument) => {
     );
     if (typeof node.dataGrid === "object") {
       const columns = new Set(node.columns.map(({ id }) => id));
-      const display = "columns" in node.dataGrid ? node.dataGrid.columns : [];
+      const display =
+        "columns" in node.dataGrid ? (node.dataGrid.columns ?? []) : [];
       unique(
         display.map(({ id }) => id),
         "data grid column id"
@@ -261,6 +283,7 @@ const checkLayout = (document: StageDocument) => {
       node.rows.map((row) => row.id),
       "row id"
     );
+    checkRowHierarchy(node);
     for (const row of node.rows) {
       requireValid(
         row.cells.length === node.columns.length,

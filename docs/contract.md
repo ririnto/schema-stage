@@ -273,6 +273,18 @@ The range spans the current display order between its anchor and active cell. It
 
 Sorting or reordering reprojects both endpoints by source row ID and declared column ID. If filtering, hiding a column, collapsing a group, or replacing the document removes one endpoint, the range collapses to the remaining endpoint. If both disappear, the range clears. The viewport can recover keyboard focus when a focused cell unmounts. Selection stays local to the same document and table while the option is enabled. It emits no events and does not change host-controlled actions, pressed state, permissions, or editing.
 
+##### Navigate hierarchical rows
+
+Set `dataGrid` to `{ "tree": { "column": "name" } }` using a declared column ID. Give each child row a `parent` equal to another row's ID. Rows without a parent are roots. Row IDs double as stable node IDs. Parents can appear anywhere in the source array. The parser rejects missing parents, cycles, and parent references outside a tree. The hierarchy column appears first and stays visible. Its width can be set through `columns`.
+
+The browser renders a virtualized treegrid. Branches start collapsed. Click the disclosure button or focus the row and press Right to expand it or enter its first child. Left collapses an expanded branch or moves to its parent. Up and Down move through displayed rows, and Home and End move to the first or last. If a focused descendant disappears during a host update or collapse, focus falls back to its nearest displayed ancestor, or to the viewport if no ancestor remains. The server presents all rows in parent-before-child order.
+
+Sorting orders siblings independently using the active column. Filtering retains matching rows and their ancestor paths, which start expanded for each new query. Branches can be collapsed within the filtered view. Clearing the search restores the unfiltered expansion state. Row and column IDs, source data and actions come from the host. A branch may carry its own values and authorized actions like any row. Expansion is local and emits no Stage event.
+
+Enable `cellRange` on the same grid to select data cells in the current displayed hierarchy. A focused row uses the tree keys, and a focused cell uses the range keys. A branch's data cells can be selected, while its disclosure control, links, and actions stay outside selection.
+
+The tree shows the rows supplied by the host. Use the table's existing `empty` text for an empty result and the document's status or conditional layout for host-owned loading and error states. See the [fulfilment routes specimen](../examples/shipments.ts).
+
 ##### Group rows and summarize values
 
 Set `dataGrid` to an object with `groupBy`, for example:

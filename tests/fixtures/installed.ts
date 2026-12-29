@@ -78,6 +78,16 @@ const ReactConsumer = () => {
       },
       "Select React stock ranges"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(treeDocument);
+        }
+      },
+      "Show React stock hierarchy"
+    ),
     createElement(ReactStage, {
       document,
       draft,
@@ -205,4 +215,21 @@ const rangeDocument = parseStageDocument({
 
 document.querySelector("#range-grid")?.addEventListener("click", () => {
   vueDocument.value = rangeDocument;
+});
+
+const treeDocument = parseStageDocument({
+  ...stockDocument,
+  id: "stock-hierarchy",
+  layout: stockDocument.layout.map((node) => ({
+    ...node,
+    title: "Stock hierarchy",
+    dataGrid: { tree: { column: "status" } },
+    rows: node.rows.map((row) =>
+      row.id === "a" ? row : { ...row, parent: "a" }
+    )
+  }))
+});
+
+document.querySelector("#tree-grid")?.addEventListener("click", () => {
+  vueDocument.value = treeDocument;
 });

@@ -439,6 +439,81 @@ describe("data grid cell range", () => {
   });
 });
 
+const treeGrid = { tree: { column: "a" } };
+
+const hierarchy = (
+  parents: (string | undefined)[],
+  dataGrid: unknown = treeGrid
+) => ({
+  ...base,
+  layout: [
+    {
+      ...table,
+      dataGrid,
+      rows: parents.map((parent, index) => ({
+        id: `r${index}`,
+        ...(parent === undefined ? {} : { parent }),
+        cells: [{ value: `Row ${index}` }]
+      }))
+    }
+  ]
+});
+
+describe("data grid tree", () => {
+  it("uses existing row IDs as hierarchy identities and renders all rows in preorder on the server", () => {
+    const input = hierarchy(["r2", "r0", undefined]);
+    expect(validate(input)).toBe(true);
+    const document = parseStageDocument(input);
+    const markup = renderStageMarkup({ document }, "hierarchy");
+    expect(markup).toMatch(/Row 2[\s\S]*Row 0[\s\S]*Row 1/u);
+  });
+
+  it.each([
+    [["r9", undefined], /Unknown parent r9/u],
+    [["r0"], /cycle/u],
+    [["r1", "r0"], /cycle/u],
+    [[undefined, "r2", "r1", "r1"], /cycle/u]
+  ] as const)("rejects invalid references %j", (parents, message) => {
+    expect(() => parseStageDocument(hierarchy([...parents]))).toThrow(message);
+  });
+
+  it("validates a deep hierarchy iteratively", () => {
+    const input = hierarchy(
+      Array.from({ length: 1000 }, (_, index) =>
+        index === 999 ? undefined : `r${index + 1}`
+      )
+    );
+    expect(parseStageDocument(input)).toEqual(input);
+  });
+
+  it("requires a declared tree column and makes grouping and pivot separate projections", () => {
+    expect(() =>
+      parseStageDocument(
+        hierarchy([undefined], { tree: { column: "missing" } })
+      )
+    ).toThrow("Unknown hierarchy column missing.");
+    expect(() =>
+      parseStageDocument(hierarchy([undefined, "r0"], true))
+    ).toThrow("Row parents require a data grid tree.");
+    expect(
+      validate(
+        hierarchy([undefined], {
+          tree: { column: "a" },
+          groupBy: { column: "a", summaries: [{ type: "count" }] }
+        })
+      )
+    ).toBe(false);
+    expect(
+      validate(
+        hierarchy([undefined], {
+          tree: { column: "a" },
+          pivot: { row: "a", column: "b", summary: { type: "count" } }
+        })
+      )
+    ).toBe(false);
+  });
+});
+
 describe("table cell actions", () => {
   it("accepts multiple cell actions without an action column or changing input", () => {
     const cells = Object.freeze([
