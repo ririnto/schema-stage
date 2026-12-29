@@ -128,6 +128,10 @@ Use native browser navigation for session entry and details with their own URLs.
 
 Add `"clipboardTables": ["outbound"]` to a hosted response envelope to authorize copying a selected cell range from the listed source tables. A replacement response supplies its own list. The viewer withholds copy while host access is paused or expired. Local Stage JSON files cannot authorize copy.
 
+## Enable grid column widths
+
+Add `"resizableTables": ["outbound"]` to a hosted response envelope to enable column resizing on the listed source tables. The viewer applies preferences by document, table and column ID and retains them for the current tab when session storage is available. This preference stays in the viewer and does not send a record action to the host.
+
 ### Restore focus on return
 
 On a host-only page, map fragment names to approved destination IDs in the optional `returnFocus` field of the host response. For example, `"returnFocus": { "book": "detail" }` records `#book` on the current history entry when the user follows the `detail` link in the same tab. On return, the viewer focuses the matching link and removes the fragment. The detail page can also link directly to the list URL with `#book`.

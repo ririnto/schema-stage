@@ -77,7 +77,7 @@ const shipments = shipmentDocument(locale);
 const shipmentRange = shipmentDocument(locale, { cellRange: true });
 const shipmentHierarchy = shipmentHierarchyDocument(locale);
 export const clipboardSpecimens = new Set([shipmentRange, shipmentHierarchy]);
-const prioritizedShipments: StageDocument = {
+export const prioritizedShipments: StageDocument = {
   ...shipments,
   layout: shipments.layout.map((node) =>
     node.type === "table"

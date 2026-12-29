@@ -36,6 +36,8 @@ const english = {
   valueOnly: "Value only",
   gridFilter: "Filter rows",
   gridColumns: "Columns",
+  resizeColumn: (label: string) => `Resize ${label}`,
+  columnPixels: (pixels: string) => `${pixels} pixels`,
   gridSortable: "Sortable",
   gridEmpty: "No matching rows.",
   pivotDescription: (row: string, column: string, summary: string) =>
@@ -111,6 +113,8 @@ const korean: SchemaStageMessages = {
   valueOnly: "값만 표시",
   gridFilter: "행 필터",
   gridColumns: "열 표시",
+  resizeColumn: (label) => `${label} 너비 조정`,
+  columnPixels: (pixels) => `${pixels}픽셀`,
   gridSortable: "정렬 가능",
   gridEmpty: "일치하는 행이 없습니다.",
   pivotDescription: (row, column, summary) =>

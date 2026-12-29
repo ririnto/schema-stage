@@ -10,6 +10,10 @@ import type { RootPart } from "lit-html";
 
 import { DataGridState } from "./data-grid.js";
 import { FormState } from "./form.js";
+import type {
+  GridColumnSizing,
+  GridColumnSizingView
+} from "./grid-column-resize.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
 import type { StageSlotMount } from "./slot.js";
@@ -24,6 +28,10 @@ import {
 } from "./view.js";
 import type { View } from "./view.js";
 
+export type {
+  GridColumnResize,
+  GridColumnSizing
+} from "./grid-column-resize.js";
 export type { StageSlotMount } from "./slot.js";
 export type { SchemaStageMessages } from "./locale.js";
 
@@ -47,6 +55,7 @@ export interface SchemaStageOptions {
   links?: StageLinks;
   /** Authorize copying a range from a specific document and source table. */
   canCopyGridRange?: (documentId: string, tableId: string) => boolean;
+  columnSizing?: GridColumnSizing;
   draft?: StageDraft;
   timeline?: {
     documentId: string;
@@ -374,6 +383,30 @@ export const defineSchemaStage = (): void => {
         return this.#draft;
       }
 
+      #gridColumnSizing(
+        document: StageDocument
+      ): GridColumnSizingView | undefined {
+        const sizing = this.#options.columnSizing;
+        if (sizing?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          ...sizing,
+          document,
+          policy: sizing,
+          onChange: (change: Parameters<GridColumnSizing["onChange"]>[0]) => {
+            if (
+              this.isConnected &&
+              this.#parsed === document &&
+              this.#options.columnSizing === sizing &&
+              sizing.tables.has(change.tableId)
+            ) {
+              sizing.onChange(change);
+            }
+          }
+        };
+      }
+
       #gridCopyPolicy(document: StageDocument, draft: StageDraft) {
         const options = this.#options;
         const isCurrent = () =>
@@ -439,6 +472,7 @@ export const defineSchemaStage = (): void => {
           locale,
           links: this.#options.links,
           canCopyGridRange: this.#gridCopyPolicy(parsed, draft),
+          columnSizing: this.#gridColumnSizing(parsed),
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,

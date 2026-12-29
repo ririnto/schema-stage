@@ -254,6 +254,76 @@ const PreviewTools = ({
   );
 };
 
+const widthKey = (documentId: string, tableId: string) =>
+  JSON.stringify([
+    "schema-stage-column-widths",
+    location.pathname,
+    documentId,
+    tableId
+  ]);
+
+const readWidths = (key: string) => {
+  const widths = new Map<string, number>();
+  try {
+    const stored = sessionStorage.getItem(key);
+    const value: unknown = stored === null ? undefined : JSON.parse(stored);
+    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+      for (const [id, width] of Object.entries(value)) {
+        if (typeof width === "number" && Number.isFinite(width)) {
+          widths.set(id, width);
+        }
+      }
+    }
+  } catch {
+    // Width preferences stay in memory when storage is unavailable.
+  }
+  return widths;
+};
+
+const useColumnSizing = (
+  stage: StageView,
+  disabled: boolean
+): SchemaStageProps["columnSizing"] => {
+  const [saved, setSaved] = useState<
+    ReadonlyMap<string, ReadonlyMap<string, number>>
+  >(() => new Map());
+  if (
+    disabled ||
+    hasExpired(stage.expiresAt) ||
+    stage.resizableTables === undefined ||
+    stage.resizableTables.length === 0
+  ) {
+    return undefined;
+  }
+  const documentId = stage.document.id;
+  const tables = new Map(
+    stage.resizableTables.map((id) => {
+      const key = widthKey(documentId, id);
+      return [id, saved.get(key) ?? readWidths(key)] as const;
+    })
+  );
+  return {
+    documentId,
+    tables,
+    onChange: ({ tableId, columnId, width }) => {
+      if (hasExpired(stage.expiresAt)) {
+        return;
+      }
+      const key = widthKey(documentId, tableId);
+      const widths = new Map([
+        ...(tables.get(tableId) ?? []),
+        [columnId, width]
+      ]);
+      try {
+        sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(widths)));
+      } catch {
+        // The resize still applies to the currently open document.
+      }
+      setSaved((previous) => new Map(previous).set(key, widths));
+    }
+  };
+};
+
 const StageContent = ({
   stage,
   locale,
@@ -266,21 +336,25 @@ const StageContent = ({
   disabled: boolean;
   sendFile: (selection: FileSubmission) => Promise<boolean>;
   onEvent: SchemaStageProps["onEvent"];
-}) => (
-  <SchemaStage
-    document={stage.document}
-    locale={locale}
-    slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
-    links={disabled ? undefined : stage.links}
-    canCopyGridRange={(documentId, tableId) =>
-      !disabled &&
-      !hasExpired(stage.expiresAt) &&
-      documentId === stage.document.id &&
-      stage.clipboardTables?.includes(tableId) === true
-    }
-    onEvent={onEvent}
-  />
-);
+}) => {
+  const columnSizing = useColumnSizing(stage, disabled);
+  return (
+    <SchemaStage
+      document={stage.document}
+      columnSizing={columnSizing}
+      locale={locale}
+      slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
+      links={disabled ? undefined : stage.links}
+      canCopyGridRange={(documentId, tableId) =>
+        !disabled &&
+        !hasExpired(stage.expiresAt) &&
+        documentId === stage.document.id &&
+        stage.clipboardTables?.includes(tableId) === true
+      }
+      onEvent={onEvent}
+    />
+  );
+};
 
 const Viewer = () => {
   const [locale, setLocale] = useState(initialLocale);

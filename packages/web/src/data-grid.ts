@@ -14,6 +14,11 @@ import { CellRange } from "./cell-range.js";
 import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
 import { GridClipboard } from "./grid-clipboard.js";
+import {
+  ColumnResize,
+  defaultGridColumnWidth,
+  gridColumnWidth
+} from "./grid-column-resize.js";
 import { pivotView } from "./pivot-view.js";
 import { displayValue, rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
@@ -162,6 +167,7 @@ export class DataGridState {
   pivotPage = 0;
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
+  readonly columnResize: ColumnResize;
   readonly tree: TreeNavigation;
   expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
@@ -196,6 +202,7 @@ export class DataGridState {
     this.#refresh = refresh;
     this.cellRange = new CellRange(refresh, this.#revealRow);
     this.clipboard = new GridClipboard(refresh);
+    this.columnResize = new ColumnResize(refresh);
     this.tree = new TreeNavigation(refresh, this.#revealRow);
   }
 
@@ -620,6 +627,74 @@ const gridRange = (
   return { range, selection, copy };
 };
 
+const gridSizing = (
+  node: Grid,
+  visible: ReturnType<typeof layoutColumns>,
+  controller: ColumnResize,
+  { columnSizing, locale }: TableView
+) => {
+  const source = columnSizing?.tables.get(node.id);
+  if (!source || !columnSizing) {
+    controller.reconcile();
+    return undefined;
+  }
+  const widths = new Map(
+    visible.map(({ id, minWidth }) => [
+      id,
+      gridColumnWidth(source.get(id), minWidth ?? defaultGridColumnWidth)
+    ])
+  );
+  controller.reconcile(widths, columnSizing);
+  const width = (column: string) => {
+    const original = widths.get(column) ?? defaultGridColumnWidth;
+    return controller.width(column, original);
+  };
+  let total = node.actionsLabel === undefined ? 0 : defaultGridColumnWidth;
+  for (const { id } of visible) {
+    total += width(id);
+  }
+  return {
+    total: `${total}px`,
+    width: (id: string) => `${width(id)}px`,
+    handle: (column: (typeof visible)[number]) =>
+      controller.handle(column, widths.get(column.id), locale, (size) => {
+        columnSizing.onChange({
+          documentId: columnSizing.documentId,
+          tableId: node.id,
+          columnId: column.id,
+          width: size
+        });
+      })
+  };
+};
+
+const gridColgroup = (
+  visible: ReturnType<typeof layoutColumns>,
+  actionsLabel: string | undefined,
+  sizing: ReturnType<typeof gridSizing>
+) =>
+  html`<colgroup>
+    ${repeat(
+      visible,
+      (column) => column.id,
+      ({ id: column, minWidth }) =>
+        html`<col
+          style=${styleMap({
+            width:
+              sizing?.width(column) ??
+              (minWidth === undefined ? undefined : `${minWidth}px`)
+          })}
+        />`
+    )}
+    ${
+      actionsLabel === undefined
+        ? nothing
+        : html`<col
+            style=${styleMap({ width: sizing ? `${defaultGridColumnWidth}px` : undefined })}
+          />`
+    }
+  </colgroup>`;
+
 const dataGrid = (
   node: Grid,
   id: string,
@@ -635,6 +710,7 @@ const dataGrid = (
       column === hierarchy?.column || !state.hidden.has(column)
   );
   const visible = shown.length ? shown : columns.slice(0, 1);
+  const sizing = gridSizing(node, visible, state.columnResize, view);
   const { count: matched, entries, tree } = state.rows(node, view);
   const window = state.window(entries.length);
   const { start, end, rowSize } = window;
@@ -671,21 +747,18 @@ const dataGrid = (
           aria-keyshortcuts=${copy ? "Control+C Meta+C" : nothing}
           aria-describedby=${describedBy || nothing}
           aria-rowcount=${entries.length + 1}
-          style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
+          style=${styleMap(
+            sizing
+              ? { inlineSize: sizing.total }
+              : {
+                  minInlineSize: tableWidth(
+                    visible,
+                    node.actionsLabel !== undefined
+                  )
+                }
+          )}
         >
-          <colgroup>
-            ${repeat(
-              visible,
-              (column) => column.id,
-              ({ minWidth }) =>
-                html`<col
-                  style=${styleMap({
-                    width: minWidth === undefined ? undefined : `${minWidth}px`
-                  })}
-                />`
-            )}
-            ${node.actionsLabel === undefined ? nothing : html`<col />`}
-          </colgroup>
+          ${gridColgroup(visible, node.actionsLabel, sizing)}
           <thead>
             <tr aria-rowindex="1">
               ${repeat(
@@ -696,28 +769,27 @@ const dataGrid = (
                     state.sort?.column === column.id
                       ? state.sort.direction
                       : undefined;
-                  return html`<th scope="col" aria-sort=${direction ?? nothing}>
-                    <button
-                      type="button"
-                      aria-description=${messages.gridSortable}
-                      @click=${() => {
-                        state.sort =
-                          direction === "descending"
-                            ? undefined
-                            : {
-                                column: column.id,
-                                direction: direction
-                                  ? "descending"
-                                  : "ascending"
-                              };
-                        state.resetScroll();
-                      }}
+                  const sortButton = html`<button
+                    type="button"
+                    aria-description=${messages.gridSortable}
+                    @click=${() => {
+                      state.sort =
+                        direction === "descending"
+                          ? undefined
+                          : {
+                              column: column.id,
+                              direction: direction ? "descending" : "ascending"
+                            };
+                      state.resetScroll();
+                    }}
+                  >
+                    <span>${column.label}</span>
+                    <span aria-hidden="true"
+                      >${direction ? sortMarks[direction] : "↕"}</span
                     >
-                      <span>${column.label}</span>
-                      <span aria-hidden="true"
-                        >${direction ? sortMarks[direction] : "↕"}</span
-                      >
-                    </button>
+                  </button>`;
+                  return html`<th scope="col" aria-sort=${direction ?? nothing}>
+                    ${sizing ? html`<div class="stage-data-resizable-header">${sortButton}${sizing.handle(column)}</div>` : sortButton}
                   </th>`;
                 }
               )}
@@ -838,6 +910,7 @@ export const tableView = (
     const state = view.dataGridState?.(node.id);
     state?.cellRange.reset();
     state?.clipboard.reset();
+    state?.columnResize.reconcile();
     state?.tree.update();
     return pivotView(node, node.dataGrid.pivot, id, view, state);
   }
