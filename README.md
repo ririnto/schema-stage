@@ -111,11 +111,17 @@ Run `pnpm dev` to start the private [demo workspace](apps/demo). Open the local 
 
 Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`.
 
-To deploy the demo, copy the contents of `apps/demo/dist` to a static host. Serve `index.html` at the chosen directory URL with a trailing slash and keep `assets/` next to it. The demo handles its examples in the browser. A production browser test loads this output under a nested path and submits a form.
+The demo handles its examples in the browser. A production browser test loads the build under a nested path and submits a form. See [Prepare a static deployment](#prepare-a-static-deployment) for hosting.
 
 ## Browse the component catalog
 
 After building the checkout, run `pnpm --filter @schema-stage/catalog dev` to browse the native components. Open a specimen and switch variants to see how it responds. Open **Stage document** to inspect its JSON, and check **Last Stage event** after an interaction. Open [Spatial points](packages/spatial) to load the optional 3D specimen.
+
+## Prepare a static deployment
+
+After the pull request checks pass, download `schema-stage-demo` or `schema-stage-catalog` from the **Check** run. Use the run for the reviewed merge tree. Each archive contains the contents of its production output directory. For a local build, use `apps/demo/dist` or `apps/catalog/dist`.
+
+Extract the selected archive into a static host directory. Serve its `index.html` at the directory URL with a trailing slash. Keep `assets/` alongside it so relative asset URLs resolve. The catalog uses URL fragments for specimens, so the same static entrypoint serves each specimen.
 
 ## Check changes
 
