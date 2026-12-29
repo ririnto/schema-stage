@@ -1,76 +1,102 @@
 import type { StageDocument, StageNode } from "@schema-stage/core";
 
 type Table = Extract<StageNode, { type: "table" }>;
+type Status = "dispatched" | "waiting" | "hold";
+
+export interface Shipment {
+  id: string;
+  status: Status;
+  hub: number;
+  destination: number;
+  cartons: number;
+}
 
 const labels = {
   en: {
     title: "Outbound shipments",
-    columns: [
-      "Shipment",
-      "Status",
-      "Destination",
-      "Distribution centre",
-      "Cartons"
-    ],
+    shipment: "Shipment",
+    status: "Status",
+    destination: "Destination",
+    hub: "Distribution centre",
+    cartons: "Cartons",
     hubs: ["Gimpo fulfilment", "Incheon fulfilment", "Busan fulfilment"],
     destinations: ["Seoul", "Daejeon", "Daegu", "Gwangju", "Busan", "Ulsan"],
-    statuses: ["Dispatched", "Awaiting pickup", "On hold"],
+    statuses: {
+      dispatched: "Dispatched",
+      waiting: "Awaiting pickup",
+      hold: "On hold"
+    },
     actions: "Actions",
     inspect: "Inspect",
+    edit: "Edit",
     empty: "No shipments match your filters."
   },
   ko: {
     title: "출고 배송",
-    columns: ["배송 번호", "상태", "배송지", "물류 센터", "상자 수"],
+    shipment: "배송 번호",
+    status: "상태",
+    destination: "배송지",
+    hub: "물류 센터",
+    cartons: "상자 수",
     hubs: ["김포 물류 센터", "인천 물류 센터", "부산 물류 센터"],
     destinations: ["서울", "대전", "대구", "광주", "부산", "울산"],
-    statuses: ["출고 완료", "수거 대기", "보류"],
+    statuses: { dispatched: "출고 완료", waiting: "수거 대기", hold: "보류" },
     actions: "동작",
     inspect: "상세 보기",
+    edit: "수정",
     empty: "필터와 일치하는 배송이 없습니다."
   }
 };
 
-const columnIds = ["shipment", "status", "destination", "hub", "cartons"];
-const tones = ["positive", "neutral", "warning"] as const;
+const columnIds = [
+  "shipment",
+  "status",
+  "destination",
+  "hub",
+  "cartons"
+] as const;
+const tones = {
+  dispatched: "positive",
+  waiting: "neutral",
+  hold: "warning"
+} as const;
+
+export const initialShipments = Array.from(
+  { length: 640 },
+  (_, index): Shipment => {
+    let status: Status = "dispatched";
+    if (index % 13 === 5) {
+      status = "hold";
+    } else if (index % 5 === 2) {
+      status = "waiting";
+    }
+    return {
+      id: `SH-${51_001 + index}`,
+      status,
+      hub: Math.floor(index / 7) % 3,
+      destination: index % 6,
+      cartons: ((index * 17 + 3) % 79) + 2
+    };
+  }
+);
+
+export const canEditShipment = (row: Shipment) => row.status === "waiting";
 
 export const shipmentDocument = (
   locale: keyof typeof labels,
-  selected: string | null = null,
-  count = 640
+  {
+    selected = null,
+    rows = initialShipments,
+    editing = false
+  }: { selected?: string | null; rows?: Shipment[]; editing?: boolean } = {}
 ): StageDocument => {
   const copy = labels[locale];
-  const rows = Array.from(
-    { length: count },
-    (_, index): Table["rows"][number] => {
-      const id = `SH-${51_001 + index}`;
-      const status = index % 13 === 5 ? 2 : Number(index % 5 === 2);
-      return {
-        id,
-        cells: [
-          { value: id },
-          { value: copy.statuses[status], tone: tones[status] },
-          { value: copy.destinations[index % copy.destinations.length] },
-          { value: copy.hubs[Math.floor(index / 7) % copy.hubs.length] },
-          { value: ((index * 17 + 3) % 79) + 2 }
-        ],
-        actions:
-          index % 13 === 5
-            ? []
-            : [
-                {
-                  event: "inspect-shipment",
-                  label: copy.inspect,
-                  pressed: selected === id
-                }
-              ]
-      };
-    }
-  );
   return {
     version: 1,
-    id: count ? "shipments" : "shipments-empty",
-    events: ["inspect-shipment"],
+    id: rows.length ? "shipments" : "shipments-empty",
+    events: editing
+      ? ["inspect-shipment", "edit-shipment"]
+      : ["inspect-shipment"],
     schema: {
       $schema: "https://json-schema.org/draft/2020-12/schema",
       type: "object",
@@ -84,13 +110,33 @@ export const shipmentDocument = (
         dataGrid: true,
         id: "outbound",
         title: copy.title,
-        columns: columnIds.map((id, index) => ({
-          id,
-          label: copy.columns[index]
-        })),
+        columns: columnIds.map((id) => ({ id, label: copy[id] })),
         actionsLabel: copy.actions,
         empty: copy.empty,
-        rows
+        rows: rows.map(({ id, status, hub, destination, cartons }, index) => {
+          const actions: NonNullable<Table["rows"][number]["actions"]> = [];
+          if (status !== "hold") {
+            actions.push({
+              event: "inspect-shipment",
+              label: copy.inspect,
+              pressed: selected === id
+            });
+          }
+          if (editing && canEditShipment(rows[index])) {
+            actions.push({ event: "edit-shipment", label: copy.edit });
+          }
+          return {
+            id,
+            cells: [
+              { value: id },
+              { value: copy.statuses[status], tone: tones[status] },
+              { value: copy.destinations[destination] },
+              { value: copy.hubs[hub] },
+              { value: cartons }
+            ],
+            actions
+          };
+        })
       }
     ]
   };
