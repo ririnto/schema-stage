@@ -17,6 +17,7 @@ import { guard } from "lit-html/directives/guard.js";
 import { keyed } from "lit-html/directives/keyed.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
+import { form, FormState } from "./form.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
 import {
@@ -49,11 +50,16 @@ export interface SchemaStageOptions {
   messages?: Partial<SchemaStageMessages>;
   inline?: boolean;
   links?: StageLinks;
+  draft?: StageDraft;
 }
 
 export interface SchemaStageElement extends HTMLElement {
   options: SchemaStageOptions;
   document: unknown;
+}
+
+export interface StageInteractionEvent extends CustomEvent<StageEvent> {
+  waitUntil: (work: PromiseLike<unknown>) => void;
 }
 
 declare global {
@@ -62,11 +68,13 @@ declare global {
   }
 
   interface HTMLElementEventMap {
-    "stage-event": CustomEvent<StageEvent>;
+    "stage-event": StageInteractionEvent;
+    "stage-draft-change": CustomEvent<StageDraft>;
   }
 
   interface DocumentEventMap {
-    "stage-event": CustomEvent<StageEvent>;
+    "stage-event": StageInteractionEvent;
+    "stage-draft-change": CustomEvent<StageDraft>;
   }
 }
 
@@ -90,7 +98,11 @@ interface View {
   locale: ReturnType<typeof stageLocale>;
   links: StageLinks | undefined;
   origin: string;
-  emit: (event: StageEvent) => void;
+  active: Element | null;
+  changeDraft: (draft: StageDraft) => void;
+  emit: (event: StageEvent) => Promise<void>;
+  formState: (id: string) => FormState;
+  refresh: () => void;
   prefix: string;
   mode: ThemeMode;
   changeMode: (mode: ThemeMode) => void;
@@ -107,7 +119,10 @@ const viewNode = (
   node: StageNode,
   view: View
 ): TemplateResult | typeof nothing => {
-  const { draft, locale, links, origin, emit } = view;
+  const { draft, locale, links, origin } = view;
+  const emit = (event: StageEvent) => {
+    view.emit(event).catch(reportError);
+  };
   const id = `${view.prefix}-${node.id}`;
   switch (node.type) {
     case "group": {
@@ -163,7 +178,9 @@ const viewNode = (
     case "theme": {
       return themeControl(node, id, view.mode, view.changeMode);
     }
-    case "form":
+    case "form": {
+      return form(node, id, view.formState(node.id), view);
+    }
     case "timeline": {
       return nothing;
     }
@@ -171,6 +188,26 @@ const viewNode = (
       const unsupported: never = node;
       throw new TypeError(`Unsupported Stage node: ${String(unsupported)}`);
     }
+  }
+};
+
+const restoreChoiceFocus = (
+  previous: Element | null,
+  group: Element | null,
+  root: Node
+) => {
+  if (previous?.isConnected !== false || group?.isConnected !== true) {
+    return;
+  }
+  const { activeElement, body } = group.ownerDocument;
+  if (
+    activeElement === body ||
+    (root instanceof ShadowRoot && root.activeElement === null)
+  ) {
+    (
+      group.querySelector<HTMLInputElement>("input:enabled") ??
+      group.querySelector("legend")
+    )?.focus();
   }
 };
 
@@ -195,6 +232,9 @@ export const defineSchemaStage = (): void => {
       #options: SchemaStageOptions = { document: undefined };
       #parsed: StageDocument | null = null;
       #draft?: StageDraft;
+      #sourceDraft?: StageDraft;
+      #formDocumentId?: string;
+      #forms = new Map<string, FormState>();
       readonly #prefix = nextPrefix();
       #lifecycle?: AbortController;
       #scheme?: MediaQueryList;
@@ -238,6 +278,11 @@ export const defineSchemaStage = (): void => {
         const { signal } = this.#lifecycle;
         const window = this.ownerDocument.defaultView;
         this.#scheme = window?.matchMedia("(prefers-color-scheme: dark)");
+        this.ownerDocument.addEventListener(
+          "visibilitychange",
+          this.#requestRender,
+          { signal }
+        );
         window?.addEventListener("storage", this.#requestRender, { signal });
         window?.addEventListener(preferenceKey, this.#requestRender, {
           signal
@@ -270,71 +315,96 @@ export const defineSchemaStage = (): void => {
         }
       };
 
-      readonly #emit = (detail: StageEvent) => {
-        this.dispatchEvent(
+      readonly #emit = async (detail: StageEvent) => {
+        if (!this.isConnected) {
+          return;
+        }
+        const work: PromiseLike<unknown>[] = [];
+        let dispatching = true;
+        const event = Object.assign(
           new CustomEvent("stage-event", {
             detail,
             bubbles: true,
             composed: true
+          }),
+          {
+            waitUntil: (promise: PromiseLike<unknown>) => {
+              if (!dispatching) {
+                throw new DOMException(
+                  "Register event work during dispatch.",
+                  "InvalidStateError"
+                );
+              }
+              work.push(promise);
+            }
+          }
+        );
+        this.dispatchEvent(event);
+        dispatching = false;
+        await Promise.all(work);
+      };
+
+      readonly #changeDraft = (draft: StageDraft) => {
+        if (this.#options.draft === undefined) {
+          this.#draft = draft;
+        }
+        this.dispatchEvent(
+          new CustomEvent("stage-draft-change", {
+            detail: draft,
+            bubbles: true,
+            composed: true
           })
         );
+        this.#requestRender();
       };
 
-      readonly #changeMode = (mode: ThemeMode) => {
-        const window = this.ownerDocument.defaultView;
-        try {
-          window?.localStorage.setItem(preferenceKey, mode);
-          this.#temporaryMode = null;
-          window?.dispatchEvent(new Event(preferenceKey));
-        } catch {
-          this.#temporaryMode = mode;
-          this.#requestRender();
-        }
-      };
-
-      #render() {
-        const {
-          inline = this.hasAttribute("inline"),
-          locale: language = this.getAttribute("locale") ?? undefined,
-          messages,
-          links
-        } = this.#options;
-        const locale = stageLocale(language, messages);
-        const lang = language === undefined ? nothing : locale.lang;
-        const parsed = this.#parsed;
-        if (
-          !parsed ||
-          (inline &&
-            (parsed.layout.length !== 1 || parsed.layout[0].type !== "link"))
-        ) {
-          render(
-            inline
-              ? html`<span lang=${lang}
-                  >${locale.messages.invalidDocument}</span
-                >`
-              : html`<div lang=${lang} role="alert">
-                  ${locale.messages.invalidDocument}
-                </div>`,
-            this
-          );
-          return;
-        }
-
-        this.#draft = this.#draft
-          ? reconcileDraft(this.#draft, parsed)
+      #reconcileDraft(parsed: StageDocument) {
+        const source = this.#options.draft;
+        const previous = this.#sourceDraft === source ? this.#draft : source;
+        this.#sourceDraft = source;
+        this.#draft = previous
+          ? reconcileDraft(previous, parsed)
           : createDraft(parsed);
+        return this.#draft;
+      }
+
+      #renderDocument(
+        parsed: StageDocument,
+        lang: string | typeof nothing,
+        inline: boolean,
+        locale: View["locale"]
+      ) {
         const mode =
           this.#temporaryMode ??
           readPreference(this.ownerDocument.defaultView) ??
           findTheme(parsed.layout)?.default ??
           "system";
         const theme = resolveTheme(mode, this.#scheme?.matches ?? false);
+        const root = this.getRootNode();
+        const active =
+          root instanceof ShadowRoot
+            ? root.activeElement
+            : this.ownerDocument.activeElement;
+        const focusedChoices = this.contains(active)
+          ? active?.closest(".stage-field[data-kind=array]")
+          : null;
+        const previousForms =
+          this.#formDocumentId === parsed.id ? this.#forms : undefined;
+        const forms = new Map<string, FormState>();
         const view: View = {
-          draft: this.#draft,
+          active,
+          draft: this.#reconcileDraft(parsed),
           locale,
-          links,
+          links: this.#options.links,
           origin: this.ownerDocument.location?.origin ?? "null",
+          changeDraft: this.#changeDraft,
           emit: this.#emit,
+          formState: (id) => {
+            const state = previousForms?.get(id) ?? new FormState();
+            forms.set(id, state);
+            return state;
+          },
+          refresh: this.#requestRender,
           prefix: this.#prefix,
           mode,
           changeMode: this.#changeMode
@@ -362,6 +432,52 @@ export const defineSchemaStage = (): void => {
           ),
           this
         );
+        this.#forms = forms;
+        this.#formDocumentId = parsed.id;
+        restoreChoiceFocus(active, focusedChoices ?? null, root);
+      }
+
+      readonly #changeMode = (mode: ThemeMode) => {
+        const window = this.ownerDocument.defaultView;
+        try {
+          window?.localStorage.setItem(preferenceKey, mode);
+          this.#temporaryMode = null;
+          window?.dispatchEvent(new Event(preferenceKey));
+        } catch {
+          this.#temporaryMode = mode;
+          this.#requestRender();
+        }
+      };
+
+      #render() {
+        const {
+          inline = this.hasAttribute("inline"),
+          locale: language = this.getAttribute("locale") ?? undefined,
+          messages
+        } = this.#options;
+        const locale = stageLocale(language, messages);
+        const lang = language === undefined ? nothing : locale.lang;
+        const parsed = this.#parsed;
+        if (
+          !parsed ||
+          (inline &&
+            (parsed.layout.length !== 1 || parsed.layout[0].type !== "link"))
+        ) {
+          this.#forms.clear();
+          render(
+            inline
+              ? html`<span lang=${lang}
+                  >${locale.messages.invalidDocument}</span
+                >`
+              : html`<div lang=${lang} role="alert">
+                  ${locale.messages.invalidDocument}
+                </div>`,
+            this
+          );
+          return;
+        }
+
+        this.#renderDocument(parsed, lang, inline, locale);
       }
     }
   );
