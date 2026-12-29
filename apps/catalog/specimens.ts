@@ -1,0 +1,238 @@
+import { parseStageDocument } from "@schema-stage/core";
+import type { StageDocument, StageNode } from "@schema-stage/core";
+
+import choices from "../../examples/choices.json" with { type: "json" };
+import compact from "../../examples/compact.json" with { type: "json" };
+import controls from "../../examples/controls.json" with { type: "json" };
+import filtered from "../../examples/filtered.json" with { type: "json" };
+import matrix from "../../examples/matrix.json" with { type: "json" };
+import notes from "../../examples/notes.json" with { type: "json" };
+import schedule from "../../examples/schedule.json" with { type: "json" };
+import steps from "../../examples/steps.json" with { type: "json" };
+import timeline from "../../examples/timeline.json" with { type: "json" };
+import { messages } from "./locale.ts";
+import { spatialDocument } from "./spatial.ts";
+
+const [atlas, records, progress] = [matrix, filtered, steps].map(
+  parseStageDocument
+);
+
+const find = (
+  nodes: StageNode[],
+  type: StageNode["type"]
+): StageNode | undefined => {
+  for (const node of nodes) {
+    if (node.type === type) {
+      return node;
+    }
+    if (node.type === "group") {
+      const nested = find(node.children, type);
+      if (nested) {
+        return nested;
+      }
+    }
+  }
+  return undefined;
+};
+
+const example = (
+  document: StageDocument,
+  type: StageNode["type"],
+  id: string
+): StageDocument => {
+  const node = find(document.layout, type);
+  if (!node) {
+    throw new Error(`Missing example for ${type}.`);
+  }
+  return { ...document, id, layout: [node] };
+};
+
+const view = (
+  id: string,
+  events: string[],
+  ...layout: StageNode[]
+): StageDocument => ({
+  version: 1,
+  id,
+  events,
+  schema: atlas.schema,
+  data: atlas.data,
+  layout
+});
+
+const link = view("navigation", [], {
+  id: "guide",
+  type: "link",
+  label: messages.guide,
+  destination: "guide"
+});
+const table = example(records, "table", "with-rows");
+
+const slot = view("host-slot", [], {
+  type: "slot",
+  id: "preview",
+  fallback: messages.slotFallback
+});
+
+interface CatalogSpecimen {
+  id: string;
+  label: string;
+  variants: [[string, StageDocument], ...[string, StageDocument][]];
+}
+
+export const specimens: CatalogSpecimen[] = [
+  {
+    id: "text",
+    label: messages.text,
+    variants: [
+      [messages.heading, example(atlas, "text", "heading")],
+      [
+        messages.caption,
+        view("caption", [], {
+          id: "caption",
+          type: "text",
+          variant: "caption",
+          value: messages.captionText
+        })
+      ]
+    ]
+  },
+  {
+    id: "group",
+    label: messages.group,
+    variants: [
+      [messages.columns, example(atlas, "group", "columns")],
+      [
+        messages.disclosure,
+        view("disclosure", [], {
+          id: "group",
+          type: "group",
+          disclosure: { label: messages.criteria },
+          children: [
+            {
+              id: "criteria",
+              type: "text",
+              value: messages.criteriaText
+            }
+          ]
+        })
+      ]
+    ]
+  },
+  {
+    id: "metric",
+    label: messages.metric,
+    variants: [[messages.bound, example(atlas, "metric", "metric")]]
+  },
+  {
+    id: "status",
+    label: messages.status,
+    variants: [
+      [
+        messages.polite,
+        view("ready", [], {
+          id: "status",
+          type: "status",
+          label: messages.ready,
+          tone: "positive",
+          live: { mode: "polite", name: messages.progress }
+        })
+      ],
+      [
+        messages.alert,
+        view("failed", [], {
+          id: "status",
+          type: "status",
+          label: messages.expired,
+          tone: "negative",
+          live: { mode: "assertive", name: messages.problem }
+        })
+      ]
+    ]
+  },
+  {
+    id: "link",
+    label: messages.link,
+    variants: [
+      [messages.approved, link],
+      [messages.unavailable, { ...link, id: "no-link" }]
+    ]
+  },
+  {
+    id: "theme",
+    label: messages.theme,
+    variants: [[messages.themeModes, example(atlas, "theme", "theme")]]
+  },
+  {
+    id: "button",
+    label: messages.button,
+    variants: [
+      [messages.action, example(atlas, "button", "action")],
+      [
+        messages.pressed,
+        view("pressed", ["inspect"], {
+          id: "inspect",
+          type: "button",
+          label: messages.keepSelection,
+          event: "inspect",
+          pressed: true,
+          disabled: true
+        })
+      ]
+    ]
+  },
+  {
+    id: "grid",
+    label: messages.grid,
+    variants: [
+      [messages.matrix, example(atlas, "grid", "matrix-grid")],
+      [messages.currentStep, progress]
+    ]
+  },
+  {
+    id: "table",
+    label: messages.table,
+    variants: [
+      [messages.rows, table],
+      [
+        messages.empty,
+        {
+          ...table,
+          id: "empty-table",
+          layout: table.layout.map((node) =>
+            node.type === "table" ? { ...node, rows: [] } : node
+          )
+        }
+      ]
+    ]
+  },
+  {
+    id: "chart",
+    label: messages.chart,
+    variants: [[messages.selectable, example(atlas, "chart", "columns-chart")]]
+  },
+  {
+    id: "timeline",
+    label: messages.timeline,
+    variants: [
+      [messages.full, parseStageDocument(timeline)],
+      [messages.compact, parseStageDocument(compact)]
+    ]
+  },
+  {
+    id: "form",
+    label: messages.form,
+    variants: [
+      [messages.scalar, parseStageDocument(controls)],
+      [messages.choices, parseStageDocument(choices)],
+      [messages.notes, parseStageDocument(notes)],
+      [messages.localTime, parseStageDocument(schedule)]
+    ]
+  },
+  { id: "slot", label: messages.slot, variants: [[messages.fallback, slot]] },
+  {
+    id: "spatial",
+    label: messages.spatial,
+    variants: [[messages.terrain, spatialDocument]]
+  }
+];
