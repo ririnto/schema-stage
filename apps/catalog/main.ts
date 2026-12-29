@@ -2,7 +2,6 @@ import type { StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type { SchemaStageOptions } from "@schema-stage/web";
 
-import { shipmentDocument } from "../../examples/shipments.ts";
 import { locale, messages } from "./locale.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import { specimens } from "./specimens.ts";
@@ -151,12 +150,31 @@ window.addEventListener("hashchange", () => {
 });
 stage.addEventListener("stage-event", ({ detail }) => {
   report(detail);
-  if (detail.type === "row" && detail.event === "inspect-shipment") {
-    stage.options = {
-      ...stage.options,
-      document: shipmentDocument(locale, { selected: detail.row })
-    };
-    source.textContent = JSON.stringify(stage.options.document, null, 2);
+  if (detail.type !== "row" || detail.event !== "inspect-shipment") {
+    return;
   }
+  const document = currentSpecimen()?.variants[variants.selectedIndex]?.[1];
+  if (!document) {
+    return;
+  }
+  const next = {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "table" && node.id === detail.source
+        ? {
+            ...node,
+            rows: node.rows.map((row) => ({
+              ...row,
+              actions: row.actions?.map((action) => ({
+                ...action,
+                pressed: row.id === detail.row
+              }))
+            }))
+          }
+        : node
+    )
+  };
+  stage.options = { ...stage.options, document: next };
+  source.textContent = JSON.stringify(next, null, 2);
 });
 navigate();

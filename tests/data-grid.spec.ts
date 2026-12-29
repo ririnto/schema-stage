@@ -263,3 +263,41 @@ test("respects host focus outside a shadow root when an action is revoked", asyn
   ]);
   await expect(page.getByRole("button", { name: "Host action" })).toBeFocused();
 });
+
+test("applies a host column layout without changing row identity or the active filter", async ({
+  page
+}) => {
+  await page.goto("/apps/catalog/#data-grid");
+  const region = page.getByRole("region", { name: "Outbound shipments" });
+  await page.getByRole("searchbox", { name: "Filter rows" }).fill("SH-51003");
+  await region.getByRole("button", { name: "Cartons" }).press("Enter");
+  await page.getByLabel("Variant").selectOption({ label: "Priority columns" });
+  const headers = region.getByRole("columnheader");
+  await expect(headers).toHaveText([
+    /Shipment/u,
+    /Destination/u,
+    /Cartons/u,
+    /Status/u,
+    /Distribution centre/u,
+    "Actions"
+  ]);
+  const destination = region.getByRole("columnheader", { name: "Destination" });
+  await expect
+    .poll(async () => {
+      const bounds = await destination.boundingBox();
+      return bounds?.width;
+    })
+    .toBeGreaterThanOrEqual(228);
+  await expect(
+    region.getByRole("columnheader", { name: "Cartons" })
+  ).toHaveAttribute("aria-sort", "ascending");
+  const row = region.getByRole("row").filter({ hasText: "SH-51003" });
+  await expect(row.getByRole("cell").nth(1)).toHaveText("Daegu");
+  await expect(row.getByRole("cell").nth(2)).toHaveText("39");
+  await row.getByRole("button", { name: "Inspect" }).press("Enter");
+  await expect(row.getByRole("button", { name: "Inspect" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(destination).toBeVisible();
+});

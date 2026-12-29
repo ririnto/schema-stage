@@ -357,7 +357,21 @@ const leaf = z.discriminatedUnion("type", [
       ...common,
       type: z.literal("table"),
       title: label,
-      dataGrid: z.literal(true).optional(),
+      dataGrid: z
+        .union([
+          z.literal(true),
+          z.strictObject({
+            columns: z
+              .array(
+                z.strictObject({
+                  id: identifier,
+                  minWidth: z.int().min(96).max(960).optional()
+                })
+              )
+              .min(1)
+          })
+        ])
+        .optional(),
       columns: z.array(z.strictObject({ id: identifier, label })).min(1),
       rows: z.array(
         z.strictObject({

@@ -1,6 +1,7 @@
 import { parseStageDocument } from "@schema-stage/core";
 import meta from "@schema-stage/core/meta-schema.json" with { type: "json" };
 import schema from "@schema-stage/core/schema.json" with { type: "json" };
+import { renderStageMarkup } from "@schema-stage/web/server";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 
@@ -354,6 +355,58 @@ describe("host-controlled action pressed state", () => {
       }
     }
   );
+});
+
+const withGridColumns = (columns: { id: string; minWidth?: number }[]) => ({
+  ...base,
+  layout: [{ ...table, dataGrid: { columns } }]
+});
+
+describe("data grid column layout", () => {
+  it("accepts an order referencing declared column IDs and bounded widths", () => {
+    const document = withGridColumns([{ id: "a", minWidth: 240 }]);
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+  });
+
+  it("uses the same cell order in the server-rendered table", () => {
+    const document = {
+      ...base,
+      layout: [
+        {
+          ...table,
+          columns: [...table.columns, { id: "b", label: "B" }],
+          rows: [{ id: "row", cells: [{ value: 42 }, { value: 73 }] }],
+          dataGrid: { columns: [{ id: "b" }] }
+        }
+      ]
+    };
+    const markup = renderStageMarkup({ document }, "grid-layout");
+    expect(markup).toMatch(
+      /<th scope="col">B<\/th>\s*<th scope="col">A<\/th>/u
+    );
+    expect(markup).toMatch(
+      /data-label="B"[^>]*>\s*<span>73<\/span>[\s\S]*data-label="A"[^>]*>\s*<span>42<\/span>/u
+    );
+  });
+
+  it.each([95, 961, 96.5])(
+    "rejects invalid minimum column width %s",
+    (minWidth) => {
+      const document = withGridColumns([{ id: "a", minWidth }]);
+      expect(validate(document)).toBe(false);
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
+    }
+  );
+
+  it("rejects unknown or repeated column IDs", () => {
+    expect(() =>
+      parseStageDocument(withGridColumns([{ id: "missing" }]))
+    ).toThrow("Unknown data grid column missing.");
+    expect(() =>
+      parseStageDocument(withGridColumns([{ id: "a" }, { id: "a" }]))
+    ).toThrow(/Duplicate data grid column id/u);
+  });
 });
 
 describe("table cell actions", () => {
