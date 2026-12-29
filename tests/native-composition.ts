@@ -85,6 +85,9 @@ document.querySelector("#replace")?.addEventListener("click", () => {
     layout: [{ ...slot, fallback: "Unavailable" }]
   };
 });
+document.querySelector("#switch")?.addEventListener("click", () => {
+  widget.document = { ...widgetDocument, id: "next-widget" };
+});
 document.querySelector("#remove")?.addEventListener("click", () => {
   widget.remove();
 });

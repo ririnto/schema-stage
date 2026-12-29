@@ -9,7 +9,6 @@ import type {
 import { html, nothing } from "lit-html";
 import type { TemplateResult } from "lit-html";
 import { guard } from "lit-html/directives/guard.js";
-import { keyed } from "lit-html/directives/keyed.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { form } from "./form.js";
@@ -181,23 +180,20 @@ export const stageTemplate = (
   theme: ThemeMode
 ) => {
   const content = nodes(document.layout, view);
-  return keyed(
-    document.id,
-    inline
-      ? html`<span
-          class="schema-stage"
-          lang=${lang}
-          data-mode=${view.mode}
-          data-theme=${theme}
-          >${content}</span
-        >`
-      : html`<div
-          class="schema-stage"
-          lang=${lang}
-          data-mode=${view.mode}
-          data-theme=${theme}
-        >
-          ${content}
-        </div>`
-  );
+  return inline
+    ? html`<span
+        class="schema-stage"
+        lang=${lang}
+        data-mode=${view.mode}
+        data-theme=${theme}
+        >${content}</span
+      >`
+    : html`<div
+        class="schema-stage"
+        lang=${lang}
+        data-mode=${view.mode}
+        data-theme=${theme}
+      >
+        ${content}
+      </div>`;
 };
