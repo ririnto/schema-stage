@@ -14,8 +14,11 @@ import { CellRange } from "./cell-range.js";
 import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
 import { pivotView } from "./pivot-view.js";
-import { rowAction, table, tableCell } from "./presentation.js";
+import { displayValue, rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
+import { TreeNavigation } from "./tree-navigation.js";
+import { treeOf, treeRows } from "./tree-rows.js";
+import type { TreeRow } from "./tree-rows.js";
 
 type Grid = Extract<StageNode, { type: "table" }>;
 type Direction = "ascending" | "descending";
@@ -45,6 +48,7 @@ type Group = ReturnType<typeof groupTableRows>[number];
 type Row = Grid["rows"][number];
 type Entry =
   | { kind: "row"; row: Row }
+  | TreeRow
   | { kind: "group"; group: Group; column: string; label: string };
 
 const groupingOf = (node: Grid) =>
@@ -88,12 +92,18 @@ const sortRows = (
 
 const rowEntry = (row: Row): Entry => ({ kind: "row", row });
 
+interface RowProjection {
+  count: number;
+  entries: Entry[];
+  tree?: ReturnType<typeof treeRows>;
+}
+
 const projectRows = (
   node: Grid,
   state: DataGridState,
   sortIndex: number,
   view: TableView
-) => {
+): RowProjection => {
   const rows = filterRows(node.rows, state.query, view);
   const grouping = groupingOf(node);
   const collator = new Intl.Collator(view.locale.lang, {
@@ -103,10 +113,23 @@ const projectRows = (
   const sign = state.sort?.direction === "descending" ? -1 : 1;
   const order = (left: Group["value"], right: Group["value"]) =>
     sign * compare(left, right, collator);
+  const sorted = (siblings: Row[]) =>
+    sortIndex === -1
+      ? siblings
+      : sortRows(siblings, sortIndex, order, view.draft);
+  if (treeOf(node)) {
+    const filtered = state.query.trim() !== "";
+    const tree = treeRows(
+      node.rows,
+      filtered ? rows : undefined,
+      filtered,
+      state.tree.toggles(state.query),
+      sorted
+    );
+    return { count: tree.count, entries: tree.entries, tree };
+  }
   if (!grouping) {
-    const sorted =
-      sortIndex === -1 ? rows : sortRows(rows, sortIndex, order, view.draft);
-    return { count: rows.length, entries: sorted.map(rowEntry) };
+    return { count: rows.length, entries: sorted(rows).map(rowEntry) };
   }
   const groups = groupTableRows(node.columns, rows, grouping, view.draft);
   const sortGroups = state.sort?.column === grouping.column;
@@ -124,10 +147,7 @@ const projectRows = (
       if (!state.expanded.has(group.id)) {
         return [header];
       }
-      const members =
-        sortIndex === -1 || sortGroups
-          ? group.rows
-          : sortRows(group.rows, sortIndex, order, view.draft);
+      const members = sortGroups ? group.rows : sorted(group.rows);
       return [header, ...members.map(rowEntry)];
     }
   );
@@ -140,6 +160,7 @@ export class DataGridState {
   hidden = new Set<string>();
   pivotPage = 0;
   readonly cellRange: CellRange;
+  readonly tree: TreeNavigation;
   expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
   #observer?: ResizeObserver;
@@ -155,6 +176,7 @@ export class DataGridState {
     sortIndex: number;
     direction?: Direction;
     expanded: DataGridState["expanded"];
+    treeToggles?: ReadonlySet<string>;
     result: ReturnType<typeof projectRows>;
   };
 
@@ -170,24 +192,27 @@ export class DataGridState {
 
   constructor(refresh: () => void) {
     this.#refresh = refresh;
-    this.cellRange = new CellRange(refresh, (index) => {
-      const viewport = this.#viewport;
-      const size =
-        this.#rowSize ||
-        viewport?.querySelector("thead")?.getBoundingClientRect().height;
-      if (!viewport || size === undefined || size === 0) {
-        return;
-      }
-      const top = index * size;
-      const bottom = (index + 2) * size - viewport.clientHeight;
-      if (top < viewport.scrollTop) {
-        viewport.scrollTop = top;
-      } else if (bottom > viewport.scrollTop) {
-        viewport.scrollTop = bottom;
-      }
-      this.measure();
-    });
+    this.cellRange = new CellRange(refresh, this.#revealRow);
+    this.tree = new TreeNavigation(refresh, this.#revealRow);
   }
+
+  readonly #revealRow = (index: number) => {
+    const viewport = this.#viewport;
+    const size =
+      this.#rowSize ||
+      viewport?.querySelector("thead")?.getBoundingClientRect().height;
+    if (!viewport || size === undefined || size === 0) {
+      return;
+    }
+    const top = index * size;
+    const bottom = (index + 2) * size - viewport.clientHeight;
+    if (top < viewport.scrollTop) {
+      viewport.scrollTop = top;
+    } else if (bottom > viewport.scrollTop) {
+      viewport.scrollTop = bottom;
+    }
+    this.measure();
+  };
 
   readonly attach = (element?: Element) => {
     this.#observer?.disconnect();
@@ -299,10 +324,14 @@ export class DataGridState {
       ({ id }) => id === this.sort?.column
     );
     const direction = this.sort?.direction;
+    const treeToggles = treeOf(node)
+      ? this.tree.toggles(this.query)
+      : undefined;
     const previous = this.#projection;
     if (
       previous?.node === node &&
       previous.expanded === this.expanded &&
+      previous.treeToggles === treeToggles &&
       previous.draft === view.draft &&
       previous.locale === view.locale &&
       previous.query === this.query &&
@@ -315,6 +344,7 @@ export class DataGridState {
     this.#projection = {
       node,
       expanded: this.expanded,
+      treeToggles,
       draft: view.draft,
       locale: view.locale,
       query: this.query,
@@ -340,20 +370,25 @@ const sortMarks = { ascending: "↑", descending: "↓" };
 const layoutColumns = (node: Grid) => {
   const layout =
     typeof node.dataGrid === "object" && "columns" in node.dataGrid
-      ? node.dataGrid.columns
+      ? (node.dataGrid.columns ?? [])
       : [];
   const byId = new Map(
     layout.map(({ id, minWidth }, order) => [id, { order, minWidth }])
   );
-  const columns = node.columns.map((column, index) => ({
-    ...column,
-    index,
-    ...byId.get(column.id)
-  }));
-  columns.sort(
-    (left, right) =>
-      (left.order ?? columns.length) - (right.order ?? columns.length)
-  );
+  const hierarchy = treeOf(node)?.column;
+  const columns = node.columns.map((column, index) => {
+    const specified = byId.get(column.id);
+    return {
+      ...column,
+      index,
+      order: specified?.order,
+      minWidth:
+        specified?.minWidth ?? (column.id === hierarchy ? 192 : undefined)
+    };
+  });
+  const priority = (column: (typeof columns)[number]) =>
+    column.id === hierarchy ? -1 : (column.order ?? columns.length);
+  columns.sort((left, right) => priority(left) - priority(right));
   return columns;
 };
 
@@ -421,6 +456,143 @@ const groupRow = (
   </tr>`;
 };
 
+const gridRole = (
+  tree: RowProjection["tree"],
+  range: CellRange | undefined
+) => {
+  if (tree) {
+    return "treegrid";
+  }
+  return range ? "grid" : nothing;
+};
+
+const treeTabIndex = (entry: TreeRow | undefined, active: string | undefined) =>
+  entry === undefined ? nothing : Number(entry.row.id === active) - 1;
+
+const treeLabel = (
+  { row, expanded, level }: TreeRow,
+  cell: Row["cells"][number],
+  source: string,
+  tree: TreeNavigation,
+  view: TableView
+) => {
+  const name =
+    displayValue(view.draft, cell.value, view.locale).trim() || row.id;
+  const label = view.locale.messages.gridTreeToggle(expanded === true, name);
+  return html`<div
+    class="stage-data-tree-label"
+    style=${styleMap({ "--stage-tree-indent": String(Math.min(level - 1, 5)) })}
+  >
+    ${
+      expanded === undefined
+        ? html`<span class="stage-data-tree-leaf" aria-hidden="true"></span>`
+        : html`<button
+            type="button"
+            data-tree-toggle
+            tabindex="-1"
+            aria-expanded=${expanded}
+            aria-label=${label}
+            @click=${() => {
+              tree.toggle(row.id);
+            }}
+          >
+            <span aria-hidden="true">${expanded ? "▾" : "▸"}</span>
+          </button>`
+    }
+    ${tableCell(cell, row.id, source, view)}
+  </div>`;
+};
+
+const gridColumnsTool = (
+  columns: ReturnType<typeof layoutColumns>,
+  visible: ReturnType<typeof layoutColumns>,
+  fixedColumn: string | undefined,
+  state: DataGridState,
+  messages: TableView["locale"]["messages"]
+) =>
+  html`<div class="stage-data-tools">
+    ${gridFilter(state, messages.gridFilter)}
+    ${
+      columns.length > 1
+        ? html`<details>
+            <summary>${messages.gridColumns}</summary>
+            <div class="stage-data-columns">
+              ${repeat(
+                columns,
+                (column) => column.id,
+                (column) => {
+                  const checked = visible.includes(column);
+                  return html`<label>
+                    <input
+                      type="checkbox"
+                      .checked=${live(checked)}
+                      ?disabled=${column.id === fixedColumn || (checked && visible.length === 1)}
+                      @change=${(event: Event) => {
+                        if (event.currentTarget instanceof HTMLInputElement) {
+                          if (event.currentTarget.checked) {
+                            state.hidden.delete(column.id);
+                          } else {
+                            state.hidden.add(column.id);
+                            if (state.sort?.column === column.id) {
+                              state.sort = undefined;
+                            }
+                          }
+                          state.resetScroll();
+                        }
+                      }}
+                    />
+                    ${column.label}
+                  </label>`;
+                }
+              )}
+            </div>
+          </details>`
+        : nothing
+    }
+  </div>`;
+
+const enabledRange = (node: Grid, state: DataGridState) => {
+  if (
+    typeof node.dataGrid === "object" &&
+    "cellRange" in node.dataGrid &&
+    node.dataGrid.cellRange
+  ) {
+    return state.cellRange;
+  }
+  state.cellRange.reset();
+  return undefined;
+};
+
+const gridTreeHelp = (
+  tree: RowProjection["tree"],
+  id: string,
+  messages: TableView["locale"]["messages"]
+) =>
+  tree
+    ? html`<p class="stage-data-tree-help" id=${id}>
+        ${messages.gridTreeHelp}
+      </p>`
+    : nothing;
+
+const gridRangeFooter = (
+  help: string,
+  bounds: ReturnType<CellRange["update"]>["bounds"],
+  { messages, number }: TableView["locale"]
+) =>
+  html`<div class="stage-data-range-footer">
+    <span id=${help}>${messages.gridRangeHelp}</span>
+    <span role="status">
+      ${
+        bounds
+          ? messages.gridRangeCount(
+              number(bounds.bottom - bounds.top + 1),
+              number(bounds.last - bounds.first + 1)
+            )
+          : messages.gridRangeEmpty
+      }
+    </span>
+  </div>`;
+
 const dataGrid = (
   node: Grid,
   id: string,
@@ -430,76 +602,40 @@ const dataGrid = (
   const { locale, emit } = view;
   const { messages, number } = locale;
   const columns = layoutColumns(node);
-  const shown = columns.filter(({ id: column }) => !state.hidden.has(column));
+  const hierarchy = treeOf(node);
+  const shown = columns.filter(
+    ({ id: column }) =>
+      column === hierarchy?.column || !state.hidden.has(column)
+  );
   const visible = shown.length ? shown : columns.slice(0, 1);
-  const { count: matched, entries } = state.rows(node, view);
+  const { count: matched, entries, tree } = state.rows(node, view);
   const { start, end, rowSize } = state.window(entries.length);
+  state.tree.update(tree);
+  const treeTabStop = state.tree.tabStop(start, end);
   const grouping = groupingOf(node);
   const labels = new Map(columns.map((column) => [column.id, column.label]));
   const count = visible.length + Number(node.actionsLabel !== undefined);
-  const range =
-    typeof node.dataGrid === "object" &&
-    "cellRange" in node.dataGrid &&
-    node.dataGrid.cellRange
-      ? state.cellRange
-      : undefined;
-  if (!range) {
-    state.cellRange.reset();
-  }
+  const range = enabledRange(node, state);
   const selection = range?.update(entries, visible, start, end);
   const bounds = selection?.bounds;
   const help = `${id}-cell-range-help`;
+  const treeHelp = `${id}-tree-help`;
+  const describedBy = [tree && treeHelp, range && help]
+    .filter(Boolean)
+    .join(" ");
   return html`<section class="stage-data-grid">
     <h2 id=${id}>${node.title}</h2>
-    <div class="stage-data-tools">
-      ${gridFilter(state, messages.gridFilter)}
-      ${
-        columns.length > 1
-          ? html`<details>
-              <summary>${messages.gridColumns}</summary>
-              <div class="stage-data-columns">
-                ${repeat(
-                  columns,
-                  (column) => column.id,
-                  (column) => {
-                    const checked = visible.includes(column);
-                    return html`<label>
-                      <input
-                        type="checkbox"
-                        .checked=${live(checked)}
-                        ?disabled=${checked && visible.length === 1}
-                        @change=${(event: Event) => {
-                          if (event.currentTarget instanceof HTMLInputElement) {
-                            if (event.currentTarget.checked) {
-                              state.hidden.delete(column.id);
-                            } else {
-                              state.hidden.add(column.id);
-                              if (state.sort?.column === column.id) {
-                                state.sort = undefined;
-                              }
-                            }
-                            state.resetScroll();
-                          }
-                        }}
-                      />
-                      ${column.label}
-                    </label>`;
-                  }
-                )}
-              </div>
-            </details>`
-          : nothing
-      }
-    </div>
+    ${gridColumnsTool(columns, visible, hierarchy?.column, state, messages)}
     ${gridViewport(
       id,
       state,
       html`
         <table
           aria-labelledby=${id}
-          role=${range ? "grid" : nothing}
+          role=${gridRole(tree, range)}
+          @focusin=${tree && state.tree.focusIn}
           aria-multiselectable=${range ? "true" : nothing}
-          aria-describedby=${range ? help : nothing}
+          aria-describedby=${describedBy || nothing}
           aria-rowcount=${entries.length + 1}
           style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
         >
@@ -572,7 +708,17 @@ const dataGrid = (
                   return groupRow(entry, rowIndex, count, labels, state, view);
                 }
                 const { row } = entry;
-                return html`<tr aria-rowindex=${rowIndex} data-row=${row.id}>
+                const branch = "level" in entry ? entry : undefined;
+                return html`<tr
+                  aria-rowindex=${rowIndex}
+                  data-row=${row.id}
+                  ?data-tree-row=${branch !== undefined}
+                  tabindex=${treeTabIndex(branch, treeTabStop)}
+                  aria-level=${branch?.level ?? nothing}
+                  aria-posinset=${branch?.position ?? nothing}
+                  aria-setsize=${branch?.siblings ?? nothing}
+                  aria-expanded=${branch?.expanded ?? nothing}
+                >
                   ${repeat(
                     visible,
                     (column) => column.id,
@@ -588,7 +734,17 @@ const dataGrid = (
                         aria-selected=${selectable?.selected(row.id, column) ?? nothing}
                       >
                         <div class="stage-data-cell">
-                          ${tableCell(cell, row.id, node.id, view)}
+                          ${
+                            branch && column === hierarchy?.column
+                              ? treeLabel(
+                                  branch,
+                                  cell,
+                                  node.id,
+                                  state.tree,
+                                  view
+                                )
+                              : tableCell(cell, row.id, node.id, view)
+                          }
                         </div>
                       </td>`;
                     }
@@ -622,25 +778,11 @@ const dataGrid = (
       `,
       grouping !== undefined,
       range,
-      selection?.hasTabStop
+      (selection?.hasTabStop ?? false) || treeTabStop !== undefined,
+      tree ? { id: node.id, navigation: state.tree } : undefined
     )}
-    ${
-      range
-        ? html`<div class="stage-data-range-footer">
-            <span id=${help}>${messages.gridRangeHelp}</span>
-            <span role="status"
-              >${
-                bounds
-                  ? messages.gridRangeCount(
-                      number(bounds.bottom - bounds.top + 1),
-                      number(bounds.last - bounds.first + 1)
-                    )
-                  : messages.gridRangeEmpty
-              }</span
-            >
-          </div>`
-        : nothing
-    }
+    ${gridTreeHelp(tree, treeHelp, messages)}
+    ${range ? gridRangeFooter(help, bounds, locale) : nothing}
     <p class="stage-data-count" role="status">
       ${
         matched
@@ -661,6 +803,7 @@ export const tableView = (
   if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
     const state = view.dataGridState?.(node.id);
     state?.cellRange.reset();
+    state?.tree.update();
     return pivotView(node, node.dataGrid.pivot, id, view, state);
   }
   if (node.dataGrid !== undefined && view.dataGridState) {
@@ -675,6 +818,16 @@ export const tableView = (
     cells: columns.map(({ index }) => row.cells[index])
   });
   const grouping = groupingOf(node);
+  const hierarchy = treeOf(node);
+  const rows = hierarchy
+    ? treeRows(
+        node.rows,
+        node.rows,
+        true,
+        new Set(),
+        (siblings) => siblings
+      ).entries.map(({ row }) => row)
+    : node.rows;
   const labels = new Map(columns.map((column) => [column.id, column.label]));
   const sections = grouping
     ? labelDimension(
@@ -696,7 +849,7 @@ export const tableView = (
     {
       ...node,
       columns,
-      rows: sections ? node.rows : node.rows.map(orderCells)
+      rows: sections ? rows : rows.map(orderCells)
     },
     view,
     sections

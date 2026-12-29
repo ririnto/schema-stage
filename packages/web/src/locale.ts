@@ -48,6 +48,10 @@ const english = {
   pivotNext: "Next columns",
   pivotColumnPage: (first: string, last: string, total: string) =>
     `Columns ${first}–${last} of ${total}`,
+  gridTreeHelp:
+    "With a row focused, use Up and Down to move, Right to expand or enter a branch, and Left to collapse or go to its parent.",
+  gridTreeToggle: (expanded: boolean, label: string) =>
+    expanded ? `Collapse ${label}` : `Expand ${label}`,
   gridRangeHelp:
     "Use arrow keys to move and Shift with arrow keys to extend. You can also drag across cells.",
   gridRangeEmpty: "No cells selected",
@@ -114,6 +118,10 @@ const korean: SchemaStageMessages = {
   pivotNext: "다음 열",
   pivotColumnPage: (first, last, total) =>
     `전체 ${total}개 열 중 ${first}–${last}열`,
+  gridTreeHelp:
+    "행에 초점을 둔 상태에서 위·아래 방향키로 이동하고, 오른쪽으로 펼치거나 하위로, 왼쪽으로 접거나 상위로 이동하세요.",
+  gridTreeToggle: (expanded, label) =>
+    expanded ? `${label} 접기` : `${label} 펼치기`,
   gridRangeHelp:
     "방향키로 이동하고 Shift와 방향키로 범위를 확장하세요. 셀을 드래그할 수도 있습니다.",
   gridRangeEmpty: "선택된 셀이 없습니다",

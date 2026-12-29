@@ -115,7 +115,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="unmount">Unmount Vue</button>
       <button type="button" id="group-grid">Group Vue records</button>
       <button type="button" id="pivot-grid">Pivot Vue records</button>
-      <button type="button" id="range-grid">Select Vue stock ranges</button>`);
+      <button type="button" id="range-grid">Select Vue stock ranges</button>
+      <button type="button" id="tree-grid">Show Vue stock hierarchy</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -220,5 +221,34 @@ for (const consumer of ["React", "Vue"]) {
     await host.getByRole("searchbox").fill("Held");
     await expect(grid.getByRole("gridcell", { selected: true })).toHaveCount(0);
     await expect(host.getByText("No cells selected")).toBeVisible();
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`navigates stock hierarchy through the installed ${consumer} consumer`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Show ${consumer} stock hierarchy` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("treegrid", { name: "Stock hierarchy" });
+    const root = grid.getByRole("row", { expanded: false });
+    await root.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(root).toHaveCount(0);
+    const held = grid.getByRole("row", { name: "Held 3" });
+    await expect(held).toHaveAttribute("aria-level", "2");
+    await grid.getByRole("button", { name: "Quantity" }).click();
+    await expect(held).toHaveAttribute("aria-posinset", "1");
+    await host.getByRole("searchbox", { name: "Filter rows" }).fill("Held");
+    const ancestor = grid.getByRole("row", { expanded: true });
+    await expect(ancestor).toHaveAttribute("aria-level", "1");
+    await expect(grid).toHaveAttribute("aria-rowcount", "3");
+    await held.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(ancestor).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(held).toHaveCount(0);
   });
 }

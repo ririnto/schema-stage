@@ -262,6 +262,11 @@ const gridPivot = z.strictObject({
   summary: gridSummary
 });
 
+const gridTree = z.strictObject({
+  column: identifier.describe("The visible column that presents the hierarchy.")
+});
+
+export type DataGridTree = z.infer<typeof gridTree>;
 export type DataGridGrouping = z.infer<typeof gridGrouping>;
 export type DataGridPivot = z.infer<typeof gridPivot>;
 export type DataGridSummary = z.infer<typeof gridSummary>;
@@ -396,6 +401,11 @@ const leaf = z.discriminatedUnion("type", [
             cellRange: z.literal(true).optional()
           }),
           z.strictObject({ cellRange: z.literal(true) }),
+          z.strictObject({
+            tree: gridTree,
+            columns: gridColumns.optional(),
+            cellRange: z.literal(true).optional()
+          }),
           z.strictObject({ pivot: gridPivot })
         ])
         .optional(),
@@ -403,12 +413,40 @@ const leaf = z.discriminatedUnion("type", [
       rows: z.array(
         z.strictObject({
           id: identifier,
+          parent: identifier
+            .optional()
+            .describe("The ID of this row’s parent in a data grid tree."),
           cells: z.array(tableCell),
           actions: z.array(z.strictObject(action)).optional()
         })
       ),
       actionsLabel: label.optional(),
       empty: label.optional()
+    })
+    .meta({
+      if: {
+        type: "object",
+        required: ["dataGrid"],
+        properties: {
+          dataGrid: {
+            type: "object",
+            required: ["tree"],
+            properties: { tree: {} }
+          }
+        }
+      },
+      else: {
+        type: "object",
+        properties: {
+          rows: {
+            type: "array",
+            items: {
+              type: "object",
+              not: { required: ["parent"], properties: { parent: {} } }
+            }
+          }
+        }
+      }
     })
     .describe("Display rows with optional cell actions and an actions column."),
   z

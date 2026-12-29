@@ -194,3 +194,104 @@ export const shipmentPivotDocument = (
     )
   };
 };
+
+const hierarchyLabels = {
+  en: {
+    title: "Fulfilment routes",
+    empty: "No fulfilment routes are available.",
+    path: "Centre, route or shipment",
+    route: (name: string) => `Route to ${name}`
+  },
+  ko: {
+    title: "물류 센터별 배송 경로",
+    empty: "표시할 배송 경로가 없습니다.",
+    path: "센터, 경로 또는 배송",
+    route: (name: string) => `${name}행 경로`
+  }
+};
+
+const shipmentTreeRows = (
+  node: Table,
+  rows: Shipment[],
+  scope: keyof typeof labels
+): Table["rows"] => {
+  const copy = labels[scope];
+  const groups = new Map<
+    string,
+    { title: string; parent?: string; cartons: number }
+  >();
+  const branch = (
+    id: string,
+    title: string,
+    cartons: number,
+    parent?: string
+  ) => {
+    const existing = groups.get(id);
+    if (existing) {
+      existing.cartons += cartons;
+    } else {
+      groups.set(id, { title, cartons, parent });
+    }
+  };
+  const shipments = node.rows.map((row, index) => {
+    const { hub, destination, cartons } = rows[index];
+    const centre = `centre-${hub}`;
+    const route = `route-${hub}-${destination}`;
+    branch(centre, copy.hubs[hub], cartons);
+    branch(
+      route,
+      hierarchyLabels[scope].route(copy.destinations[destination]),
+      cartons,
+      centre
+    );
+    return {
+      ...row,
+      parent: route,
+      cells: [row.cells[0], row.cells[1], row.cells[4]]
+    };
+  });
+  const branches = [...groups.entries()].map(
+    ([id, { title, cartons, parent }]) => ({
+      id,
+      ...(parent === undefined ? {} : { parent }),
+      cells: [{ value: title }, { value: "" }, { value: cartons }]
+    })
+  );
+  return [...branches, ...shipments];
+};
+
+export const shipmentHierarchyDocument = (
+  locale: keyof typeof labels,
+  rows = initialShipments
+): StageDocument => {
+  const source = shipmentDocument(locale, { rows });
+  const copy = hierarchyLabels[locale];
+  return {
+    ...source,
+    id: "shipment-hierarchy",
+    layout: source.layout.map((node) =>
+      node.type === "table"
+        ? {
+            ...node,
+            title: copy.title,
+            empty: rows.length === 0 ? copy.empty : node.empty,
+            columns: [
+              { id: "shipment", label: copy.path },
+              { id: "status", label: labels[locale].status },
+              { id: "cartons", label: labels[locale].cartons }
+            ],
+            dataGrid: {
+              tree: { column: "shipment" },
+              columns: [
+                { id: "shipment", minWidth: 248 },
+                { id: "status", minWidth: 150 },
+                { id: "cartons", minWidth: 96 }
+              ],
+              cellRange: true
+            },
+            rows: shipmentTreeRows(node, rows, locale)
+          }
+        : node
+    )
+  };
+};

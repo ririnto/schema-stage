@@ -1411,3 +1411,43 @@ schema-stage {
 schema-stage[hidden] {
   display: none;
 }
+
+.stage-data-tree-label {
+  display: flex;
+  align-items: center;
+  gap: var(--stage-space-1);
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding-inline-start: min(
+    calc(var(--stage-tree-indent) * 0.8rem),
+    max(0px, calc(100% - 6rem))
+  );
+}
+
+.stage-data-tree-label > :is(span, time, a, button:not([data-tree-toggle])) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-data-tree-leaf {
+  flex: 0 0 var(--stage-target);
+}
+
+.schema-stage .stage-data-tree-label > [data-tree-toggle] {
+  flex: 0 0 var(--stage-target);
+  block-size: var(--stage-target);
+  padding: 0;
+  color: var(--stage-accent);
+}
+
+.stage-data-grid tr[data-tree-row]:focus > :first-child {
+  outline: 2px solid var(--stage-accent);
+  outline-offset: -2px;
+}
+
+.stage-data-tree-help {
+  margin-block: var(--stage-space-2) 0;
+  color: var(--stage-muted);
+  font-size: 0.8125rem;
+}

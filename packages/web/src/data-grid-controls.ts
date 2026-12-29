@@ -6,6 +6,7 @@ import { styleMap } from "lit-html/directives/style-map.js";
 
 import type { CellRange } from "./cell-range.js";
 import type { DataGridState } from "./data-grid.js";
+import type { TreeNavigation } from "./tree-navigation.js";
 
 export const gridFilter = (
   state: DataGridState,
@@ -27,23 +28,35 @@ export const gridFilter = (
     />
   </label>`;
 
+const gridKeyboard = (range?: CellRange, tree?: TreeNavigation) => {
+  if (tree && range) {
+    return (event: KeyboardEvent) => {
+      tree.keyDown(event);
+      range.keyDown(event);
+    };
+  }
+  return tree?.keyDown ?? range?.keyDown;
+};
+
 export const gridViewport = (
   id: string,
   state: DataGridState | undefined,
   content: TemplateResult,
   grouped = false,
   range?: CellRange,
-  hasTabStop = false
+  hasTabStop = false,
+  tree?: { id: string; navigation: TreeNavigation }
 ) =>
   html`<div
     class="stage-data-viewport"
     ?data-grouped=${grouped}
+    data-tree-id=${tree?.id ?? nothing}
     role="region"
     aria-labelledby=${id}
     tabindex=${hasTabStop ? -1 : 0}
     ${ref(state?.attach)}
     @scroll=${state?.measure}
-    @keydown=${range?.keyDown}
+    @keydown=${gridKeyboard(range, tree?.navigation)}
     @focusin=${range?.focusIn}
     @pointerdown=${range?.pointerDown}
     @pointermove=${range?.pointerMove}

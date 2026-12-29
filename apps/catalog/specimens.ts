@@ -10,6 +10,7 @@ import notes from "../../examples/notes.json" with { type: "json" };
 import schedule from "../../examples/schedule.json" with { type: "json" };
 import {
   shipmentDocument,
+  shipmentHierarchyDocument,
   shipmentPivotDocument
 } from "../../examples/shipments.ts";
 import steps from "../../examples/steps.json" with { type: "json" };
@@ -235,6 +236,7 @@ export const specimens: CatalogSpecimen[] = [
     variants: [
       [messages.shipments, shipments],
       [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
+      [messages.shipmentHierarchy, shipmentHierarchyDocument(locale)],
       [messages.shipmentRange, shipmentDocument(locale, { cellRange: true })],
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],

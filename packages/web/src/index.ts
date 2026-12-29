@@ -117,11 +117,25 @@ const restoreChoiceFocus = (
   }
 };
 
+const gridAncestorRecovery = (
+  active: Element | null,
+  viewport: Element | null,
+  states: ReadonlyMap<string, DataGridState>
+) => {
+  const treeId =
+    viewport instanceof HTMLElement ? viewport.dataset.treeId : undefined;
+  const treeRow = active?.closest<HTMLElement>("[data-tree-row]")?.dataset.row;
+  return treeId !== undefined && treeRow !== undefined
+    ? states.get(treeId)?.tree.recovery(treeRow)
+    : undefined;
+};
+
 const restoreGridFocus = (
   previous: Element | null,
   region: Element | null,
   root: Node,
-  wasRangeCell: boolean
+  focusedSelector: string | undefined,
+  recoverAncestor?: (viewport: HTMLElement) => void
 ) => {
   const viewport =
     region?.matches(".stage-data-viewport") === true
@@ -141,16 +155,19 @@ const restoreGridFocus = (
   if (current !== previous && !focusFellBack) {
     return;
   }
-  const rangeCellChanged =
-    wasRangeCell && !previous.matches("[data-range-column]");
+  const focusModeChanged =
+    focusedSelector !== undefined && !previous.matches(focusedSelector);
   const target =
     region?.contains(previous) === true &&
-    !rangeCellChanged &&
+    !focusModeChanged &&
     !previous.matches(":disabled")
       ? previous
       : viewport;
   if (target !== current) {
     target.focus({ preventScroll: true });
+  }
+  if (target === viewport) {
+    recoverAncestor?.(viewport);
   }
 };
 
@@ -371,7 +388,15 @@ export const defineSchemaStage = (): void => {
           active,
           ".stage-data-viewport, .stage-pivot"
         );
-        const wasRangeCell = active?.matches("td[data-range-column]") === true;
+        const focusedSelector = [
+          "td[data-range-column]",
+          "tr[data-tree-row]"
+        ].find((selector) => active?.matches(selector) === true);
+        const recoverAncestor = gridAncestorRecovery(
+          active,
+          focusedGrid,
+          this.#dataGrids
+        );
         const { timeline, slots } = this.#options;
         const sameView = this.#viewDocumentId === parsed.id;
         const dataGrids = new Map<string, DataGridState>();
@@ -426,7 +451,13 @@ export const defineSchemaStage = (): void => {
         this.#viewDocumentId = parsed.id;
         this.#part.setConnected(true);
         restoreChoiceFocus(active, focusedChoices, root);
-        restoreGridFocus(active, focusedGrid, root, wasRangeCell);
+        restoreGridFocus(
+          active,
+          focusedGrid,
+          root,
+          focusedSelector,
+          recoverAncestor
+        );
       }
 
       readonly #changeMode = (mode: ThemeMode) => {
