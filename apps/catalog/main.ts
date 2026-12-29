@@ -1,0 +1,126 @@
+import { defineSchemaStage } from "@schema-stage/web";
+import type { SchemaStageOptions } from "@schema-stage/web";
+
+import { locale, messages } from "./locale.ts";
+import { specimens } from "./specimens.ts";
+
+import "@schema-stage/web/style.css";
+import "./style.css";
+
+const element = (id: string) => {
+  const found = document.querySelector(`#${id}`);
+  if (!(found instanceof HTMLElement)) {
+    throw new TypeError(`Missing catalog element: ${id}`);
+  }
+  return found;
+};
+
+const navigation = element("components");
+const title = element("page-title");
+const overview = element("overview");
+const gallery = element("gallery");
+const specimen = element("specimen");
+const preview = element("preview");
+const variants = document.querySelector("select");
+const stage = document.querySelector("schema-stage");
+const output = document.querySelector("output");
+const source = element("source");
+const eventPlaceholder = element("event-placeholder");
+if (!variants || !stage || !output) {
+  throw new Error("The catalog needs its specimen controls.");
+}
+
+document.documentElement.lang = locale;
+document.title = `Schema Stage · ${messages.catalog}`;
+element("catalog-title").textContent = messages.catalog;
+element("introduction").textContent = messages.intro;
+element("variant-label").textContent = messages.variant;
+element("source-label").textContent = messages.document;
+element("event-label").textContent = messages.event;
+eventPlaceholder.textContent = messages.noEvent;
+navigation.setAttribute("aria-label", messages.components);
+defineSchemaStage();
+
+const createLink = (hash: string, label: string) => {
+  const link = document.createElement("a");
+  link.href = hash;
+  link.textContent = label;
+  return link;
+};
+
+navigation.append(createLink("#overview", messages.overview));
+for (const { id, label, variants: previews } of specimens) {
+  navigation.append(createLink(`#${id}`, label));
+  const item = document.createElement("li");
+  const link = createLink(`#${id}`, label);
+  const examples = document.createElement("span");
+  examples.textContent = previews.map(([name]) => name).join(" · ");
+  link.append(examples);
+  item.append(link);
+  gallery.append(item);
+}
+
+const show = (selected: (typeof specimens)[number]) => {
+  const [, document] =
+    selected.variants[variants.selectedIndex] ?? selected.variants[0];
+  const options: SchemaStageOptions = { document, locale };
+  if (document.id === "navigation") {
+    options.links = new Map([
+      [
+        "guide",
+        {
+          href: "https://github.com/ririnto/schema-stage/blob/main/docs/contract.md"
+        }
+      ]
+    ]);
+  }
+  output.value = "";
+  eventPlaceholder.hidden = false;
+  source.textContent = JSON.stringify(document, null, 2);
+  stage.options = options;
+};
+
+const currentSpecimen = () =>
+  specimens.find(({ id }) => `#${id}` === location.hash);
+
+const navigate = () => {
+  const selected = currentSpecimen();
+  const active = selected?.id ?? "overview";
+  title.textContent = selected?.label ?? messages.catalog;
+  overview.hidden = selected !== undefined;
+  specimen.hidden = selected === undefined;
+  for (const link of navigation.querySelectorAll("a")) {
+    if (link.hash === `#${active}`) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  }
+  if (selected) {
+    if (!stage.isConnected) {
+      preview.append(stage);
+    }
+    variants.replaceChildren(
+      ...selected.variants.map(([label]) => new Option(label))
+    );
+    show(selected);
+  } else {
+    stage.remove();
+  }
+};
+
+variants.addEventListener("change", () => {
+  const selected = currentSpecimen();
+  if (selected) {
+    show(selected);
+  }
+});
+window.addEventListener("hashchange", () => {
+  navigate();
+  title.focus();
+});
+stage.addEventListener("stage-event", (event) => {
+  eventPlaceholder.hidden = true;
+  output.value = JSON.stringify(event.detail, null, 2);
+});
+navigate();

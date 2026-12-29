@@ -11,6 +11,7 @@
     "check:typecheck": "run-p check:typecheck:*",
     "check:typecheck:root": "tsc",
     "check:typecheck:demo": "tsc -p apps/demo",
+    "check:typecheck:catalog": "tsc -p apps/catalog",
     "check:typecheck:viewer": "tsc -p apps/viewer",
     "check:test": "run-s check:test:*",
     "check:test:unit": "vitest run tests/*.test.ts",

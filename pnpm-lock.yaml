@@ -336,6 +336,19 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
 
+  apps/catalog:
+    dependencies:
+      '@schema-stage/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@schema-stage/web':
+        specifier: workspace:*
+        version: link:../../packages/web
+    devDependencies:
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@24.19.5)(yaml@2.9.1)
+
   apps/cli:
     dependencies:
       '@schema-stage/core':

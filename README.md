@@ -111,6 +111,10 @@ Run `pnpm dev` to start the private [demo workspace](apps/demo). Open the local 
 
 Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`. The browser tests use a separate development server for the demo and the form test page.
 
+## Browse the component catalog
+
+After building the checkout, run `pnpm --filter @schema-stage/catalog dev` to browse the native components. Open a specimen and switch variants to see how it responds. Open **Stage document** to inspect its JSON, and check **Last Stage event** after an interaction.
+
 ## Check changes
 
 ```sh
