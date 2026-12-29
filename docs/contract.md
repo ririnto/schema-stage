@@ -263,6 +263,12 @@ To prioritize columns in a particular view, set `dataGrid` to an object such as 
 
 Tab to the named table viewport and use the browser's scrolling keys. On narrow screens the viewport scrolls horizontally so headers and cells stay aligned. Row actions retain their declared IDs, disabled state, and host-supplied pressed state. Keep the document and table IDs stable when replacing a document to retain local grid controls. Hosts control which rows and actions are available and authorize every action separately.
 
+##### Resize columns with host-owned widths
+
+Set `columnSizing` on the Web Component options or the React and Vue adapters. Supply the active `documentId`, a map of source table IDs to maps of column IDs and widths, and an `onChange` callback. An empty column map enables resizing for its table using the document's `minWidth` values and the grid defaults. A width is an integer from 96 to 960 CSS pixels. This layout uses fixed widths so the rendered size agrees with the requested size at different viewport widths.
+
+Drag a separator at the edge of a header, or focus it and use Left and Right in 16-pixel steps. Home and End move to the minimum and maximum. A pointer drag previews the width and requests one change on release. Press Escape during a drag to restore the last host width. Changing the active document or sizing policy also cancels the preview. The callback receives `{ documentId, tableId, columnId, width }`. The host applies or declines the request and can save the width by ID for a later view. Resizing leaves the table's document and declared column IDs in place.
+
 ##### Select a cell range
 
 Set `dataGrid` to `{ "cellRange": true }` to enable one range in the browser. This option also works with `columns` and `groupBy`. The server renders the regular semantic table.

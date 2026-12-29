@@ -1460,3 +1460,37 @@ schema-stage[hidden] {
   color: var(--stage-muted);
   font-size: 0.8125rem;
 }
+
+.stage-data-resizable-header {
+  display: flex;
+  align-items: stretch;
+}
+
+.schema-stage .stage-data-resizable-header > button {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.stage-data-resize {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  touch-action: none;
+  cursor: col-resize;
+}
+
+.stage-data-resize::before {
+  content: "";
+  inline-size: 2px;
+  block-size: 1.25rem;
+  background: var(--stage-control-line);
+}
+
+.stage-data-resize:is(:focus-visible, :hover)::before {
+  background: var(--stage-accent);
+}
+
+.stage-data-resize:focus-visible {
+  outline: 2px solid var(--stage-accent);
+  outline-offset: -2px;
+}

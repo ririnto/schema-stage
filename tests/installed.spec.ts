@@ -284,3 +284,31 @@ for (const consumer of ["React", "Vue"]) {
     ).toBe("Ready\t4");
   });
 }
+
+for (const consumer of ["React", "Vue"]) {
+  test(`acknowledges and restores source column widths through installed ${consumer}`, async ({
+    page
+  }) => {
+    const load = page.getByRole("button", {
+      name: `Select ${consumer} stock ranges`
+    });
+    const hierarchy = page.getByRole("button", {
+      name: `Show ${consumer} stock hierarchy`
+    });
+    await load.click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    const handle = grid.getByRole("separator", { name: "Resize Quantity" });
+    await expect(handle).toHaveAttribute("aria-valuenow", "144");
+    await handle.press("ArrowRight");
+    await expect(handle).toHaveAttribute("aria-valuenow", "160");
+    await expect(host.locator("output")).toHaveText(
+      '{"columnId":"qty","width":160}'
+    );
+    await expect(handle).toBeFocused();
+    await hierarchy.click();
+    await expect(host.getByRole("separator")).toHaveCount(0);
+    await load.click();
+    await expect(handle).toHaveAttribute("aria-valuenow", "160");
+  });
+}

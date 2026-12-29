@@ -64,9 +64,25 @@ dom.target.append(element);
 const copyStock = (documentId: string, tableId: string) =>
   documentId === "range-records" && tableId === "counts";
 
+const stockSizing = (
+  widths: ReadonlyMap<string, number>,
+  acknowledge: (next: ReadonlyMap<string, number>) => void,
+  output: HTMLOutputElement
+) => ({
+  documentId: "range-records",
+  tables: new Map([["counts", widths]]),
+  onChange: ({ columnId, width }: { columnId: string; width: number }) => {
+    output.value = JSON.stringify({ columnId, width });
+    acknowledge(new Map([...widths, [columnId, width]]));
+  }
+});
+
 const react = mount("react");
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
+  const [columnWidths, setColumnWidths] = useState<ReadonlyMap<string, number>>(
+    () => new Map()
+  );
   const [draft, setDraft] = useState(() => createDraft(stageDocument));
   return createElement(
     Fragment,
@@ -94,6 +110,7 @@ const ReactConsumer = () => {
     createElement(ReactStage, {
       document,
       canCopyGridRange: copyStock,
+      columnSizing: stockSizing(columnWidths, setColumnWidths, react.output),
       draft,
       onDraftChange: setDraft,
       onEvent: (event: StageEvent) => {
@@ -107,6 +124,7 @@ createRoot(react.target).render(createElement(ReactConsumer));
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
+const vueWidths = shallowRef<ReadonlyMap<string, number>>(new Map());
 let widgetReleases = 0;
 const Widget = {
   setup() {
@@ -135,6 +153,13 @@ const app = createApp({
       {
         document: vueDocument.value,
         canCopyGridRange: copyStock,
+        columnSizing: stockSizing(
+          vueWidths.value,
+          (next) => {
+            vueWidths.value = next;
+          },
+          vue.output
+        ),
         draft: draft.value,
         onDraftChange: (next) => {
           draft.value = next;

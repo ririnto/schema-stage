@@ -4,7 +4,11 @@ import type { SchemaStageOptions } from "@schema-stage/web";
 
 import { locale, messages } from "./locale.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
-import { clipboardSpecimens, specimens } from "./specimens.ts";
+import {
+  clipboardSpecimens,
+  prioritizedShipments,
+  specimens
+} from "./specimens.ts";
 
 import "@schema-stage/web/style.css";
 import "@schema-stage/spatial/style.css";
@@ -86,10 +90,22 @@ const showSpatial = async (options: SchemaStageOptions) => {
   }
 };
 
+const shipmentWidths = new Map<string, number>();
+
 const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
+  if (document === prioritizedShipments) {
+    options.columnSizing = {
+      documentId: document.id,
+      tables: new Map([["outbound", shipmentWidths]]),
+      onChange: ({ columnId, width }) => {
+        shipmentWidths.set(columnId, width);
+        stage.options = { ...stage.options };
+      }
+    };
+  }
   if (clipboardSpecimens.has(document)) {
     options.canCopyGridRange = (documentId, tableId) =>
       documentId === document.id && tableId === "outbound";
