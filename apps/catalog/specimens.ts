@@ -8,7 +8,10 @@ import filtered from "../../examples/filtered.json" with { type: "json" };
 import matrix from "../../examples/matrix.json" with { type: "json" };
 import notes from "../../examples/notes.json" with { type: "json" };
 import schedule from "../../examples/schedule.json" with { type: "json" };
-import { shipmentDocument } from "../../examples/shipments.ts";
+import {
+  shipmentDocument,
+  shipmentPivotDocument
+} from "../../examples/shipments.ts";
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
 import { locale, messages } from "./locale.ts";
@@ -232,6 +235,7 @@ export const specimens: CatalogSpecimen[] = [
     variants: [
       [messages.shipments, shipments],
       [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
+      [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]
     ]

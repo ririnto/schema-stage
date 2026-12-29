@@ -113,7 +113,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="switch">Switch Vue document</button>
       <button type="button" id="restore">Restore Vue document</button>
       <button type="button" id="unmount">Unmount Vue</button>
-      <button type="button" id="group-grid">Group Vue records</button>`);
+      <button type="button" id="group-grid">Group Vue records</button>
+      <button type="button" id="pivot-grid">Pivot Vue records</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -173,4 +174,22 @@ test("groups and filters rows through the installed Vue package", async ({
   await expect(table.getByRole("cell", { name: "4", exact: true })).toHaveCount(
     0
   );
+});
+
+test("pivots filtered stock through the installed Vue package", async ({
+  page
+}) => {
+  await page.getByRole("button", { name: "Pivot Vue records" }).click();
+  const table = page.getByRole("table", { name: "Pivoted stock" });
+  await expect(
+    table.getByRole("columnheader", { name: "4", exact: true })
+  ).toBeVisible();
+  await expect(
+    table.getByRole("row").last().getByRole("cell").last()
+  ).toHaveText("15");
+  await page.getByRole("searchbox", { name: "Filter rows" }).fill("Ready");
+  await expect(table.getByRole("rowheader", { name: "Held" })).toHaveCount(0);
+  await expect(
+    table.getByRole("row").last().getByRole("cell").last()
+  ).toHaveText("12");
 });

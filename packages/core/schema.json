@@ -940,6 +940,55 @@
                   },
                   "required": ["groupBy"],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "pivot": {
+                      "type": "object",
+                      "properties": {
+                        "row": {
+                          "$ref": "#/$defs/Identifier"
+                        },
+                        "column": {
+                          "$ref": "#/$defs/Identifier"
+                        },
+                        "summary": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "count"
+                                }
+                              },
+                              "required": ["type"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "sum"
+                                },
+                                "column": {
+                                  "$ref": "#/$defs/Identifier"
+                                }
+                              },
+                              "required": ["type", "column"],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["row", "column", "summary"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["pivot"],
+                  "additionalProperties": false
                 }
               ]
             },

@@ -245,6 +245,16 @@
   margin-block-end: 0.5rem;
 }
 
+.demo-shipment-pivot {
+  margin-block-start: 1rem;
+}
+
+.demo-shipment-pivot > summary {
+  cursor: pointer;
+  min-block-size: 44px;
+  align-content: center;
+}
+
 .demo-shipments dialog {
   inline-size: min(28rem, calc(100% - 2rem));
   padding: 1.25rem;

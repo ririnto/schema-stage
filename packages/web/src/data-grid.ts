@@ -1,11 +1,17 @@
-import { groupTableRows, resolveValue } from "@schema-stage/core";
-import type { StageNode } from "@schema-stage/core";
+import {
+  groupTableRows,
+  pivotTableRows,
+  resolveValue
+} from "@schema-stage/core";
+import type { DataGridPivot, StageNode } from "@schema-stage/core";
 import { html, nothing } from "lit-html";
 import { live } from "lit-html/directives/live.js";
-import { ref } from "lit-html/directives/ref.js";
 import { repeat } from "lit-html/directives/repeat.js";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
+import { labelDimension } from "./data-grid-labels.js";
+import { pivotView } from "./pivot-view.js";
 import { rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
 
@@ -40,7 +46,9 @@ type Entry =
   | { kind: "group"; group: Group; column: string; label: string };
 
 const groupingOf = (node: Grid) =>
-  typeof node.dataGrid === "object" ? node.dataGrid.groupBy : undefined;
+  typeof node.dataGrid === "object" && "groupBy" in node.dataGrid
+    ? node.dataGrid.groupBy
+    : undefined;
 
 const filterRows = (
   rows: Grid["rows"],
@@ -103,8 +111,8 @@ const projectRows = (
   if (sortGroups) {
     groups.sort((left, right) => order(left.value, right.value));
   }
-  const entries = labelGroups(groups, view.locale).flatMap(
-    ({ group, label }): Entry[] => {
+  const entries = labelDimension(groups, view.locale).flatMap(
+    ({ entry: group, label }): Entry[] => {
       const header: Entry = {
         kind: "group",
         group,
@@ -128,6 +136,7 @@ export class DataGridState {
   query = "";
   sort?: Sort;
   hidden = new Set<string>();
+  pivotPage = 0;
   expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
   #observer?: ResizeObserver;
@@ -144,6 +153,14 @@ export class DataGridState {
     direction?: Direction;
     expanded: DataGridState["expanded"];
     result: ReturnType<typeof projectRows>;
+  };
+
+  #pivotProjection?: {
+    node: Grid;
+    draft: TableView["draft"];
+    locale: TableView["locale"];
+    query: string;
+    result: ReturnType<typeof pivotTableRows>;
   };
 
   readonly #refresh: () => void;
@@ -203,6 +220,40 @@ export class DataGridState {
       this.#refresh();
     }
   };
+
+  changePivotPage(page: number) {
+    this.pivotPage = page;
+    if (this.#viewport) {
+      this.#viewport.scrollLeft = 0;
+    }
+    this.#refresh();
+  }
+
+  pivotRows(node: Grid, pivot: DataGridPivot, view: TableView) {
+    const previous = this.#pivotProjection;
+    if (
+      previous?.node === node &&
+      previous.draft === view.draft &&
+      previous.locale === view.locale &&
+      previous.query === this.query
+    ) {
+      return previous.result;
+    }
+    const result = pivotTableRows(
+      node.columns,
+      filterRows(node.rows, this.query, view),
+      pivot,
+      view.draft
+    );
+    this.#pivotProjection = {
+      node,
+      draft: view.draft,
+      locale: view.locale,
+      query: this.query,
+      result
+    };
+    return result;
+  }
 
   resetScroll() {
     if (this.#viewport) {
@@ -264,16 +315,6 @@ export class DataGridState {
   }
 }
 
-const spacer = (height: number, columns: number) =>
-  height > 0
-    ? html`<tr class="stage-data-spacer" aria-hidden="true">
-        <td
-          colspan=${columns}
-          style=${styleMap({ height: `${height}px` })}
-        ></td>
-      </tr>`
-    : nothing;
-
 const sortMarks = { ascending: "↑", descending: "↓" };
 
 const layoutColumns = (node: Grid) => {
@@ -310,56 +351,6 @@ const tableWidth = (
     }
   }
   return `calc(${baseline * 9}rem + ${pixels}px)`;
-};
-
-const groupValueLabel = (
-  value: Group["value"],
-  { messages, number }: TableView["locale"]
-) => {
-  if (typeof value === "number") {
-    return number(value);
-  }
-  if (typeof value === "string") {
-    return value.trim() ? value : messages.gridGroupBlank;
-  }
-  return value === undefined ? messages.gridGroupMissing : String(value);
-};
-
-const typedGroupValueLabel = (
-  value: Group["value"],
-  { messages }: TableView["locale"]
-) => {
-  if (typeof value === "string") {
-    const literal = JSON.stringify(value).replaceAll(
-      /[\s\p{M}\p{Cf}]/gu,
-      (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`
-    );
-    return messages.gridGroupText(literal);
-  }
-  if (typeof value === "number") {
-    return messages.gridGroupNumber(String(value));
-  }
-  return value === undefined
-    ? messages.gridGroupMissing
-    : messages.gridGroupBoolean(String(value));
-};
-
-const labelGroups = (groups: Group[], locale: TableView["locale"]) => {
-  const labelled = groups.map((group) => ({
-    group,
-    label: groupValueLabel(group.value, locale)
-  }));
-  const names = new Set(
-    labelled.map(({ label }) =>
-      label.normalize().replaceAll(/\s+/gu, " ").trim()
-    )
-  );
-  return names.size === groups.length
-    ? labelled
-    : groups.map((group) => ({
-        group,
-        label: typedGroupValueLabel(group.value, locale)
-      }));
 };
 
 const groupSummaries = (
@@ -429,19 +420,7 @@ const dataGrid = (
   return html`<section class="stage-data-grid">
     <h2 id=${id}>${node.title}</h2>
     <div class="stage-data-tools">
-      <label>
-        ${messages.gridFilter}
-        <input
-          type="search"
-          .value=${live(state.query)}
-          @input=${(event: InputEvent) => {
-            if (event.currentTarget instanceof HTMLInputElement) {
-              state.query = event.currentTarget.value;
-              state.resetScroll();
-            }
-          }}
-        />
-      </label>
+      ${gridFilter(state, messages.gridFilter)}
       ${
         columns.length > 1
           ? html`<details>
@@ -480,127 +459,126 @@ const dataGrid = (
           : nothing
       }
     </div>
-    <div
-      class="stage-data-viewport"
-      ?data-grouped=${grouping !== undefined}
-      role="region"
-      aria-labelledby=${id}
-      tabindex="0"
-      ${ref(state.attach)}
-      @scroll=${state.measure}
-    >
-      <table
-        aria-labelledby=${id}
-        aria-rowcount=${entries.length + 1}
-        style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
-      >
-        <colgroup>
-          ${repeat(
-            visible,
-            (column) => column.id,
-            ({ minWidth }) =>
-              html`<col
-                style=${styleMap({
-                  width: minWidth === undefined ? undefined : `${minWidth}px`
-                })}
-              />`
-          )}
-          ${node.actionsLabel === undefined ? nothing : html`<col />`}
-        </colgroup>
-        <thead>
-          <tr aria-rowindex="1">
+    ${gridViewport(
+      id,
+      state,
+      html`
+        <table
+          aria-labelledby=${id}
+          aria-rowcount=${entries.length + 1}
+          style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
+        >
+          <colgroup>
             ${repeat(
               visible,
               (column) => column.id,
-              (column) => {
-                const direction =
-                  state.sort?.column === column.id
-                    ? state.sort.direction
-                    : undefined;
-                return html`<th scope="col" aria-sort=${direction ?? nothing}>
-                  <button
-                    type="button"
-                    aria-description=${messages.gridSortable}
-                    @click=${() => {
-                      state.sort =
-                        direction === "descending"
-                          ? undefined
-                          : {
-                              column: column.id,
-                              direction: direction ? "descending" : "ascending"
-                            };
-                      state.resetScroll();
-                    }}
-                  >
-                    <span>${column.label}</span>
-                    <span aria-hidden="true"
-                      >${direction ? sortMarks[direction] : "↕"}</span
+              ({ minWidth }) =>
+                html`<col
+                  style=${styleMap({
+                    width: minWidth === undefined ? undefined : `${minWidth}px`
+                  })}
+                />`
+            )}
+            ${node.actionsLabel === undefined ? nothing : html`<col />`}
+          </colgroup>
+          <thead>
+            <tr aria-rowindex="1">
+              ${repeat(
+                visible,
+                (column) => column.id,
+                (column) => {
+                  const direction =
+                    state.sort?.column === column.id
+                      ? state.sort.direction
+                      : undefined;
+                  return html`<th scope="col" aria-sort=${direction ?? nothing}>
+                    <button
+                      type="button"
+                      aria-description=${messages.gridSortable}
+                      @click=${() => {
+                        state.sort =
+                          direction === "descending"
+                            ? undefined
+                            : {
+                                column: column.id,
+                                direction: direction
+                                  ? "descending"
+                                  : "ascending"
+                              };
+                        state.resetScroll();
+                      }}
                     >
-                  </button>
-                </th>`;
+                      <span>${column.label}</span>
+                      <span aria-hidden="true"
+                        >${direction ? sortMarks[direction] : "↕"}</span
+                      >
+                    </button>
+                  </th>`;
+                }
+              )}
+              ${
+                node.actionsLabel === undefined
+                  ? nothing
+                  : html`<th scope="col">${node.actionsLabel}</th>`
+              }
+            </tr>
+          </thead>
+          <tbody>
+            ${gridSpacer(start * rowSize, count)}
+            ${repeat(
+              entries.slice(start, end),
+              (entry) =>
+                entry.kind === "group"
+                  ? `group:${entry.group.id}`
+                  : `row:${entry.row.id}`,
+              (entry, offset) => {
+                const rowIndex = start + offset + 2;
+                if (entry.kind === "group") {
+                  return groupRow(entry, rowIndex, count, labels, state, view);
+                }
+                const { row } = entry;
+                return html`<tr aria-rowindex=${rowIndex} data-row=${row.id}>
+                  ${repeat(
+                    visible,
+                    (column) => column.id,
+                    ({ index }) => {
+                      const cell = row.cells[index];
+                      return html`<td data-tone=${cell.tone ?? nothing}>
+                        <div class="stage-data-cell">
+                          ${tableCell(cell, row.id, node.id, view)}
+                        </div>
+                      </td>`;
+                    }
+                  )}
+                  ${
+                    node.actionsLabel === undefined
+                      ? nothing
+                      : html`<td>
+                          <div class="stage-data-cell stage-data-actions">
+                            ${repeat(
+                              row.actions ?? [],
+                              (action) => action.event,
+                              (action) =>
+                                rowAction(
+                                  action,
+                                  action.label,
+                                  node.id,
+                                  row.id,
+                                  emit
+                                )
+                            )}
+                          </div>
+                        </td>`
+                  }
+                </tr>`;
               }
             )}
-            ${
-              node.actionsLabel === undefined
-                ? nothing
-                : html`<th scope="col">${node.actionsLabel}</th>`
-            }
-          </tr>
-        </thead>
-        <tbody>
-          ${spacer(start * rowSize, count)}
-          ${repeat(
-            entries.slice(start, end),
-            (entry) =>
-              entry.kind === "group"
-                ? `group:${entry.group.id}`
-                : `row:${entry.row.id}`,
-            (entry, offset) => {
-              const rowIndex = start + offset + 2;
-              if (entry.kind === "group") {
-                return groupRow(entry, rowIndex, count, labels, state, view);
-              }
-              const { row } = entry;
-              return html`<tr aria-rowindex=${rowIndex} data-row=${row.id}>
-                ${repeat(
-                  visible,
-                  (column) => column.id,
-                  ({ index }) => {
-                    const cell = row.cells[index];
-                    return html`<td data-tone=${cell.tone ?? nothing}>
-                      <div class="stage-data-cell">
-                        ${tableCell(cell, row.id, node.id, view)}
-                      </div>
-                    </td>`;
-                  }
-                )}
-                ${
-                  node.actionsLabel === undefined
-                    ? nothing
-                    : html`<td>
-                        <div class="stage-data-cell stage-data-actions">
-                          ${repeat(
-                            row.actions ?? [],
-                            (action) => action.event,
-                            (action) =>
-                              rowAction(
-                                action,
-                                action.label,
-                                node.id,
-                                row.id,
-                                emit
-                              )
-                          )}
-                        </div>
-                      </td>`
-                }
-              </tr>`;
-            }
-          )}
-          ${spacer((entries.length - end) * rowSize, count)}
-        </tbody>
-      </table>
-    </div>
+            ${gridSpacer((entries.length - end) * rowSize, count)}
+          </tbody>
+        </table>
+      `,
+      grouping !== undefined
+    )}
     <p class="stage-data-count" role="status">
       ${
         matched
@@ -618,6 +596,15 @@ export const tableView = (
     dataGridState?: (id: string) => DataGridState;
   }
 ) => {
+  if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
+    return pivotView(
+      node,
+      node.dataGrid.pivot,
+      id,
+      view,
+      view.dataGridState?.(node.id)
+    );
+  }
   if (node.dataGrid !== undefined && view.dataGridState) {
     return dataGrid(node, id, view.dataGridState(node.id), view);
   }
@@ -632,10 +619,10 @@ export const tableView = (
   const grouping = groupingOf(node);
   const labels = new Map(columns.map((column) => [column.id, column.label]));
   const sections = grouping
-    ? labelGroups(
+    ? labelDimension(
         groupTableRows(node.columns, node.rows, grouping, view.draft),
         view.locale
-      ).map(({ group, label }) => ({
+      ).map(({ entry: group, label }) => ({
         id: group.id,
         label: [
           view.locale.messages.gridGroupLabel(

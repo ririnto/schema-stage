@@ -248,19 +248,23 @@ const gridColumns = z
     })
   )
   .min(1);
+const gridSummary = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("count") }),
+  z.strictObject({ type: z.literal("sum"), column: identifier })
+]);
 const gridGrouping = z.strictObject({
   column: identifier,
-  summaries: z
-    .array(
-      z.discriminatedUnion("type", [
-        z.strictObject({ type: z.literal("count") }),
-        z.strictObject({ type: z.literal("sum"), column: identifier })
-      ])
-    )
-    .min(1)
+  summaries: z.array(gridSummary).min(1)
+});
+const gridPivot = z.strictObject({
+  row: identifier,
+  column: identifier,
+  summary: gridSummary
 });
 
 export type DataGridGrouping = z.infer<typeof gridGrouping>;
+export type DataGridPivot = z.infer<typeof gridPivot>;
+export type DataGridSummary = z.infer<typeof gridSummary>;
 
 const selectable = {
   id: identifier,
@@ -386,7 +390,8 @@ const leaf = z.discriminatedUnion("type", [
             columns: gridColumns,
             groupBy: gridGrouping.optional()
           }),
-          z.strictObject({ groupBy: gridGrouping })
+          z.strictObject({ groupBy: gridGrouping }),
+          z.strictObject({ pivot: gridPivot })
         ])
         .optional(),
       columns: z.array(z.strictObject({ id: identifier, label })).min(1),

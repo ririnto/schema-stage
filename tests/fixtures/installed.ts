@@ -130,31 +130,50 @@ document.querySelector("#unmount")?.addEventListener("click", () => {
   app.unmount();
 });
 
-document.querySelector("#group-grid")?.addEventListener("click", () => {
-  vueDocument.value = parseStageDocument({
-    ...stageDocument,
-    id: "grouped-records",
-    layout: [
-      {
-        type: "table",
-        id: "counts",
-        title: "Grouped stock",
-        columns: [
-          { id: "status", label: "Status" },
-          { id: "qty", label: "Quantity" }
-        ],
-        rows: [
-          { id: "a", cells: [{ value: "Ready" }, { value: 4 }] },
-          { id: "b", cells: [{ value: "Ready" }, { value: 8 }] },
-          { id: "c", cells: [{ value: "Held" }, { value: 3 }] }
-        ],
-        dataGrid: {
-          groupBy: {
-            column: "status",
-            summaries: [{ type: "count" }, { type: "sum", column: "qty" }]
-          }
+const stockDocument = {
+  ...stageDocument,
+  id: "grouped-records",
+  layout: [
+    {
+      type: "table",
+      id: "counts",
+      title: "Grouped stock",
+      columns: [
+        { id: "status", label: "Status" },
+        { id: "qty", label: "Quantity" }
+      ],
+      rows: [
+        { id: "a", cells: [{ value: "Ready" }, { value: 4 }] },
+        { id: "b", cells: [{ value: "Ready" }, { value: 8 }] },
+        { id: "c", cells: [{ value: "Held" }, { value: 3 }] }
+      ],
+      dataGrid: {
+        groupBy: {
+          column: "status",
+          summaries: [{ type: "count" }, { type: "sum", column: "qty" }]
         }
       }
-    ]
+    }
+  ]
+};
+
+document.querySelector("#group-grid")?.addEventListener("click", () => {
+  vueDocument.value = parseStageDocument(stockDocument);
+});
+document.querySelector("#pivot-grid")?.addEventListener("click", () => {
+  vueDocument.value = parseStageDocument({
+    ...stockDocument,
+    id: "pivoted-records",
+    layout: stockDocument.layout.map((node) => ({
+      ...node,
+      title: "Pivoted stock",
+      dataGrid: {
+        pivot: {
+          row: "status",
+          column: "qty",
+          summary: { type: "sum", column: "qty" }
+        }
+      }
+    }))
   });
 });

@@ -219,7 +219,23 @@ const checkLayout = (document: StageDocument) => {
       for (const { id } of display) {
         requireValid(columns.has(id), `Unknown data grid column ${id}.`);
       }
-      const { groupBy } = node.dataGrid;
+      if ("pivot" in node.dataGrid) {
+        const { row, column, summary } = node.dataGrid.pivot;
+        requireValid(columns.has(row), `Unknown pivot row column ${row}.`);
+        requireValid(columns.has(column), `Unknown pivot column ${column}.`);
+        requireValid(
+          row !== column,
+          "Pivot dimensions must use different columns."
+        );
+        if (summary.type === "sum") {
+          requireValid(
+            columns.has(summary.column),
+            `Unknown sum column ${summary.column}.`
+          );
+        }
+      }
+      const groupBy =
+        "groupBy" in node.dataGrid ? node.dataGrid.groupBy : undefined;
       if (groupBy) {
         requireValid(
           columns.has(groupBy.column),
