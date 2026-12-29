@@ -4,6 +4,7 @@ import { html, nothing } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import type { GridColumnOrderingView } from "./grid-column-order.js";
 import type { GridColumnSizingView } from "./grid-column-resize.js";
 import type { StageLinks } from "./index.js";
 import type { stageLocale } from "./locale.js";
@@ -263,6 +264,7 @@ export const rowAction = (
 export interface TableView {
   canCopyGridRange?: (tableId: string) => boolean;
   columnSizing?: GridColumnSizingView;
+  columnOrdering?: GridColumnOrderingView;
   draft: StageDraft;
   locale: Locale;
   links: StageLinks | undefined;

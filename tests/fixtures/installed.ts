@@ -77,9 +77,23 @@ const stockSizing = (
   }
 });
 
+const stockOrdering = (
+  order: readonly string[],
+  acknowledge: (next: readonly string[]) => void,
+  output: HTMLOutputElement
+) => ({
+  documentId: "range-records",
+  tables: new Map([["counts", order]]),
+  onChange: (change: { order: readonly string[] }) => {
+    output.value = JSON.stringify(change.order);
+    acknowledge(change.order);
+  }
+});
+
 const react = mount("react");
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
+  const [columnOrder, setColumnOrder] = useState<readonly string[]>([]);
   const [columnWidths, setColumnWidths] = useState<ReadonlyMap<string, number>>(
     () => new Map()
   );
@@ -111,6 +125,7 @@ const ReactConsumer = () => {
       document,
       canCopyGridRange: copyStock,
       columnSizing: stockSizing(columnWidths, setColumnWidths, react.output),
+      columnOrdering: stockOrdering(columnOrder, setColumnOrder, react.output),
       draft,
       onDraftChange: setDraft,
       onEvent: (event: StageEvent) => {
@@ -124,6 +139,7 @@ createRoot(react.target).render(createElement(ReactConsumer));
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
+const vueOrder = shallowRef<readonly string[]>([]);
 const vueWidths = shallowRef<ReadonlyMap<string, number>>(new Map());
 let widgetReleases = 0;
 const Widget = {
@@ -153,6 +169,13 @@ const app = createApp({
       {
         document: vueDocument.value,
         canCopyGridRange: copyStock,
+        columnOrdering: stockOrdering(
+          vueOrder.value,
+          (next) => {
+            vueOrder.value = next;
+          },
+          vue.output
+        ),
         columnSizing: stockSizing(
           vueWidths.value,
           (next) => {

@@ -1,4 +1,4 @@
-import type { StageEvent } from "@schema-stage/core";
+import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type { SchemaStageOptions } from "@schema-stage/web";
 
@@ -91,6 +91,7 @@ const showSpatial = async (options: SchemaStageOptions) => {
 };
 
 const shipmentWidths = new Map<string, number>();
+const shipmentOrders = new Map<StageDocument, Map<string, readonly string[]>>();
 
 const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
@@ -109,6 +110,20 @@ const show = (selected: (typeof specimens)[number]) => {
   if (clipboardSpecimens.has(document)) {
     options.canCopyGridRange = (documentId, tableId) =>
       documentId === document.id && tableId === "outbound";
+  }
+  if (document === prioritizedShipments || clipboardSpecimens.has(document)) {
+    const tables =
+      shipmentOrders.get(document) ??
+      new Map<string, readonly string[]>([["outbound", []]]);
+    shipmentOrders.set(document, tables);
+    options.columnOrdering = {
+      documentId: document.id,
+      tables,
+      onChange: ({ tableId, order }) => {
+        tables.set(tableId, order);
+        stage.options = { ...stage.options };
+      }
+    };
   }
   if (document.id === "navigation") {
     options.links = new Map([

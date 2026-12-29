@@ -312,3 +312,40 @@ for (const consumer of ["React", "Vue"]) {
     await expect(handle).toHaveAttribute("aria-valuenow", "160");
   });
 }
+
+for (const consumer of ["React", "Vue"]) {
+  test(`applies and restores a column order through installed ${consumer}`, async ({
+    page
+  }) => {
+    const load = page.getByRole("button", {
+      name: `Select ${consumer} stock ranges`
+    });
+    await load.click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    await host.getByText("Columns", { exact: true }).click();
+    const handle = host.getByRole("button", { name: "Move Quantity" });
+    await handle.press("Enter");
+    await handle.press("ArrowUp");
+    await expect(grid.getByRole("columnheader").first()).toContainText(
+      "Status"
+    );
+    await expect(host.locator("output")).toHaveText("");
+    await handle.press("Enter");
+    await expect(grid.getByRole("columnheader").first()).toContainText(
+      "Quantity"
+    );
+    await expect(host.locator("output")).toHaveText('["qty","status"]');
+    await expect(handle).toBeFocused();
+    await page
+      .getByRole("button", { name: `Show ${consumer} stock hierarchy` })
+      .click();
+    await expect(
+      host.getByRole("button", { name: "Move Quantity" })
+    ).toHaveCount(0);
+    await load.click();
+    await expect(grid.getByRole("columnheader").first()).toContainText(
+      "Quantity"
+    );
+  });
+}

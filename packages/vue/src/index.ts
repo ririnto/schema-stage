@@ -46,6 +46,7 @@ export const SchemaStage = defineComponent({
     },
     draft: Object as PropType<StageDraft>,
     columnSizing: Object as PropType<SchemaStageOptions["columnSizing"]>,
+    columnOrdering: Object as PropType<SchemaStageOptions["columnOrdering"]>,
     timeline: Object as PropType<SchemaStageOptions["timeline"]>,
     slotDocumentId: String
   },
@@ -72,6 +73,7 @@ export const SchemaStage = defineComponent({
         links,
         canCopyGridRange,
         columnSizing,
+        columnOrdering,
         draft,
         timeline,
         slotDocumentId
@@ -110,6 +112,7 @@ export const SchemaStage = defineComponent({
         links,
         canCopyGridRange,
         columnSizing,
+        columnOrdering,
         draft,
         timeline,
         slots:

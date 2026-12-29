@@ -15,6 +15,7 @@ import { tableView } from "./data-grid.js";
 import type { DataGridState } from "./data-grid.js";
 import { form } from "./form.js";
 import type { FormState } from "./form.js";
+import type { GridColumnOrderingView } from "./grid-column-order.js";
 import type { GridColumnSizingView } from "./grid-column-resize.js";
 import type {
   SchemaStageOptions,
@@ -54,6 +55,7 @@ export interface View {
   dataGridState?: (id: string) => DataGridState;
   canCopyGridRange?: (tableId: string) => boolean;
   columnSizing?: GridColumnSizingView;
+  columnOrdering?: GridColumnOrderingView;
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
   timeline: SchemaStageOptions["timeline"];
