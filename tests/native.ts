@@ -2,7 +2,7 @@ import { defineSchemaStage } from "@schema-stage/web";
 
 import matrix from "../examples/matrix.json" with { type: "json" };
 
-import "@schema-stage/react/style.css";
+import "@schema-stage/web/style.css";
 
 const first =
   document.querySelector<HTMLElementTagNameMap["schema-stage"]>("#first");

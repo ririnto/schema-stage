@@ -1,26 +1,43 @@
 {
   "name": "@schema-stage/web",
   "version": "0.15.0",
-  "private": true,
   "description": "Render schema-stage documents as a native Web Component.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ririnto/schema-stage.git",
     "directory": "packages/web"
   },
+  "files": [
+    "dist",
+    "style.css",
+    "style.css.d.ts"
+  ],
   "type": "module",
+  "sideEffects": [
+    "./style.css"
+  ],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./style.css": {
+      "types": "./style.css.d.ts",
+      "default": "./style.css"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@lit-labs/ssr": "^4.1.0",
     "@schema-stage/core": "workspace:*",
-    "lit-html": "^3.3.3"
+    "lit-html": "^3.3.3",
+    "parse5": "^7.3.0"
   }
 }

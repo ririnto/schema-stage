@@ -41,6 +41,15 @@ const editTime = (target: HTMLInputElement, local: boolean) => {
   return matches.length === 1 ? new Date(matches[0]).toISOString() : stamp;
 };
 
+const timeZone = (local: boolean) => {
+  if (!local) {
+    return "UTC";
+  }
+  return typeof window === "undefined"
+    ? undefined
+    : new Intl.DateTimeFormat().resolvedOptions().timeZone;
+};
+
 export const dateTime = ({
   field,
   id,
@@ -51,18 +60,23 @@ export const dateTime = ({
   update
 }: FieldView) => {
   const local = field.timeZone === "local";
+  const zone = timeZone(local);
   const value = typeof field.value === "string" ? field.value : "";
   const qualified = /(?:Z|[+-]\d{2}:\d{2})$/u.test(value);
   const instant = qualified ? Date.parse(value) : Number.NaN;
   const wall = qualified ? wallTime(instant, local) : Date.parse(`${value}Z`);
-  const time = Number.isFinite(wall)
-    ? new Date(wall).toISOString().slice(0, -1)
-    : "";
+  const time =
+    zone !== undefined && Number.isFinite(wall)
+      ? new Date(wall).toISOString().slice(0, -1)
+      : "";
   const options = local && time !== "" ? instants(wall) : [];
   const ambiguous = options.length > 1;
   const gap = local && time !== "" && options.length === 0;
   const notice = `${id}-zone`;
-  const description = [describe, local ? notice : undefined]
+  const description = [
+    describe,
+    local && zone !== undefined ? notice : undefined
+  ]
     .filter(Boolean)
     .join(" ");
   const { messages } = locale;
@@ -71,7 +85,7 @@ export const dateTime = ({
       id=${id}
       type="datetime-local"
       step="any"
-      ?disabled=${disabled}
+      ?disabled=${disabled || zone === undefined}
       aria-required=${field.required}
       aria-invalid=${errorId !== undefined}
       aria-describedby=${description || nothing}
@@ -85,9 +99,9 @@ export const dateTime = ({
       }}
     />
     ${
-      local
+      local && zone !== undefined
         ? html`<small id=${notice} aria-live="polite">
-            ${new Intl.DateTimeFormat().resolvedOptions().timeZone}${gap ? `. ${messages.nonexistentTime}` : nothing}${ambiguous ? `. ${messages.ambiguousTime}` : nothing}
+            ${zone}${gap ? `. ${messages.nonexistentTime}` : nothing}${ambiguous ? `. ${messages.ambiguousTime}` : nothing}
           </small>`
         : nothing
     }

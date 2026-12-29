@@ -1,6 +1,6 @@
 # @schema-stage/react
 
-Install both packages in a project with [React 18.2 or later in the 18.x line, or React 19](https://github.com/ririnto/schema-stage/blob/main/packages/react/package.json).
+Install both packages in a project with [React and React DOM 18.2 or later in the 18.x line, or 19](https://github.com/ririnto/schema-stage/blob/main/packages/react/package.json).
 
 ```sh
 pnpm add @schema-stage/core @schema-stage/react
@@ -17,6 +17,8 @@ export function View(props: SchemaStageProps) {
   return <SchemaStage {...props} />;
 }
 ```
+
+The adapter mounts the native `<schema-stage>` element. Select its descendants with existing Stage CSS classes and account for the custom-element boundary when using direct-child selectors.
 
 The renderer validates the document and shows an alert if validation fails. The host owns authorization, transport, and state outside the view.
 

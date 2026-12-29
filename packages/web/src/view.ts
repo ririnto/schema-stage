@@ -1,0 +1,203 @@
+import { matchesCondition, parseStageDocument } from "@schema-stage/core";
+import type {
+  StageDocument,
+  StageDraft,
+  StageEvent,
+  StageNode,
+  ThemeMode
+} from "@schema-stage/core";
+import { html, nothing } from "lit-html";
+import type { TemplateResult } from "lit-html";
+import { guard } from "lit-html/directives/guard.js";
+import { keyed } from "lit-html/directives/keyed.js";
+import { repeat } from "lit-html/directives/repeat.js";
+
+import { form } from "./form.js";
+import type { FormState } from "./form.js";
+import type {
+  SchemaStageOptions,
+  StageLinks,
+  TimelineCursor
+} from "./index.js";
+import type { stageLocale } from "./locale.js";
+import {
+  button,
+  chart,
+  grid,
+  link,
+  metric,
+  status,
+  table,
+  text
+} from "./presentation.js";
+import { slot } from "./slot.js";
+import { themeControl } from "./theme.js";
+import { timelineView } from "./timeline.js";
+import type { TimelineState } from "./timeline.js";
+
+export const resolveTheme = (mode: ThemeMode, dark: boolean) => {
+  if (mode === "system") {
+    return dark ? "dark" : "light";
+  }
+  return mode;
+};
+
+export interface View {
+  draft: StageDraft;
+  locale: ReturnType<typeof stageLocale>;
+  links: StageLinks | undefined;
+  origin: string;
+  active: Element | null;
+  changeDraft: (draft: StageDraft) => void;
+  emit: (event: StageEvent) => Promise<void>;
+  formState: (id: string) => FormState;
+  timelineState: (id: string) => TimelineState;
+  timeline: SchemaStageOptions["timeline"];
+  changeTimeline: (timeline: string, cursor: TimelineCursor) => void;
+  slots: SchemaStageOptions["slots"];
+  refresh: () => void;
+  prefix: string;
+  mode: ThemeMode;
+  changeMode: (mode: ThemeMode) => void;
+}
+
+const nodes = (items: StageNode[], view: View) =>
+  repeat(
+    items.filter((node) => matchesCondition(view.draft, node.when)),
+    (node) => node.id,
+    (node) => viewNode(node, view)
+  );
+
+const viewNode = (
+  node: StageNode,
+  view: View
+): TemplateResult | typeof nothing => {
+  const { draft, locale, links, origin } = view;
+  const emit = (event: StageEvent) => {
+    view.emit(event).catch(reportError);
+  };
+  const id = `${view.prefix}-${node.id}`;
+  switch (node.type) {
+    case "group": {
+      const content = html`<div
+        class="stage-group-content"
+        data-columns=${node.columns ?? 1}
+      >
+        ${nodes(node.children, view)}
+      </div>`;
+      const { disclosure } = node;
+      return html`<section class="stage-group">
+        ${node.title === undefined ? nothing : html`<h2>${node.title}</h2>`}
+        ${node.description === undefined ? nothing : html`<p>${node.description}</p>`}
+        ${
+          disclosure
+            ? html`<details
+                .open=${guard([], () => disclosure.initiallyOpen ?? false)}
+              >
+                <summary>${disclosure.label}</summary>
+                ${content}
+              </details>`
+            : content
+        }
+      </section>`;
+    }
+    case "text": {
+      return text(node, draft, locale);
+    }
+    case "metric": {
+      return metric(node, draft, locale);
+    }
+    case "link": {
+      return link(node.label, node.destination, links, origin);
+    }
+    case "status": {
+      return status(node);
+    }
+    case "button": {
+      return button(node, emit);
+    }
+    case "grid": {
+      return grid(node, id, emit);
+    }
+    case "table": {
+      return table(node, view);
+    }
+    case "chart": {
+      return chart(node, id, locale, emit);
+    }
+    case "slot": {
+      const mount = view.slots?.content.get(node.id);
+      return mount ? html`${slot(mount)}` : html`<p>${node.fallback}</p>`;
+    }
+    case "theme": {
+      return themeControl(node, id, view.mode, view.changeMode);
+    }
+    case "form": {
+      return form(node, id, view.formState(node.id), view);
+    }
+    case "timeline": {
+      return timelineView(node, id, view.timelineState(node.id), {
+        ...view,
+        onEvent: emit
+      });
+    }
+    default: {
+      const unsupported: never = node;
+      throw new TypeError(`Unsupported Stage node: ${String(unsupported)}`);
+    }
+  }
+};
+
+export const parse = (input: unknown): StageDocument | null => {
+  try {
+    return parseStageDocument(input);
+  } catch {
+    return null;
+  }
+};
+
+export const canRender = (
+  document: StageDocument | null,
+  inline: boolean
+): document is StageDocument =>
+  document !== null &&
+  (!inline ||
+    (document.layout.length === 1 && document.layout[0].type === "link"));
+
+export const invalidTemplate = (
+  inline: boolean,
+  lang: string | typeof nothing,
+  message: string
+) =>
+  inline
+    ? html`<span lang=${lang}>${message}</span>`
+    : html`<div lang=${lang} role="alert">${message}</div>`;
+
+export const stageTemplate = (
+  document: StageDocument,
+  view: View,
+  lang: string | typeof nothing,
+  inline: boolean,
+  theme: ThemeMode
+) => {
+  const content = nodes(document.layout, view);
+  return keyed(
+    document.id,
+    inline
+      ? html`<span
+          class="schema-stage"
+          lang=${lang}
+          data-mode=${view.mode}
+          data-theme=${theme}
+          >${content}</span
+        >`
+      : html`<div
+          class="schema-stage"
+          lang=${lang}
+          data-mode=${view.mode}
+          data-theme=${theme}
+        >
+          ${content}
+        </div>`
+  );
+};

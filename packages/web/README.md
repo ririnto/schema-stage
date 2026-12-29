@@ -1,6 +1,6 @@
 # Native Schema Stage renderer
 
-This private workspace implements the renderer for the [Web Components migration](https://github.com/ririnto/schema-stage/milestone/1). It renders the current document contract in the browser. The React package and standalone viewer still use the released renderer.
+The native renderer, built on the shared Stage contract, supports presentation, navigation, forms, timelines, and host slots. Import `@schema-stage/web/style.css` in the host to apply the Stage styles.
 
 Register the element before mounting it, then assign the parsed JSON value to its `document` property. To set several inputs at once, assign `options` with the document, locale, message overrides, inline mode or host-approved links. The browser also accepts `locale` and `inline` attributes. Assign a replacement document when data changes.
 
@@ -15,7 +15,7 @@ stage.addEventListener("stage-event", ({ detail }) => handleStageEvent(detail));
 document.body.append(stage);
 ```
 
-The element emits a bubbling, composed `stage-event` whose `detail` is the core `StageEvent`. Invalid documents render an inert message. The current implementation uses the existing stage stylesheet during development and renders into light DOM so host selectors, native link click targets and phrasing content in inline mode remain available to consumers.
+The element emits a bubbling, composed `stage-event` whose `detail` is the core `StageEvent`. Invalid documents render an inert message. The element renders in light DOM so host selectors and native link click targets can reach the rendered content. In inline mode it renders phrasing content inside the custom element.
 
 ## Handle form submissions
 

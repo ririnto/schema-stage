@@ -21,7 +21,9 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "browser": "./dist/index.js",
+      "node": "./dist/index.server.js",
+      "default": "./dist/index.js"
     },
     "./style.css": {
       "types": "./style.css.d.ts",
@@ -32,9 +34,11 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@schema-stage/core": "workspace:*"
+    "@schema-stage/core": "workspace:*",
+    "@schema-stage/web": "workspace:*"
   },
   "peerDependencies": {
-    "react": "^18.2.0 || ^19.0.0"
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
   }
 }
