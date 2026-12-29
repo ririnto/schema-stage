@@ -340,11 +340,21 @@ test.describe("Korean dark mobile columns", () => {
       type: "touchEnd",
       touchPoints: []
     });
-    await session.detach();
     await expect(grid.getByRole("columnheader").first()).toContainText(
       "배송지"
     );
-    await page.getByRole("button", { name: "배송 번호 이동" }).tap();
+    const handle = page.getByRole("button", { name: "배송 번호 이동" });
+    const tap = await centre(handle);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [tap]
+    });
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: []
+    });
+    await expect(handle).toHaveAttribute("aria-pressed", "true");
+    await session.detach();
     await page.getByRole("button", { name: "앞으로 이동" }).tap();
     await page.getByRole("button", { name: "순서 적용" }).tap();
     await expect(grid.getByRole("columnheader").first()).toContainText(

@@ -160,7 +160,20 @@ export class ColumnOrder {
     }
   }
 
-  #activate(event: MouseEvent, column: string) {
+  #activate(panel: HTMLElement, column: string) {
+    if (this.#preview?.source === column) {
+      this.#finish(panel, true);
+    } else {
+      this.#start(column);
+    }
+  }
+
+  #click(event: MouseEvent, column: string) {
+    // Touch grips handle taps on pointerup, before a synthesized click or
+    // gesture recognizer can delay or suppress activation after a drag.
+    if (event instanceof PointerEvent && event.pointerType === "touch") {
+      return;
+    }
     if (event.detail !== 0 && this.#ignoreClick) {
       this.#ignoreClick = false;
       return;
@@ -169,10 +182,8 @@ export class ColumnOrder {
       event.currentTarget instanceof HTMLElement
         ? event.currentTarget.closest<HTMLElement>(panelSelector)
         : null;
-    if (this.#preview?.source === column && panel) {
-      this.#finish(panel, true);
-    } else {
-      this.#start(column);
+    if (panel) {
+      this.#activate(panel, column);
     }
   }
 
@@ -262,11 +273,15 @@ export class ColumnOrder {
     if (pointer?.id !== event.pointerId || !(panel instanceof HTMLElement)) {
       return;
     }
+    const target = orderHit(panel, event);
     if (!pointer.capture) {
       this.#pointer = undefined;
+      if (event.pointerType === "touch" && target === pointer.source) {
+        this.#ignoreClick = true;
+        this.#activate(panel, pointer.source);
+      }
       return;
     }
-    const target = orderHit(panel, event);
     if (target !== undefined) {
       this.#move(this.#index(target));
     }
@@ -298,7 +313,7 @@ export class ColumnOrder {
       aria-describedby=${help}
       aria-pressed=${this.#preview?.source === column.id}
       @click=${(event: MouseEvent) => {
-        this.#activate(event, column.id);
+        this.#click(event, column.id);
       }}
       @pointerdown=${(event: PointerEvent) => {
         this.#pointerDown(event, column.id);
