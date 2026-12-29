@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+test.use({ launchOptions: { args: ["--disable-webgl"] } });
+
 const serveBuild = async (page: Page, mount: string, dist: URL) => {
   await page.route("https://deployment.example/**", async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -40,7 +42,7 @@ test("runs the production demo when only its nested static directory is hosted",
   expect(errors).toEqual([]);
 });
 
-test("opens a native specimen from the nested static catalog build", async ({
+test("loads the spatial table directly from a nested static catalog without WebGL", async ({
   page
 }) => {
   const mount = "/projects/schema-stage/catalog/";
@@ -49,10 +51,11 @@ test("opens a native specimen from the nested static catalog build", async ({
     mount,
     new URL("../apps/catalog/dist/", import.meta.url)
   );
-  await page.goto(`https://deployment.example${mount}#table`);
-  const table = page.getByRole("table", { name: "Observations" });
-  await table.getByRole("button", { name: "Inspect" }).first().press("Enter");
+  await page.goto(`https://deployment.example${mount}#spatial`);
+  await expect(page.getByText(/The 3D plot is unavailable/u)).toBeVisible();
+  const table = page.getByRole("table", { name: "Point coordinates" });
+  await table.getByRole("button", { name: "Bank" }).press("Space");
   await expect(
     page.getByRole("status", { name: "Last stage event" })
-  ).toContainText('"type": "row"');
+  ).toContainText('"point": "bank"');
 });
