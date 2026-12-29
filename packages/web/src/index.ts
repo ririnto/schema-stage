@@ -378,6 +378,7 @@ export const defineSchemaStage = (): void => {
         const options = this.#options;
         const isCurrent = () =>
           this.isConnected &&
+          !this.#queued &&
           this.#options === options &&
           this.#parsed === document &&
           this.#draft === draft;

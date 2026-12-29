@@ -209,6 +209,53 @@ test("copies the current bound display value after rejecting a stale draft", asy
   expect(await readCopy(page)).toBe("Current dispatch");
 });
 
+test("does not copy a range when authorization changes the displayed projection", async ({
+  context,
+  page
+}) => {
+  await enableClipboard(context, catalog);
+  await catalogGrid(page);
+  const grid = page.getByRole("grid", { name: "Outbound shipments" });
+  await cell(grid, "SH-51001", "shipment").click();
+  await page.evaluate(async () => {
+    await navigator.clipboard.writeText("prior projection");
+  });
+  await grid.evaluate((table) => {
+    const stage = table.closest("schema-stage");
+    if (stage) {
+      let pressed = false;
+      stage.addEventListener(
+        "click",
+        () => {
+          pressed = true;
+        },
+        { capture: true, once: true }
+      );
+      stage.options = {
+        ...stage.options,
+        canCopyGridRange: () => {
+          if (pressed) {
+            pressed = false;
+            const filter = stage.querySelector<HTMLInputElement>(
+              'input[type="search"]'
+            );
+            if (filter) {
+              filter.value = "no matching shipment";
+              filter.dispatchEvent(new InputEvent("input", { bubbles: true }));
+            }
+          }
+          return true;
+        }
+      };
+    }
+  });
+  const copy = page.getByRole("button", { name: "Copy selection" });
+  await copy.click();
+  await expect(grid).toHaveAttribute("aria-rowcount", "1");
+  await expect(copy).toBeDisabled();
+  expect(await readCopy(page)).toBe("prior projection");
+});
+
 test("returns focus to the grid viewport when the host revokes copy", async ({
   page
 }) => {
