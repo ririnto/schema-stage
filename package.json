@@ -19,7 +19,8 @@
     "schema": "run-s --npm-path pnpm schema:generate \"schema:format {@}\" --",
     "schema:generate": "node scripts/schema.ts",
     "schema:format": "ultracite fix packages/core/schema.json packages/core/meta-schema.json",
-    "viewer": "node scripts/viewer.ts"
+    "viewer": "node scripts/viewer.ts",
+    "check:typecheck:catalog": "tsc -p apps/catalog"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
