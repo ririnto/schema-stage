@@ -45,6 +45,8 @@ export interface SchemaStageOptions {
   messages?: Partial<SchemaStageMessages>;
   inline?: boolean;
   links?: StageLinks;
+  /** Authorize copying a range from a specific document and source table. */
+  canCopyGridRange?: (documentId: string, tableId: string) => boolean;
   draft?: StageDraft;
   timeline?: {
     documentId: string;
@@ -115,6 +117,17 @@ const restoreChoiceFocus = (
       group.querySelector("legend")
     )?.focus();
   }
+};
+
+const focusedDataGrid = (host: HTMLElement, active: Element | null) => {
+  const region = focusedWithin(
+    host,
+    active,
+    ".stage-data-viewport, .stage-pivot, .stage-data-copy"
+  );
+  return region?.matches(".stage-data-copy") === true
+    ? region.closest(".stage-data-grid")
+    : region;
 };
 
 const gridAncestorRecovery = (
@@ -361,6 +374,26 @@ export const defineSchemaStage = (): void => {
         return this.#draft;
       }
 
+      #gridCopyPolicy(document: StageDocument, draft: StageDraft) {
+        const options = this.#options;
+        const isCurrent = () =>
+          this.isConnected &&
+          this.#options === options &&
+          this.#parsed === document &&
+          this.#draft === draft;
+        return (tableId: string) => {
+          try {
+            return (
+              isCurrent() &&
+              options.canCopyGridRange?.(document.id, tableId) === true &&
+              isCurrent()
+            );
+          } catch {
+            return false;
+          }
+        };
+      }
+
       #renderDocument(
         parsed: StageDocument,
         lang: string | typeof nothing,
@@ -383,11 +416,7 @@ export const defineSchemaStage = (): void => {
           active,
           ".stage-field[data-kind=array]"
         );
-        const focusedGrid = focusedWithin(
-          this,
-          active,
-          ".stage-data-viewport, .stage-pivot"
-        );
+        const focusedGrid = focusedDataGrid(this, active);
         const focusedSelector = [
           "td[data-range-column]",
           "tr[data-tree-row]"
@@ -402,11 +431,13 @@ export const defineSchemaStage = (): void => {
         const dataGrids = new Map<string, DataGridState>();
         const forms = new Map<string, FormState>();
         const timelines = new Map<string, TimelineState>();
+        const draft = this.#reconcileDraft(parsed);
         const view: View = {
           active,
-          draft: this.#reconcileDraft(parsed),
+          draft,
           locale,
           links: this.#options.links,
+          canCopyGridRange: this.#gridCopyPolicy(parsed, draft),
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,

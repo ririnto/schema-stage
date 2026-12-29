@@ -1105,6 +1105,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.stage-data-copy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--stage-space-2) var(--stage-space-3);
+  margin-block-start: var(--stage-space-2);
+  font-size: 0.8125rem;
+}
+
 .stage-data-grid tr:has(button[aria-pressed="true"]) {
   background: var(--stage-fill);
 }
@@ -1176,7 +1185,7 @@
   gap: var(--stage-space-3);
 }
 
-.schema-stage .stage-pivot-pages button {
+.schema-stage :is(.stage-pivot-pages, .stage-data-copy) button {
   padding-inline: var(--stage-space-3);
   border: 1px solid var(--stage-control-line);
   background: var(--stage-surface);

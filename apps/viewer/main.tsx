@@ -272,6 +272,12 @@ const StageContent = ({
     locale={locale}
     slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
     links={disabled ? undefined : stage.links}
+    canCopyGridRange={(documentId, tableId) =>
+      !disabled &&
+      !hasExpired(stage.expiresAt) &&
+      documentId === stage.document.id &&
+      stage.clipboardTables?.includes(tableId) === true
+    }
     onEvent={onEvent}
   />
 );

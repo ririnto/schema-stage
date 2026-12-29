@@ -55,6 +55,11 @@ const english = {
   gridRangeHelp:
     "Use arrow keys to move and Shift with arrow keys to extend. You can also drag across cells.",
   gridRangeEmpty: "No cells selected",
+  copySelection: "Copy selection",
+  copyPending: "Copying selection…",
+  copySucceeded: "Selection copied.",
+  copyFailed: "Could not copy the selection.",
+  copyUnavailable: "Clipboard is unavailable.",
   gridRangeCount: (rows: string, columns: string) =>
     `Selection: ${rows} × ${columns} (rows × columns)`,
   gridGroupLabel: (column: string, value: string) => `${column}: ${value}`,
@@ -125,6 +130,11 @@ const korean: SchemaStageMessages = {
   gridRangeHelp:
     "방향키로 이동하고 Shift와 방향키로 범위를 확장하세요. 셀을 드래그할 수도 있습니다.",
   gridRangeEmpty: "선택된 셀이 없습니다",
+  copySelection: "선택 범위 복사",
+  copyPending: "선택 범위를 복사하는 중…",
+  copySucceeded: "선택 범위를 복사했습니다.",
+  copyFailed: "선택 범위를 복사하지 못했습니다.",
+  copyUnavailable: "클립보드를 사용할 수 없습니다.",
   gridRangeCount: (rows, columns) => `선택 범위: ${rows}행 × ${columns}열`,
   gridGroupLabel: (column, value) => `${column}: ${value}`,
   gridGroupCount: (_, formatted) => `${formatted}개 행`,

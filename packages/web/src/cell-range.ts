@@ -86,6 +86,10 @@ export class CellRange {
     this.#reveal = reveal;
   }
 
+  text(display: Parameters<Projection["text"]>[1]) {
+    return this.#projection?.text(this.#current, display);
+  }
+
   reset() {
     this.#current = null;
     this.#projection = undefined;
