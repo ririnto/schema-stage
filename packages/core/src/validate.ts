@@ -209,6 +209,16 @@ const checkLayout = (document: StageDocument) => {
       node.columns.map((column) => column.id),
       "column id"
     );
+    if (typeof node.dataGrid === "object") {
+      const columns = new Set(node.columns.map(({ id }) => id));
+      unique(
+        node.dataGrid.columns.map(({ id }) => id),
+        "data grid column id"
+      );
+      for (const { id } of node.dataGrid.columns) {
+        requireValid(columns.has(id), `Unknown data grid column ${id}.`);
+      }
+    }
     unique(
       node.rows.map((row) => row.id),
       "row id"

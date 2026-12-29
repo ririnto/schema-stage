@@ -69,6 +69,25 @@ const link = view("navigation", [], {
 });
 const table = example(records, "table", "with-rows");
 
+const shipments = shipmentDocument(locale);
+const prioritizedShipments: StageDocument = {
+  ...shipments,
+  layout: shipments.layout.map((node) =>
+    node.type === "table"
+      ? {
+          ...node,
+          dataGrid: {
+            columns: [
+              { id: "shipment" },
+              { id: "destination", minWidth: 228 },
+              { id: "cartons", minWidth: 96 }
+            ]
+          }
+        }
+      : node
+  )
+};
+
 const slot = view("host-slot", [], {
   type: "slot",
   id: "preview",
@@ -211,7 +230,8 @@ export const specimens: CatalogSpecimen[] = [
     id: "data-grid",
     label: messages.dataGrid,
     variants: [
-      [messages.shipments, shipmentDocument(locale)],
+      [messages.shipments, shipments],
+      [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]
     ]
   },

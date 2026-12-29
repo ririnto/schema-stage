@@ -817,8 +817,38 @@
               "$ref": "#/$defs/Label"
             },
             "dataGrid": {
-              "type": "boolean",
-              "const": true
+              "anyOf": [
+                {
+                  "type": "boolean",
+                  "const": true
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "columns": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/$defs/Identifier"
+                          },
+                          "minWidth": {
+                            "type": "integer",
+                            "minimum": 96,
+                            "maximum": 960
+                          }
+                        },
+                        "required": ["id"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["columns"],
+                  "additionalProperties": false
+                }
+              ]
             },
             "columns": {
               "minItems": 1,

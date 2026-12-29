@@ -77,6 +77,7 @@ export class DataGridState {
   hidden = new Set<string>();
   #viewport?: HTMLElement;
   #observer?: ResizeObserver;
+  #resizeFrame?: number;
   #rowSize = 0;
   #first = 0;
   #visible = 12;
@@ -98,15 +99,32 @@ export class DataGridState {
 
   readonly attach = (element?: Element) => {
     this.#observer?.disconnect();
+    if (this.#resizeFrame !== undefined) {
+      this.#viewport?.ownerDocument.defaultView?.cancelAnimationFrame(
+        this.#resizeFrame
+      );
+      this.#resizeFrame = undefined;
+    }
     this.#viewport = element instanceof HTMLElement ? element : undefined;
     if (this.#viewport) {
-      this.#observer = new ResizeObserver(this.measure);
+      this.#observer = new ResizeObserver(this.#measureNextFrame);
       this.#observer.observe(this.#viewport);
       const header = this.#viewport.querySelector("thead");
       if (header) {
         this.#observer.observe(header);
       }
     }
+  };
+
+  readonly #measureNextFrame = () => {
+    const window = this.#viewport?.ownerDocument.defaultView;
+    if (!window || this.#resizeFrame !== undefined) {
+      return;
+    }
+    this.#resizeFrame = window.requestAnimationFrame(() => {
+      this.#resizeFrame = undefined;
+      this.measure();
+    });
   };
 
   readonly measure = () => {
@@ -196,6 +214,39 @@ const spacer = (height: number, columns: number) =>
 
 const sortMarks = { ascending: "↑", descending: "↓" };
 
+const layoutColumns = (node: Grid) => {
+  const layout = typeof node.dataGrid === "object" ? node.dataGrid.columns : [];
+  const byId = new Map(
+    layout.map(({ id, minWidth }, order) => [id, { order, minWidth }])
+  );
+  const columns = node.columns.map((column, index) => ({
+    ...column,
+    index,
+    ...byId.get(column.id)
+  }));
+  columns.sort(
+    (left, right) =>
+      (left.order ?? columns.length) - (right.order ?? columns.length)
+  );
+  return columns;
+};
+
+const tableWidth = (
+  visible: ReturnType<typeof layoutColumns>,
+  hasActions: boolean
+) => {
+  let baseline = Number(hasActions);
+  let pixels = 0;
+  for (const { minWidth } of visible) {
+    if (minWidth === undefined) {
+      baseline += 1;
+    } else {
+      pixels += minWidth;
+    }
+  }
+  return `calc(${baseline * 9}rem + ${pixels}px)`;
+};
+
 const dataGrid = (
   node: Grid,
   id: string,
@@ -204,7 +255,7 @@ const dataGrid = (
 ) => {
   const { locale, emit } = view;
   const { messages, number } = locale;
-  const columns = node.columns.map((column, index) => ({ ...column, index }));
+  const columns = layoutColumns(node);
   const shown = columns.filter(({ id: column }) => !state.hidden.has(column));
   const visible = shown.length ? shown : columns.slice(0, 1);
   const rows = state.rows(node, view);
@@ -275,8 +326,21 @@ const dataGrid = (
       <table
         aria-labelledby=${id}
         aria-rowcount=${rows.length + 1}
-        style=${styleMap({ minInlineSize: `${count * 9}rem` })}
+        style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
       >
+        <colgroup>
+          ${repeat(
+            visible,
+            (column) => column.id,
+            ({ minWidth }) =>
+              html`<col
+                style=${styleMap({
+                  width: minWidth === undefined ? undefined : `${minWidth}px`
+                })}
+              />`
+          )}
+          ${node.actionsLabel === undefined ? nothing : html`<col />`}
+        </colgroup>
         <thead>
           <tr aria-rowindex="1">
             ${repeat(
@@ -378,7 +442,23 @@ export const tableView = (
   view: TableView & {
     dataGridState?: (id: string) => DataGridState;
   }
-) =>
-  node.dataGrid && view.dataGridState
-    ? dataGrid(node, id, view.dataGridState(node.id), view)
-    : table(node, view);
+) => {
+  if (node.dataGrid !== undefined && view.dataGridState) {
+    return dataGrid(node, id, view.dataGridState(node.id), view);
+  }
+  if (typeof node.dataGrid !== "object") {
+    return table(node, view);
+  }
+  const columns = layoutColumns(node);
+  return table(
+    {
+      ...node,
+      columns,
+      rows: node.rows.map((row) => ({
+        ...row,
+        cells: columns.map(({ index }) => row.cells[index])
+      }))
+    },
+    view
+  );
+};
