@@ -1,0 +1,149 @@
+import { execFileSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdtempDisposableSync,
+  readFileSync,
+  writeFileSync
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { expect, test } from "@playwright/test";
+import { version as reactVersion } from "react";
+import { version as vueVersion } from "vue";
+
+import core from "../packages/core/package.json" with { type: "json" };
+
+let script: string;
+let stylesheet: string;
+
+test.beforeAll(() => {
+  test.setTimeout(60_000);
+  using project = mkdtempDisposableSync(
+    path.join(tmpdir(), "stage-consumers-")
+  );
+  const cwd = project.path;
+  const names = [
+    "@schema-stage/core",
+    "@schema-stage/web",
+    "@schema-stage/react",
+    "@schema-stage/vue"
+  ];
+  execFileSync("pnpm", [
+    ...names.flatMap((name) => ["--filter", name]),
+    "pack",
+    "--pack-destination",
+    cwd
+  ]);
+  const archives = Object.fromEntries(
+    names.map((name) => [
+      name,
+      `file:./${name.slice(1).replace("/", "-")}-${core.version}.tgz`
+    ])
+  );
+  writeFileSync(
+    path.join(cwd, "package.json"),
+    JSON.stringify({
+      type: "module",
+      private: true,
+      dependencies: {
+        ...archives,
+        react: reactVersion,
+        "react-dom": reactVersion,
+        "@types/react": reactVersion.split(".")[0],
+        "@types/react-dom": reactVersion.split(".")[0],
+        vue: vueVersion
+      }
+    })
+  );
+  writeFileSync(
+    path.join(cwd, "pnpm-workspace.yaml"),
+    `overrides:\n${Object.entries(archives)
+      .map(([name, archive]) => `  "${name}": "${archive}"`)
+      .join("\n")}\n`
+  );
+  execFileSync("pnpm", ["install", "--prefer-offline", "--ignore-scripts"], {
+    cwd
+  });
+  const fixture = "installed.ts";
+  copyFileSync(
+    new URL("fixtures/installed.ts", import.meta.url),
+    path.join(cwd, fixture)
+  );
+  execFileSync(
+    "tsc",
+    [
+      "--noEmit",
+      "--strict",
+      "--module",
+      "nodenext",
+      "--noUncheckedSideEffectImports",
+      fixture
+    ],
+    { cwd }
+  );
+  const viteConfig = path.join(cwd, "vite.config.mjs");
+  writeFileSync(
+    viteConfig,
+    `export default {
+      define: { "process.env.NODE_ENV": '"production"' },
+      build: {
+        lib: { entry: "./installed.ts", name: "StageConsumers", formats: ["iife"], fileName: () => "consumer.js", cssFileName: "consumer" }
+      }
+    };`
+  );
+  execFileSync("pnpm", [
+    "exec",
+    "vite",
+    "build",
+    cwd,
+    "--config",
+    viteConfig,
+    "--logLevel",
+    "error"
+  ]);
+  script = readFileSync(path.join(cwd, "dist/consumer.js"), "utf-8");
+  stylesheet = readFileSync(path.join(cwd, "dist/consumer.css"), "utf-8");
+});
+
+test("mounts and submits real forms from the installed DOM, React and Vue entrypoints", async ({
+  page
+}) => {
+  await page.setContent(`<!doctype html>
+      <section id="dom" aria-label="DOM consumer"><div></div><output></output></section>
+      <section id="react" aria-label="React consumer"><div></div><output></output></section>
+      <section id="vue" aria-label="Vue consumer"><div></div><output></output></section>
+      <button type="button" id="unmount">Unmount Vue</button>`);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.addStyleTag({ content: stylesheet });
+  await page.addScriptTag({ content: script });
+  expect(pageErrors).toEqual([]);
+
+  const submit = async (host: string) => {
+    const section = page.getByRole("region", { name: host });
+    const subject = section.getByRole("textbox", { name: /Subject/u });
+    await expect(subject).toHaveValue("Initial record");
+    await subject.fill(host);
+    await subject.press("Enter");
+    await expect(section.getByRole("status")).toHaveText(
+      JSON.stringify({ subject: host })
+    );
+  };
+  await submit("DOM consumer");
+  await submit("React consumer");
+  await submit("Vue consumer");
+
+  const vue = page.getByRole("region", { name: "Vue consumer" });
+  await vue.getByRole("button", { name: "Inspect" }).click();
+  await expect(vue.getByRole("button", { name: "Inspected" })).toBeVisible();
+  await page.getByRole("button", { name: "Unmount Vue" }).click();
+  await expect(vue.getByRole("form")).toHaveCount(0);
+  await expect(vue.getByRole("status")).toHaveAttribute(
+    "data-widget",
+    "released"
+  );
+  await expect(
+    page.getByRole("region", { name: "React consumer" }).getByRole("form")
+  ).toBeVisible();
+});

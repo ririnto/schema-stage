@@ -7,6 +7,7 @@ Render an interactive view from a JSON document. The backend supplies the layout
 | [`@schema-stage/core`](packages/core) | [Document schema](packages/core/schema.json), [field meta-schema](packages/core/meta-schema.json), validation, form state, and event types |
 | [`@schema-stage/web`](packages/web) | Native `<schema-stage>` renderer and scoped stylesheet |
 | [`@schema-stage/react`](packages/react) | React adapter for the native renderer |
+| [`@schema-stage/vue`](packages/vue) | Vue adapter for the native renderer |
 | [`schema-stage`](apps/cli) | Print the schemas or validate files and standard input without React |
 
 ## Run the standalone viewer
@@ -25,7 +26,7 @@ For React, install both libraries and check the [supported React versions](packa
 pnpm add @schema-stage/core @schema-stage/react
 ```
 
-For a browser app without a framework, install `@schema-stage/web` and [register the element](packages/web). For validation and form state without a renderer, run `pnpm add @schema-stage/core`. For command-line checks, install the [standalone CLI](apps/cli) with `pnpm add -D schema-stage`.
+For Vue, install `@schema-stage/vue` and [mount the adapter](packages/vue). For a browser app without a framework, install `@schema-stage/web` and [register the element](packages/web). For validation and form state without a renderer, run `pnpm add @schema-stage/core`. For command-line checks, install the [standalone CLI](apps/cli) with `pnpm add -D schema-stage`.
 
 Upgrade the packages together so the parser, CLI and renderer recognize the same documents. If you inspect field constraints in TypeScript, see [how to migrate from 0.1](packages/core/README.md#upgrading-from-01).
 

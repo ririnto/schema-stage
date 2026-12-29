@@ -7,10 +7,11 @@ import { isDeepStrictEqual } from "node:util";
 import cli from "../../apps/cli/package.json" with { type: "json" };
 import core from "../../packages/core/package.json" with { type: "json" };
 import react from "../../packages/react/package.json" with { type: "json" };
+import vue from "../../packages/vue/package.json" with { type: "json" };
 import web from "../../packages/web/package.json" with { type: "json" };
 import { object, text } from "./json.ts";
 
-export const packages = [core, web, react, cli];
+export const packages = [core, web, react, vue, cli];
 export const { version } = core;
 
 export const stable = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
@@ -21,6 +22,7 @@ const workspaceDependencies: Record<string, string[]> = {
   [core.name]: [],
   [web.name]: [core.name],
   [react.name]: [core.name, web.name],
+  [vue.name]: [core.name, web.name],
   [cli.name]: [core.name]
 };
 
@@ -29,6 +31,7 @@ export const checkPackages = () => {
   strictEqual(core.name, "@schema-stage/core");
   strictEqual(web.name, "@schema-stage/web");
   strictEqual(react.name, "@schema-stage/react");
+  strictEqual(vue.name, "@schema-stage/vue");
   strictEqual(cli.name, "schema-stage");
   for (const pkg of packages) {
     strictEqual(pkg.version, version, `Unexpected version for ${pkg.name}`);
@@ -41,10 +44,10 @@ export const checkPackages = () => {
     ok(!("tag" in pkg || "publishConfig" in pkg || "private" in pkg));
     ok(!("optionalDependencies" in pkg || "bundledDependencies" in pkg));
     if ("peerDependencies" in pkg) {
-      deepStrictEqual(Object.keys(pkg.peerDependencies), [
-        "react",
-        "react-dom"
-      ]);
+      deepStrictEqual(
+        Object.keys(pkg.peerDependencies),
+        pkg.name === vue.name ? ["vue"] : ["react", "react-dom"]
+      );
     }
   }
 };

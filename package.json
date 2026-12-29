@@ -26,6 +26,7 @@
     "@playwright/test": "catalog:",
     "@schema-stage/core": "workspace:*",
     "@schema-stage/react": "workspace:*",
+    "@schema-stage/vue": "workspace:*",
     "@schema-stage/web": "workspace:*",
     "@tsconfig/node-lts": "catalog:",
     "@types/node": "catalog:",
@@ -45,6 +46,7 @@
     "ultracite": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
+    "vue": "catalog:",
     "zod": "catalog:"
   },
   "engines": {

@@ -1,0 +1,40 @@
+{
+  "name": "@schema-stage/vue",
+  "version": "0.15.0",
+  "description": "Vue adapter for the native Schema Stage renderer.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ririnto/schema-stage.git",
+    "directory": "packages/vue"
+  },
+  "files": [
+    "dist",
+    "style.css",
+    "style.css.d.ts"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./style.css"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": {
+      "types": "./style.css.d.ts",
+      "default": "./style.css"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@schema-stage/core": "workspace:*",
+    "@schema-stage/web": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  }
+}
