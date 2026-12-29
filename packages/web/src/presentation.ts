@@ -284,7 +284,49 @@ export const tableCell = (
   return html`<span>${displayValue(draft, cell.value, locale)}</span>`;
 };
 
-export const table = (node: TableNode, view: TableView) =>
+interface TableSection {
+  id: string;
+  label: string;
+  rows: TableNode["rows"];
+}
+
+const tableRows = (node: TableNode, view: TableView, rows: TableNode["rows"]) =>
+  repeat(
+    rows,
+    (row) => row.id,
+    (row) =>
+      html`<tr>
+        ${repeat(
+          row.cells,
+          (_, index) => node.columns[index].id,
+          (cell, index) =>
+            html`<td
+              data-label=${node.columns[index].label}
+              data-tone=${attribute(cell.tone)}
+            >
+              ${tableCell(cell, row.id, node.id, view)}
+            </td>`
+        )}
+        ${
+          node.actionsLabel === undefined
+            ? nothing
+            : html`<td data-label=${node.actionsLabel}>
+                ${repeat(
+                  row.actions ?? [],
+                  (action) => action.event,
+                  (action) =>
+                    rowAction(action, action.label, node.id, row.id, view.emit)
+                )}
+              </td>`
+        }
+      </tr>`
+  );
+
+export const table = (
+  node: TableNode,
+  view: TableView,
+  sections?: TableSection[]
+) =>
   html`<section class="stage-table">
     <table>
       <caption>
@@ -300,44 +342,28 @@ export const table = (node: TableNode, view: TableView) =>
           ${node.actionsLabel === undefined ? nothing : html`<th scope="col">${node.actionsLabel}</th>`}
         </tr>
       </thead>
-      <tbody>
-        ${repeat(
-          node.rows,
-          (row) => row.id,
-          (row) =>
-            html`<tr>
-              ${repeat(
-                row.cells,
-                (_, index) => node.columns[index].id,
-                (cell, index) =>
-                  html`<td
-                    data-label=${node.columns[index].label}
-                    data-tone=${attribute(cell.tone)}
-                  >
-                    ${tableCell(cell, row.id, node.id, view)}
-                  </td>`
-              )}
-              ${
-                node.actionsLabel === undefined
-                  ? nothing
-                  : html`<td data-label=${node.actionsLabel}>
-                      ${repeat(
-                        row.actions ?? [],
-                        (action) => action.event,
-                        (action) =>
-                          rowAction(
-                            action,
-                            action.label,
-                            node.id,
-                            row.id,
-                            view.emit
-                          )
-                      )}
-                    </td>`
-              }
-            </tr>`
-        )}
-      </tbody>
+      ${
+        sections
+          ? repeat(
+              sections,
+              (section) => section.id,
+              (section) =>
+                html`<tbody>
+                  <tr>
+                    <th
+                      scope="rowgroup"
+                      colspan=${node.columns.length + Number(node.actionsLabel !== undefined)}
+                    >
+                      ${section.label}
+                    </th>
+                  </tr>
+                  ${tableRows(node, view, section.rows)}
+                </tbody>`
+            )
+          : html`<tbody>
+              ${tableRows(node, view, node.rows)}
+            </tbody>`
+      }
     </table>
     ${node.rows.length || node.empty === undefined ? nothing : html`<output>${node.empty}</output>`}
   </section>`;

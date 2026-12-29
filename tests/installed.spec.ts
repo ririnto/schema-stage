@@ -105,22 +105,25 @@ test.beforeAll(() => {
   stylesheet = readFileSync(path.join(cwd, "dist/consumer.css"), "utf-8");
 });
 
-test("submits installed DOM, React and Vue forms and releases slots during navigation", async ({
-  page
-}) => {
+test.beforeEach(async ({ page }) => {
   await page.setContent(`<!doctype html>
       <section id="dom" aria-label="DOM consumer"><div></div><output></output></section>
       <section id="react" aria-label="React consumer"><div></div><output></output></section>
       <section id="vue" aria-label="Vue consumer"><div></div><output></output></section>
       <button type="button" id="switch">Switch Vue document</button>
       <button type="button" id="restore">Restore Vue document</button>
-      <button type="button" id="unmount">Unmount Vue</button>`);
+      <button type="button" id="unmount">Unmount Vue</button>
+      <button type="button" id="group-grid">Group Vue records</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
   await page.addScriptTag({ content: script });
   expect(pageErrors).toEqual([]);
+});
 
+test("submits installed DOM, React and Vue forms and releases slots during navigation", async ({
+  page
+}) => {
   const submit = async (host: string) => {
     const section = page.getByRole("region", { name: host });
     const subject = section.getByRole("textbox", { name: /Subject/u });
@@ -149,4 +152,25 @@ test("submits installed DOM, React and Vue forms and releases slots during navig
   await expect(
     page.getByRole("region", { name: "React consumer" }).getByRole("form")
   ).toBeVisible();
+});
+
+test("groups and filters rows through the installed Vue package", async ({
+  page
+}) => {
+  await page.getByRole("button", { name: "Group Vue records" }).click();
+  const table = page.getByRole("table", { name: "Grouped stock" });
+  const ready = table.getByRole("button", { name: "Status: Ready" });
+  await expect(ready).toHaveAccessibleDescription(
+    "2 rows · Quantity total: 12"
+  );
+  await ready.press("Enter");
+  await expect(ready).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    table.getByRole("cell", { name: "8", exact: true })
+  ).toBeVisible();
+  await page.getByRole("searchbox", { name: "Filter rows" }).fill("8");
+  await expect(ready).toHaveAccessibleDescription("1 row · Quantity total: 8");
+  await expect(table.getByRole("cell", { name: "4", exact: true })).toHaveCount(
+    0
+  );
 });

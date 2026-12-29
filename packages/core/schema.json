@@ -843,9 +843,102 @@
                         "required": ["id"],
                         "additionalProperties": false
                       }
+                    },
+                    "groupBy": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "$ref": "#/$defs/Identifier"
+                        },
+                        "summaries": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "count"
+                                  }
+                                },
+                                "required": ["type"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "sum"
+                                  },
+                                  "column": {
+                                    "$ref": "#/$defs/Identifier"
+                                  }
+                                },
+                                "required": ["type", "column"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["column", "summaries"],
+                      "additionalProperties": false
                     }
                   },
                   "required": ["columns"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "groupBy": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "$ref": "#/$defs/Identifier"
+                        },
+                        "summaries": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "count"
+                                  }
+                                },
+                                "required": ["type"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "sum"
+                                  },
+                                  "column": {
+                                    "$ref": "#/$defs/Identifier"
+                                  }
+                                },
+                                "required": ["type", "column"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": ["column", "summaries"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["groupBy"],
                   "additionalProperties": false
                 }
               ]

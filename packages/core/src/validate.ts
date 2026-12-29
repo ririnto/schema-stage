@@ -211,12 +211,34 @@ const checkLayout = (document: StageDocument) => {
     );
     if (typeof node.dataGrid === "object") {
       const columns = new Set(node.columns.map(({ id }) => id));
+      const display = "columns" in node.dataGrid ? node.dataGrid.columns : [];
       unique(
-        node.dataGrid.columns.map(({ id }) => id),
+        display.map(({ id }) => id),
         "data grid column id"
       );
-      for (const { id } of node.dataGrid.columns) {
+      for (const { id } of display) {
         requireValid(columns.has(id), `Unknown data grid column ${id}.`);
+      }
+      const { groupBy } = node.dataGrid;
+      if (groupBy) {
+        requireValid(
+          columns.has(groupBy.column),
+          `Unknown grouping column ${groupBy.column}.`
+        );
+        unique(
+          groupBy.summaries.map((summary) =>
+            summary.type === "count" ? "count" : `sum:${summary.column}`
+          ),
+          "group summary"
+        );
+        for (const summary of groupBy.summaries) {
+          if (summary.type === "sum") {
+            requireValid(
+              columns.has(summary.column),
+              `Unknown sum column ${summary.column}.`
+            );
+          }
+        }
       }
     }
     unique(

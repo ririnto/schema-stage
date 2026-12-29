@@ -1,4 +1,4 @@
-import { resolveValue } from "@schema-stage/core";
+import { groupTableRows, resolveValue } from "@schema-stage/core";
 import type { StageNode } from "@schema-stage/core";
 import { html, nothing } from "lit-html";
 import { live } from "lit-html/directives/live.js";
@@ -33,15 +33,22 @@ const compare = (
   );
 };
 
-const projectRows = (
+type Group = ReturnType<typeof groupTableRows>[number];
+type Row = Grid["rows"][number];
+type Entry =
+  | { kind: "row"; row: Row }
+  | { kind: "group"; group: Group; column: string; label: string };
+
+const groupingOf = (node: Grid) =>
+  typeof node.dataGrid === "object" ? node.dataGrid.groupBy : undefined;
+
+const filterRows = (
   rows: Grid["rows"],
   query: string,
-  sortIndex: number,
-  direction: Direction | undefined,
   { draft, locale }: TableView
 ) => {
   const needle = query.trim().toLocaleLowerCase(locale.lang);
-  const matching = needle
+  return needle
     ? rows.filter(({ cells }) =>
         cells.some(({ value }) => {
           const resolved = resolveValue(draft, value);
@@ -53,28 +60,75 @@ const projectRows = (
         })
       )
     : rows;
-  if (sortIndex === -1) {
-    return matching;
-  }
-  const collator = new Intl.Collator(locale.lang, {
+};
+
+const sortRows = (
+  rows: Row[],
+  index: number,
+  order: (left: Group["value"], right: Group["value"]) => number,
+  draft: TableView["draft"]
+) => {
+  const entries = rows.map((row) => ({
+    row,
+    value: resolveValue(draft, row.cells[index].value)
+  }));
+  entries.sort((left, right) => order(left.value, right.value));
+  return entries.map(({ row }) => row);
+};
+
+const rowEntry = (row: Row): Entry => ({ kind: "row", row });
+
+const projectRows = (
+  node: Grid,
+  state: DataGridState,
+  sortIndex: number,
+  view: TableView
+) => {
+  const rows = filterRows(node.rows, state.query, view);
+  const grouping = groupingOf(node);
+  const collator = new Intl.Collator(view.locale.lang, {
     numeric: true,
     sensitivity: "base"
   });
-  const sign = direction === "descending" ? -1 : 1;
-  const entries = matching.map((row) => ({
-    row,
-    value: resolveValue(draft, row.cells[sortIndex].value)
-  }));
-  entries.sort(
-    (left, right) => sign * compare(left.value, right.value, collator)
+  const sign = state.sort?.direction === "descending" ? -1 : 1;
+  const order = (left: Group["value"], right: Group["value"]) =>
+    sign * compare(left, right, collator);
+  if (!grouping) {
+    const sorted =
+      sortIndex === -1 ? rows : sortRows(rows, sortIndex, order, view.draft);
+    return { count: rows.length, entries: sorted.map(rowEntry) };
+  }
+  const groups = groupTableRows(node.columns, rows, grouping, view.draft);
+  const sortGroups = state.sort?.column === grouping.column;
+  if (sortGroups) {
+    groups.sort((left, right) => order(left.value, right.value));
+  }
+  const entries = labelGroups(groups, view.locale).flatMap(
+    ({ group, label }): Entry[] => {
+      const header: Entry = {
+        kind: "group",
+        group,
+        column: grouping.column,
+        label
+      };
+      if (!state.expanded.has(group.id)) {
+        return [header];
+      }
+      const members =
+        sortIndex === -1 || sortGroups
+          ? group.rows
+          : sortRows(group.rows, sortIndex, order, view.draft);
+      return [header, ...members.map(rowEntry)];
+    }
   );
-  return entries.map(({ row }) => row);
+  return { count: rows.length, entries };
 };
 
 export class DataGridState {
   query = "";
   sort?: Sort;
   hidden = new Set<string>();
+  expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
   #observer?: ResizeObserver;
   #resizeFrame?: number;
@@ -82,13 +136,14 @@ export class DataGridState {
   #first = 0;
   #visible = 12;
   #projection?: {
-    rows: Grid["rows"];
+    node: Grid;
     draft: TableView["draft"];
     locale: TableView["locale"];
     query: string;
     sortIndex: number;
     direction?: Direction;
-    result: Grid["rows"];
+    expanded: DataGridState["expanded"];
+    result: ReturnType<typeof projectRows>;
   };
 
   readonly #refresh: () => void;
@@ -157,14 +212,26 @@ export class DataGridState {
     this.#refresh();
   }
 
-  rows(node: Grid, view: TableView) {
+  toggle(group: string) {
+    const expanded = new Set(this.expanded);
+    if (expanded.has(group)) {
+      expanded.delete(group);
+    } else {
+      expanded.add(group);
+    }
+    this.expanded = expanded;
+    this.#refresh();
+  }
+
+  rows(node: Grid, view: TableView): ReturnType<typeof projectRows> {
     const sortIndex = node.columns.findIndex(
       ({ id }) => id === this.sort?.column
     );
     const direction = this.sort?.direction;
     const previous = this.#projection;
     if (
-      previous?.rows === node.rows &&
+      previous?.node === node &&
+      previous.expanded === this.expanded &&
       previous.draft === view.draft &&
       previous.locale === view.locale &&
       previous.query === this.query &&
@@ -173,15 +240,10 @@ export class DataGridState {
     ) {
       return previous.result;
     }
-    const result = projectRows(
-      node.rows,
-      this.query,
-      sortIndex,
-      direction,
-      view
-    );
+    const result = projectRows(node, this, sortIndex, view);
     this.#projection = {
-      rows: node.rows,
+      node,
+      expanded: this.expanded,
       draft: view.draft,
       locale: view.locale,
       query: this.query,
@@ -215,7 +277,10 @@ const spacer = (height: number, columns: number) =>
 const sortMarks = { ascending: "↑", descending: "↓" };
 
 const layoutColumns = (node: Grid) => {
-  const layout = typeof node.dataGrid === "object" ? node.dataGrid.columns : [];
+  const layout =
+    typeof node.dataGrid === "object" && "columns" in node.dataGrid
+      ? node.dataGrid.columns
+      : [];
   const byId = new Map(
     layout.map(({ id, minWidth }, order) => [id, { order, minWidth }])
   );
@@ -247,6 +312,104 @@ const tableWidth = (
   return `calc(${baseline * 9}rem + ${pixels}px)`;
 };
 
+const groupValueLabel = (
+  value: Group["value"],
+  { messages, number }: TableView["locale"]
+) => {
+  if (typeof value === "number") {
+    return number(value);
+  }
+  if (typeof value === "string") {
+    return value.trim() ? value : messages.gridGroupBlank;
+  }
+  return value === undefined ? messages.gridGroupMissing : String(value);
+};
+
+const typedGroupValueLabel = (
+  value: Group["value"],
+  { messages }: TableView["locale"]
+) => {
+  if (typeof value === "string") {
+    const literal = JSON.stringify(value).replaceAll(
+      /[\s\p{M}\p{Cf}]/gu,
+      (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`
+    );
+    return messages.gridGroupText(literal);
+  }
+  if (typeof value === "number") {
+    return messages.gridGroupNumber(String(value));
+  }
+  return value === undefined
+    ? messages.gridGroupMissing
+    : messages.gridGroupBoolean(String(value));
+};
+
+const labelGroups = (groups: Group[], locale: TableView["locale"]) => {
+  const labelled = groups.map((group) => ({
+    group,
+    label: groupValueLabel(group.value, locale)
+  }));
+  const names = new Set(
+    labelled.map(({ label }) =>
+      label.normalize().replaceAll(/\s+/gu, " ").trim()
+    )
+  );
+  return names.size === groups.length
+    ? labelled
+    : groups.map((group) => ({
+        group,
+        label: typedGroupValueLabel(group.value, locale)
+      }));
+};
+
+const groupSummaries = (
+  group: Group,
+  labels: ReadonlyMap<string, string>,
+  { messages, number }: TableView["locale"]
+) =>
+  group.summaries.map((summary) =>
+    summary.type === "count"
+      ? messages.gridGroupCount(summary.value, number(summary.value))
+      : messages.gridGroupSum(
+          labels.get(summary.column) ?? summary.column,
+          summary.value === null
+            ? messages.gridGroupMissing
+            : number(summary.value)
+        )
+  );
+
+const groupRow = (
+  entry: Extract<Entry, { kind: "group" }>,
+  index: number,
+  count: number,
+  labels: ReadonlyMap<string, string>,
+  state: DataGridState,
+  { locale }: TableView
+) => {
+  const { group, label, column } = entry;
+  const summaries = groupSummaries(group, labels, locale);
+  const expanded = state.expanded.has(group.id);
+  return html`<tr class="stage-data-group" aria-rowindex=${index}>
+    <td colspan=${count}>
+      <div class="stage-data-group-content">
+        <button
+          type="button"
+          aria-expanded=${expanded}
+          aria-label=${locale.messages.gridGroupLabel(labels.get(column) ?? column, label)}
+          aria-description=${summaries.join(" · ")}
+          @click=${() => {
+            state.toggle(group.id);
+          }}
+        >
+          <span aria-hidden="true">${expanded ? "▾" : "▸"}</span>
+          <span>${label}</span>
+        </button>
+        ${summaries.map((summary) => html`<small>${summary}</small>`)}
+      </div>
+    </td>
+  </tr>`;
+};
+
 const dataGrid = (
   node: Grid,
   id: string,
@@ -258,8 +421,10 @@ const dataGrid = (
   const columns = layoutColumns(node);
   const shown = columns.filter(({ id: column }) => !state.hidden.has(column));
   const visible = shown.length ? shown : columns.slice(0, 1);
-  const rows = state.rows(node, view);
-  const { start, end, rowSize } = state.window(rows.length);
+  const { count: matched, entries } = state.rows(node, view);
+  const { start, end, rowSize } = state.window(entries.length);
+  const grouping = groupingOf(node);
+  const labels = new Map(columns.map((column) => [column.id, column.label]));
   const count = visible.length + Number(node.actionsLabel !== undefined);
   return html`<section class="stage-data-grid">
     <h2 id=${id}>${node.title}</h2>
@@ -317,6 +482,7 @@ const dataGrid = (
     </div>
     <div
       class="stage-data-viewport"
+      ?data-grouped=${grouping !== undefined}
       role="region"
       aria-labelledby=${id}
       tabindex="0"
@@ -325,7 +491,7 @@ const dataGrid = (
     >
       <table
         aria-labelledby=${id}
-        aria-rowcount=${rows.length + 1}
+        aria-rowcount=${entries.length + 1}
         style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
       >
         <colgroup>
@@ -384,10 +550,18 @@ const dataGrid = (
         <tbody>
           ${spacer(start * rowSize, count)}
           ${repeat(
-            rows.slice(start, end),
-            (row) => row.id,
-            (row, offset) =>
-              html`<tr aria-rowindex=${start + offset + 2} data-row=${row.id}>
+            entries.slice(start, end),
+            (entry) =>
+              entry.kind === "group"
+                ? `group:${entry.group.id}`
+                : `row:${entry.row.id}`,
+            (entry, offset) => {
+              const rowIndex = start + offset + 2;
+              if (entry.kind === "group") {
+                return groupRow(entry, rowIndex, count, labels, state, view);
+              }
+              const { row } = entry;
+              return html`<tr aria-rowindex=${rowIndex} data-row=${row.id}>
                 ${repeat(
                   visible,
                   (column) => column.id,
@@ -420,16 +594,17 @@ const dataGrid = (
                         </div>
                       </td>`
                 }
-              </tr>`
+              </tr>`;
+            }
           )}
-          ${spacer((rows.length - end) * rowSize, count)}
+          ${spacer((entries.length - end) * rowSize, count)}
         </tbody>
       </table>
     </div>
     <p class="stage-data-count" role="status">
       ${
-        rows.length
-          ? messages.gridCount(number(rows.length), number(node.rows.length))
+        matched
+          ? messages.gridCount(number(matched), number(node.rows.length))
           : (node.empty ?? messages.gridEmpty)
       }
     </p>
@@ -450,15 +625,35 @@ export const tableView = (
     return table(node, view);
   }
   const columns = layoutColumns(node);
+  const orderCells = (row: Row) => ({
+    ...row,
+    cells: columns.map(({ index }) => row.cells[index])
+  });
+  const grouping = groupingOf(node);
+  const labels = new Map(columns.map((column) => [column.id, column.label]));
+  const sections = grouping
+    ? labelGroups(
+        groupTableRows(node.columns, node.rows, grouping, view.draft),
+        view.locale
+      ).map(({ group, label }) => ({
+        id: group.id,
+        label: [
+          view.locale.messages.gridGroupLabel(
+            labels.get(grouping.column) ?? grouping.column,
+            label
+          ),
+          ...groupSummaries(group, labels, view.locale)
+        ].join(" · "),
+        rows: group.rows.map(orderCells)
+      }))
+    : undefined;
   return table(
     {
       ...node,
       columns,
-      rows: node.rows.map((row) => ({
-        ...row,
-        cells: columns.map(({ index }) => row.cells[index])
-      }))
+      rows: sections ? node.rows : node.rows.map(orderCells)
     },
-    view
+    view,
+    sections
   );
 };

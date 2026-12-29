@@ -129,3 +129,32 @@ document.querySelector("#restore")?.addEventListener("click", () => {
 document.querySelector("#unmount")?.addEventListener("click", () => {
   app.unmount();
 });
+
+document.querySelector("#group-grid")?.addEventListener("click", () => {
+  vueDocument.value = parseStageDocument({
+    ...stageDocument,
+    id: "grouped-records",
+    layout: [
+      {
+        type: "table",
+        id: "counts",
+        title: "Grouped stock",
+        columns: [
+          { id: "status", label: "Status" },
+          { id: "qty", label: "Quantity" }
+        ],
+        rows: [
+          { id: "a", cells: [{ value: "Ready" }, { value: 4 }] },
+          { id: "b", cells: [{ value: "Ready" }, { value: 8 }] },
+          { id: "c", cells: [{ value: "Held" }, { value: 3 }] }
+        ],
+        dataGrid: {
+          groupBy: {
+            column: "status",
+            summaries: [{ type: "count" }, { type: "sum", column: "qty" }]
+          }
+        }
+      }
+    ]
+  });
+});
