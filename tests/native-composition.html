@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Native Schema Stage composition</title>
+  </head>
+  <body>
+    <schema-stage id="timeline"></schema-stage>
+    <schema-stage id="widget"></schema-stage>
+    <output aria-label="Selection"></output>
+    <output aria-label="Widget lifecycle"></output>
+    <button type="button" id="replace">Replace layout</button>
+    <button type="button" id="remove">Remove widget</button>
+    <button type="button" id="restore">Restore widget</button>
+    <script type="module" src="./native-composition.ts"></script>
+  </body>
+</html>
