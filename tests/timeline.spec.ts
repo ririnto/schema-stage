@@ -160,8 +160,13 @@ for (const sparklines of [[], ["air", "wind", "humidity"]]) {
     await expect(plot).toContainText("Latest Missing (°C)");
     const pageBounds = async () =>
       await plot.evaluate((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return { x: x + window.scrollX, y: y + window.scrollY, width, height };
+        const rect = element.getBoundingClientRect();
+        return {
+          x: rect.x + window.scrollX,
+          y: rect.y + window.scrollY,
+          width: rect.width,
+          height: rect.height
+        };
       });
     const bounds = await pageBounds();
     await line.hover({ position: { x: (4 * width) / 7, y: 22 } });
