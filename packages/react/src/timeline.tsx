@@ -1,9 +1,12 @@
 import type { StageEvent, StageNode } from "@schema-stage/core";
-import { useId, useMemo, useRef, useState } from "react";
+import { useContext, useId, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
 import type { SchemaStageProps, TimelineCursor } from "./index.js";
+import { StageLocale } from "./locale.js";
+import type { SchemaStageMessages, stageLocale } from "./locale.js";
 
+type Locale = ReturnType<typeof stageLocale>;
 type TimelineNode = Extract<StageNode, { type: "timeline" }>;
 
 interface Preview {
@@ -12,12 +15,20 @@ interface Preview {
   source: "mouse" | "keyboard";
 }
 
-const timestamp = (at: string) =>
-  `${at.slice(0, 10)} · ${at.slice(11, 19)} UTC`;
+const timestamp = (at: string, locale: Locale) => {
+  const instant = Date.parse(at);
+  return [
+    locale.date?.format(instant) ?? at.slice(0, 10),
+    `${locale.clock?.format(instant) ?? at.slice(11, 19)} UTC`
+  ];
+};
 
 const comparisonTextBudget = 4096;
 
-const prepare = ({ points, series, compact }: TimelineNode) => {
+const prepare = (
+  { points, series, compact }: TimelineNode,
+  { messages, number }: Locale
+) => {
   const start = Date.parse(points[0].at);
   const last = points.length - 1;
   const duration = Date.parse(points[last].at) - start;
@@ -54,9 +65,9 @@ const prepare = ({ points, series, compact }: TimelineNode) => {
     const reading = (index: number) => {
       const sample = readings[index];
       if (!sample) {
-        return `Missing (${unit})`;
+        return messages.missingReading(unit);
       }
-      return `${sample.display ?? sample.value} ${unit}${sample.breakBefore ? " · Resumed" : ""}`;
+      return `${sample.display ?? number(sample.value)} ${unit}${sample.breakBefore ? ` · ${messages.resumed}` : ""}`;
     };
     const comparisons = new Set<string>();
     if (compact?.showLatest) {
@@ -70,7 +81,11 @@ const prepare = ({ points, series, compact }: TimelineNode) => {
       }
     }
     const reserve = Array.from(comparisons, (text) => (
-      <span key={text} aria-hidden="true" data-reserve={`Preview · ${text}`} />
+      <span
+        key={text}
+        aria-hidden="true"
+        data-reserve={`${messages.preview} · ${text}`}
+      />
     ));
     return { id, label, reading, reserve, path, y, zero: height(0) };
   });
@@ -111,47 +126,62 @@ const useCursor = (
 const readingState = (
   compact: TimelineNode["compact"],
   cursor: TimelineCursor,
-  preview: Preview | null
+  preview: Preview | null,
+  messages: SchemaStageMessages
 ) => {
   if (preview) {
-    return "Preview";
+    return messages.preview;
   }
   if (!compact) {
     return null;
   }
   if (!cursor) {
-    return "Latest";
+    return messages.latest;
   }
-  return cursor.pinned ? "Pinned" : "Preview";
+  return cursor.pinned ? messages.pinned : messages.preview;
 };
 
 type Plot = ReturnType<typeof prepare>["plots"][number];
 
-const TimeLabel = ({ at, state }: { at: string; state: string | null }) => (
-  <time dateTime={at}>
-    {state !== null && (
-      <>
-        <strong>{state}</strong>
-        <br />
-      </>
-    )}
-    {at.slice(0, 10)}
-    <span className="stage-time-divider"> · </span>
-    <span>{at.slice(11, 19)} UTC</span>
-  </time>
-);
+const TimeLabel = ({
+  at,
+  state,
+  locale
+}: {
+  at: string;
+  state: string | null;
+  locale: Locale;
+}) => {
+  const [date, time] = timestamp(at, locale);
+  return (
+    <time dateTime={at}>
+      {state !== null && (
+        <>
+          <strong>{state}</strong>
+          <br />
+        </>
+      )}
+      {date}
+      <span className="stage-time-divider"> · </span>
+      <span>{time}</span>
+    </time>
+  );
+};
 
 const readout = (
   node: TimelineNode,
   plots: Plot[],
   index: number,
   cursor: TimelineCursor,
-  preview: Preview | null
+  preview: Preview | null,
+  locale: Locale
 ) => {
+  const { messages } = locale;
+  const describeTime = (at: string) => timestamp(at, locale).join(" · ");
   const last = node.points.length - 1;
   const active = node.points[index].at;
   const latest = node.points[last].at;
-  const state = readingState(node.compact, cursor, preview);
+  const state = readingState(node.compact, cursor, preview, messages);
   const compare = node.compact?.showLatest === true && last > 0;
   const different = compare && index !== last;
   const values = plots.map((plot) => plot.reading(index));
@@ -159,30 +189,38 @@ const readout = (
   const describe = (entries: string[]) =>
     plots.map((plot, i) => `${plot.label} ${entries[i]}`);
   const summary = [
-    state ? `${state} ${timestamp(active)}` : timestamp(active),
+    state === null ? describeTime(active) : `${state} ${describeTime(active)}`,
     ...describe(values),
-    ...(different ? [`Latest ${timestamp(latest)}`, ...describe(primary)] : []),
-    ...(preview ? [`Pinned ${timestamp(preview.pin)}`] : [])
+    ...(different
+      ? [`${messages.latest} ${describeTime(latest)}`, ...describe(primary)]
+      : []),
+    ...(preview ? [`${messages.pinned} ${describeTime(preview.pin)}`] : [])
   ].join(", ");
   const header = compare ? (
     <span className="stage-time-pair">
-      <TimeLabel at={latest} state="Latest" />
+      <TimeLabel at={latest} state={messages.latest} locale={locale} />
       <span data-idle={!cursor}>
-        <TimeLabel at={active} state={state} />
+        <TimeLabel at={active} state={state} locale={locale} />
       </span>
     </span>
   ) : (
-    <TimeLabel at={active} state={state} />
+    <TimeLabel at={active} state={state} locale={locale} />
   );
   const instructions = (
-    <>{last > 0 && "Use ← → to explore. "}Click, tap or press Enter to pin. </>
+    <>
+      {last > 0 && `${messages.timelineExplore} `}
+      {messages.timelinePin}{" "}
+    </>
   );
   const reset = preview
-    ? `Pinned ${timestamp(preview.pin)}. Escape returns to the pin.`
-    : "Escape resets.";
+    ? messages.timelineEscapeToPin(describeTime(preview.pin))
+    : messages.timelineEscape;
   const help = compare ? (
     <span className="stage-time-help">
-      <span data-idle={Boolean(preview)}>{instructions}Escape resets.</span>
+      <span data-idle={Boolean(preview)}>
+        {instructions}
+        {messages.timelineEscape}
+      </span>
       {preview && <span>{reset}</span>}
     </span>
   ) : (
@@ -216,7 +254,9 @@ export const Timeline = ({
 }) => {
   const title = useId();
   const hint = useId();
-  const { x, plots } = useMemo(() => prepare(node), [node]);
+  const locale = useContext(StageLocale);
+  const { messages } = locale;
+  const { x, plots } = useMemo(() => prepare(node, locale), [node, locale]);
   const { points, event, compact } = node;
   const last = points.length - 1;
   const { cursor, pin, selectedIndex, setCursor } = useCursor(node, timeline);
@@ -300,7 +340,8 @@ export const Timeline = ({
     plots,
     index,
     cursor,
-    preview
+    preview,
+    locale
   );
   const markers = (
     <>
@@ -333,13 +374,13 @@ export const Timeline = ({
       <div className="stage-time-head">
         {header}
         <button type="button" onClick={clear}>
-          {pin === undefined ? "Reset" : "Unpin"}
+          {pin === undefined ? messages.timelineReset : messages.timelineUnpin}
         </button>
       </div>
       <button
         className="stage-time-plots"
         type="button"
-        aria-label={`Pin reading, ${summary}`}
+        aria-label={messages.timelineButton(summary)}
         aria-describedby={hint}
         aria-pressed={pinned}
         onBlur={() => {
@@ -440,7 +481,9 @@ export const Timeline = ({
                 <span className={labelClass}>{plot.label}</span>
                 <strong>
                   {compare && (
-                    <span className="stage-time-prefix">Latest </span>
+                    <span className="stage-time-prefix">
+                      {messages.latest}{" "}
+                    </span>
                   )}
                   {readings[i].primary}
                 </strong>
@@ -518,7 +561,7 @@ export const Timeline = ({
                 </svg>
               )}
               {!draw && !track && hasRange && (
-                <span className="stage-time-only">Value only</span>
+                <span className="stage-time-only">{messages.valueOnly}</span>
               )}
               {compare && (
                 <span className="stage-time-comparison">
@@ -564,9 +607,22 @@ export const Timeline = ({
             )}
             {[points[0], points[last]].map(({ id, at }) => (
               <time key={id} dateTime={at}>
-                {at
-                  .slice(sameDay ? 11 : 0, at.slice(16, 19) === ":00" ? 16 : 19)
-                  .replace("T", " ")}
+                {locale.date
+                  ? [
+                      !sameDay && locale.date.format(Date.parse(at)),
+                      (at.slice(16, 19) === ":00"
+                        ? locale.shortClock
+                        : locale.clock
+                      )?.format(Date.parse(at))
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  : at
+                      .slice(
+                        sameDay ? 11 : 0,
+                        at.slice(16, 19) === ":00" ? 16 : 19
+                      )
+                      .replace("T", " ")}
               </time>
             ))}
           </span>

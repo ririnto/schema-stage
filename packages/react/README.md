@@ -24,6 +24,23 @@ The [schedule form](https://github.com/ririnto/schema-stage/blob/main/examples/s
 
 `onEvent` accepts synchronous handlers and handlers that return `Promise<void>`. Only form submissions await the result. Return the save promise to lock the form while saving. If the handler throws or the promise rejects during submission, the form shows an error and allows retry. Handle errors for other events in the host.
 
+## Select a language
+
+Pass `locale="ko"` (or a regional tag such as `"ko-KR"`) for Korean renderer messages, accessible instructions, and locale-aware numeric and timeline display. English is the default and the fallback for unsupported or malformed tags. The default display keeps its existing number and UTC time formats. Native form inputs retain their platform behavior and submit the same values in either language.
+
+```tsx
+<SchemaStage
+  document={documents[language]}
+  locale={language}
+  messages={{ submissionFailed: translations[language].saveFailed }}
+  onEvent={handleEvent}
+/>
+```
+
+Update `locale` when the host changes languages. The optional `Partial<SchemaStageMessages>` overrides individual renderer messages, with the selected language filling the remaining entries. Use functions for messages that contain a count, unit, timestamp, or summary.
+
+Provide translated document content through the existing titles, descriptions, labels, accessible names, and other display fields. Keep IDs, property references, event names, and submitted values the same across translations. For example, change a choice's `title` and keep its `const` value. A change to display labels alone preserves the draft. Any explicit date or reading display text supplied by the document is rendered as supplied.
+
 ## Approve links
 
 Pass a `ReadonlyMap<string, { href: string; newTab?: boolean }>` as `links`. Each key matches a destination ID.

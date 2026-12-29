@@ -23,6 +23,8 @@ import type { FileSubmission } from "./files";
 import { observeGrids } from "./grids";
 import { InvalidDocumentError, parseDocument, requestStage } from "./host";
 import type { StageView } from "./host";
+import { initialLocale, languageKey, viewerMessages } from "./locale";
+import type { ViewerLocale, ViewerMessages } from "./locale";
 import { bindReturnFocus, guardHistory } from "./navigation";
 
 import "@schema-stage/react/style.css";
@@ -31,7 +33,7 @@ import "./viewer.css";
 type Source =
   | { kind: "host" }
   | { kind: "file"; file: File }
-  | { kind: "example"; label: string; text: string };
+  | { kind: "example"; label: "matrix" | "notes" | "timeline"; text: string };
 
 const offline = import.meta.env.MODE === "offline";
 const root = document.querySelector<HTMLElement>("#root");
@@ -39,9 +41,9 @@ const hostOnly = !offline && root?.dataset.hostOnly !== undefined;
 const hostTitle = hostOnly ? document.title.trim() : "";
 const examples = offline
   ? ([
-      { kind: "example", label: "Matrix", text: matrix },
-      { kind: "example", label: "Notes", text: notes },
-      { kind: "example", label: "Timeline", text: timeline }
+      { kind: "example", label: "matrix", text: matrix },
+      { kind: "example", label: "notes", text: notes },
+      { kind: "example", label: "timeline", text: timeline }
     ] as const)
   : null;
 const initial: Source | null =
@@ -63,20 +65,18 @@ const readSource = async (
   };
 };
 
-const messages = {
-  idle: "",
-  loading: "Loading document…",
-  sending: "Sending… Other actions are paused.",
-  updated: "Updated",
-  received: "Received",
-  invalid: "Invalid Stage document.",
-  unavailable: "Could not load the document.",
-  unconfirmed: "Could not confirm the result.",
-  reloadFailed: "Reload failed. The result is still unknown.",
-  accessEnded: "Access to this view ended.",
-  accessEndedUnconfirmed:
-    "Access to this view ended. The result is still unknown."
-};
+type ViewerStatus =
+  | "idle"
+  | "loading"
+  | "sending"
+  | "updated"
+  | "received"
+  | "invalid"
+  | "unavailable"
+  | "unconfirmed"
+  | "reloadFailed"
+  | "accessEnded"
+  | "accessEndedUnconfirmed";
 
 interface ActiveRequest {
   controller: AbortController;
@@ -97,40 +97,44 @@ const visibleFocusedSubmit = (element: Element | null) => {
 
 const Examples = ({
   source,
-  load
+  load,
+  messages
 }: {
   source: Source | null;
   load: (next: Source) => void;
+  messages: ViewerMessages;
 }) => (
   <div className="examples">
-    <fieldset aria-label="Examples">
+    <fieldset aria-label={messages.examples}>
       {examples?.map((example) => (
         <button
-          key={example.label}
+          key={messages[example.label]}
           type="button"
           aria-pressed={source === example}
           onClick={() => {
             load(example);
           }}
         >
-          {example.label}
+          {messages[example.label]}
         </button>
       ))}
     </fieldset>
-    <p>Files stay in this tab. See events below.</p>
+    <p>{messages.examplesHint}</p>
   </div>
 );
 
 const HostButton = ({
   local,
   sending,
-  load
+  load,
+  messages
 }: {
   local: boolean;
   sending: boolean;
   load: (next: Source) => void;
+  messages: ViewerMessages;
 }) => {
-  const label = local ? "Return to host" : "Reload document";
+  const label = local ? messages.returnToHost : messages.reloadDocument;
   return (
     <button
       type="button"
@@ -164,7 +168,13 @@ const HostButton = ({
   );
 };
 
-const Failure = ({ status }: { status: keyof typeof messages }) => {
+const Failure = ({
+  status,
+  messages
+}: {
+  status: ViewerStatus;
+  messages: ViewerMessages;
+}) => {
   const accessEnded =
     status === "accessEnded" || status === "accessEndedUnconfirmed";
   const uncertain = [
@@ -176,30 +186,28 @@ const Failure = ({ status }: { status: keyof typeof messages }) => {
     <p role="alert" className={uncertain ? "uncertain" : undefined}>
       {messages[status]}
       {accessEnded
-        ? " Use Reload document to check again, or reload the page to sign in."
-        : uncertain && " Sending paused. Use Reload document."}
+        ? ` ${messages.reloadOrSignIn}`
+        : uncertain && ` ${messages.sendingPaused}`}
     </p>
   );
 };
 
 const EmptyActions = ({
   local,
-  choose
+  choose,
+  messages
 }: {
   local: boolean;
   choose: () => void;
+  messages: ViewerMessages;
 }) =>
   hostOnly ? (
-    <p>Use Reload document to check again.</p>
+    <p>{messages.checkAgain}</p>
   ) : (
     <>
-      <p>
-        {local
-          ? "Open a Stage JSON file to try its controls and inspect events."
-          : "Reload the document or open a local JSON file to preview it."}
-      </p>
+      <p>{local ? messages.tryControls : messages.reloadOrPreview}</p>
       <button type="button" onClick={choose}>
-        Choose JSON file
+        {messages.chooseFile}
       </button>
     </>
   );
@@ -207,33 +215,33 @@ const EmptyActions = ({
 const PreviewTools = ({
   local,
   file,
-  load
+  load,
+  messages
 }: {
   local: boolean;
   file: RefObject<HTMLInputElement | null>;
   load: (next: Source) => void;
+  messages: ViewerMessages;
 }) => {
   if (hostOnly) {
     return null;
   }
-  const sourceLabel = local ? "Local file" : "Host";
+  const sourceLabel = local ? messages.localFile : messages.host;
   return (
     <>
-      <span className="source">
-        {offline ? "Offline preview" : sourceLabel}
-      </span>
+      <span className="source">{offline ? messages.offline : sourceLabel}</span>
       <button type="button" onClick={() => file.current?.click()}>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 17V5h7l2 3h9v3M3 19l3-8h16l-3 8Z" />
         </svg>
-        Open file
+        {messages.openFile}
       </button>
       <input
         hidden
         ref={file}
         type="file"
         accept=".json,application/json"
-        aria-label="Local document"
+        aria-label={messages.localDocument}
         onChange={(change) => {
           const picked = change.target.files?.[0];
           change.target.value = "";
@@ -248,17 +256,20 @@ const PreviewTools = ({
 
 const StageContent = ({
   stage,
+  locale,
   disabled,
   sendFile,
   onEvent
 }: {
   stage: StageView;
+  locale: ViewerLocale;
   disabled: boolean;
   sendFile: (selection: FileSubmission) => Promise<boolean>;
   onEvent: SchemaStageProps["onEvent"];
 }) => (
   <SchemaStage
     document={stage.document}
+    locale={locale}
     slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
     links={disabled ? undefined : stage.links}
     onEvent={onEvent}
@@ -266,6 +277,16 @@ const StageContent = ({
 );
 
 const Viewer = () => {
+  const [locale, setLocale] = useState(initialLocale);
+  const messages = viewerMessages[locale];
+  useLayoutEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+  const gridRef = useCallback(
+    (element: HTMLDivElement | null) =>
+      observeGrids(element, messages.scrollHorizontally),
+    [messages.scrollHorizontally]
+  );
   const file = useRef<HTMLInputElement>(null);
   const active = useRef<ActiveRequest | null>(null);
   const needsReload = useRef(false);
@@ -274,7 +295,7 @@ const Viewer = () => {
   const [source, setSource] = useState<Source | null>(initial);
   const local = offline || source?.kind !== "host";
   const [last, setLast] = useState<StageEvent>();
-  const [status, setStatus] = useState<keyof typeof messages>(initialStatus);
+  const [status, setStatus] = useState<ViewerStatus>(initialStatus);
   const pending = ["loading", "sending"].includes(status);
   const failed = [
     "invalid",
@@ -517,27 +538,53 @@ const Viewer = () => {
             </svg>
             <span>{hostTitle || "Schema Stage"}</span>
           </div>
-          <PreviewTools local={local} file={file} load={load} />
+          <label className="language">
+            {messages.language}
+            <select
+              value={locale}
+              onChange={({ currentTarget }) => {
+                const next = currentTarget.value === "ko" ? "ko" : "en";
+                setLocale(next);
+                try {
+                  sessionStorage.setItem(languageKey, next);
+                } catch {
+                  // The current selection still works when storage is unavailable.
+                }
+              }}
+            >
+              <option lang="en" value="en">
+                English
+              </option>
+              <option lang="ko" value="ko">
+                한국어
+              </option>
+            </select>
+          </label>
+          <PreviewTools
+            local={local}
+            file={file}
+            load={load}
+            messages={messages}
+          />
           {!offline && (
             <HostButton
               local={local}
               sending={status === "sending"}
               load={load}
+              messages={messages}
             />
           )}
         </div>
       </header>
-      {offline && <Examples source={source} load={load} />}
+      {offline && <Examples source={source} load={load} messages={messages} />}
       <main>
-        {failed && <Failure status={status} />}
+        {failed && <Failure status={status} messages={messages} />}
         {!offline && local && (
-          <p className="privacy">
-            Local preview · Files and events stay in this tab.
-          </p>
+          <p className="privacy">{messages.localPrivacy}</p>
         )}
         {stage ? (
           <div
-            ref={observeGrids}
+            ref={gridRef}
             aria-busy={pending}
             onAuxClickCapture={(click) => {
               stopExpiredInteraction(click);
@@ -572,6 +619,7 @@ const Viewer = () => {
           >
             <StageContent
               stage={stage}
+              locale={locale}
               disabled={pending || failed}
               sendFile={sendFile}
               onEvent={local ? setLast : send}
@@ -621,9 +669,10 @@ const Viewer = () => {
                   strokeWidth="2.5"
                 />
               </svg>
-              <h1>{local ? "Preview a document" : "No document available"}</h1>
+              <h1>{local ? messages.previewDocument : messages.noDocument}</h1>
               <EmptyActions
                 local={local}
+                messages={messages}
                 choose={() => file.current?.click()}
               />
             </section>
@@ -631,8 +680,10 @@ const Viewer = () => {
         )}
         {local && stage && (
           <section className="events">
-            <h2>Latest event</h2>
-            <pre>{last ? JSON.stringify(last, null, 2) : "No events yet."}</pre>
+            <h2>{messages.latestEvent}</h2>
+            <pre>
+              {last ? JSON.stringify(last, null, 2) : messages.noEvents}
+            </pre>
           </section>
         )}
         <output className="feedback" data-pending={pending}>

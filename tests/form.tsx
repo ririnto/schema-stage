@@ -71,16 +71,32 @@ const Schedule = () => {
   );
 };
 
-const Notes = () => {
+const Notes = ({ localize = false }: { localize?: boolean }) => {
+  const [locale, setLocale] = useState<string>();
+  const korean = locale === "ko-KR";
   const [required, setRequired] = useState(notes.schema.required);
   const [fields, setFields] = useState(notes.layout[0].fields);
   const [events, setEvents] = useState<StageEvent[]>([]);
   return (
     <>
       <SchemaStage
+        {...(locale === undefined ? {} : { locale })}
+        {...(korean ? { messages: { confirm: "검토한 뒤 체크하세요." } } : {})}
         document={{
           ...notes,
-          schema: { ...notes.schema, required },
+          schema: {
+            ...notes.schema,
+            required,
+            properties: {
+              ...notes.schema.properties,
+              notes: {
+                ...notes.schema.properties.notes,
+                title: korean
+                  ? "관찰 기록"
+                  : notes.schema.properties.notes.title
+              }
+            }
+          },
           layout: [{ ...notes.layout[0], fields }]
         }}
         onEvent={(event) => {
@@ -107,6 +123,21 @@ const Notes = () => {
       >
         Toggle confirmation requirement
       </button>
+      {localize && (
+        <label>
+          Language
+          <select
+            value={locale ?? ""}
+            onChange={({ currentTarget }) => {
+              setLocale(currentTarget.value);
+            }}
+          >
+            <option value="">Default</option>
+            <option value="ko-KR">한국어</option>
+            <option value="invalid_locale">Unsupported</option>
+          </select>
+        </label>
+      )}
       <output style={{ overflowWrap: "anywhere" }}>
         {JSON.stringify(events)}
       </output>
@@ -330,7 +361,8 @@ if (main?.hasChildNodes() === true) {
     ],
     ["?heading", () => <Links inline />],
     ["?links", () => <Links />],
-    ["?notes", Notes],
+    ["?notes", () => <Notes />],
+    ["?localized", () => <Notes localize />],
     ["?pressed", Pressed],
     ["?blank", Blank],
     ["?controlled", Controlled]

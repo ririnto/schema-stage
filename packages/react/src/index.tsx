@@ -7,11 +7,21 @@ import {
 } from "@schema-stage/core";
 import type { StageEvent, StageNode, StageDraft } from "@schema-stage/core";
 import type { ReactElement, ReactNode } from "react";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useContext,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore
+} from "react";
 
 import { StageForm } from "./form.js";
+import { StageLocale, stageLocale } from "./locale.js";
+import type { SchemaStageMessages } from "./locale.js";
 import { ThemeControl, useTheme } from "./theme.js";
 import { Timeline } from "./timeline.js";
+
+export type { SchemaStageMessages } from "./locale.js";
 
 export type TimelineCursor = { at: string; pinned: boolean } | null;
 
@@ -22,6 +32,8 @@ export type SchemaStageProps = {
     onChange: (timelineId: string, cursor: TimelineCursor) => void;
   };
   document: unknown;
+  locale?: string;
+  messages?: Partial<SchemaStageMessages>;
   inline?: boolean;
   slots?: {
     documentId: string;
@@ -54,6 +66,7 @@ const Chart = ({
   onEvent: (event: StageEvent) => void;
 }) => {
   const { event } = node;
+  const { number } = useContext(StageLocale);
   let max = 0;
   for (const point of node.points) {
     max = Math.max(max, point.value);
@@ -66,7 +79,7 @@ const Chart = ({
         {node.points.map((point) => {
           const content = (
             <>
-              <strong>{point.value}</strong>
+              <strong>{number(point.value)}</strong>
               <span className="stage-chart-track" aria-hidden="true">
                 <span
                   style={{ height: `${max ? (point.value / max) * 100 : 0}%` }}
@@ -105,6 +118,15 @@ const Chart = ({
       </div>
     </section>
   );
+};
+
+const DisplayValue = ({
+  value
+}: {
+  value: ReturnType<typeof resolveValue>;
+}) => {
+  const { number } = useContext(StageLocale);
+  return typeof value === "number" ? number(value) : String(value ?? "");
 };
 
 type TableNode = Extract<StageNode, { type: "table" }>;
@@ -189,7 +211,9 @@ const Table = ({
                 );
               } else {
                 content = (
-                  <span>{String(resolveValue(draft, cell.value) ?? "")}</span>
+                  <span>
+                    <DisplayValue value={resolveValue(draft, cell.value)} />
+                  </span>
                 );
               }
               return (
@@ -378,7 +402,7 @@ const Text = ({
       className={`stage-text stage-${node.variant ?? "body"}`}
       data-tone={node.tone}
     >
-      {String(resolveValue(draft, node.value) ?? "")}
+      <DisplayValue value={resolveValue(draft, node.value)} />
     </Element>
   );
 };
@@ -463,7 +487,9 @@ const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
       return (
         <div className="stage-metric" data-tone={node.tone}>
           <span>{node.label}</span>
-          <strong>{String(resolveValue(draft, node.value) ?? "")}</strong>
+          <strong>
+            <DisplayValue value={resolveValue(draft, node.value)} />
+          </strong>
           {node.annotation !== undefined && <small>{node.annotation}</small>}
         </div>
       );
@@ -546,6 +572,11 @@ const NodeContent = ({ node, ...view }: ViewProps & { node: StageNode }) => {
 };
 
 export const SchemaStage = (props: SchemaStageProps) => {
+  const locale = useMemo(
+    () => stageLocale(props.locale, props.messages),
+    [props.locale, props.messages]
+  );
+  const lang = props.locale === undefined ? undefined : locale.lang;
   const parsed = useMemo(() => {
     try {
       const document = parseStageDocument(props.document);
@@ -576,8 +607,8 @@ export const SchemaStage = (props: SchemaStageProps) => {
         typeof props.onDraftChange !== "function"))
   ) {
     return (
-      <Root role={props.inline === true ? undefined : "alert"}>
-        Unable to display this document.
+      <Root lang={lang} role={props.inline === true ? undefined : "alert"}>
+        {locale.messages.invalidDocument}
       </Root>
     );
   }
@@ -595,33 +626,36 @@ export const SchemaStage = (props: SchemaStageProps) => {
       setSnapshot({ source: undefined, current: next });
     });
   return (
-    <Root
-      key={parsed.id}
-      className="schema-stage"
-      data-mode={theme.mode}
-      data-theme={theme.theme}
-    >
-      {parsed.layout.map((node) => (
-        <Node
-          key={node.id}
-          node={node}
-          links={props.links}
-          slots={
-            props.slots?.documentId === parsed.id
-              ? props.slots.content
-              : undefined
-          }
-          timeline={
-            props.timeline?.documentId === parsed.id
-              ? props.timeline
-              : undefined
-          }
-          draft={current}
-          onChange={onChange}
-          onEvent={props.onEvent}
-          theme={theme}
-        />
-      ))}
-    </Root>
+    <StageLocale.Provider value={locale}>
+      <Root
+        lang={lang}
+        key={parsed.id}
+        className="schema-stage"
+        data-mode={theme.mode}
+        data-theme={theme.theme}
+      >
+        {parsed.layout.map((node) => (
+          <Node
+            key={node.id}
+            node={node}
+            links={props.links}
+            slots={
+              props.slots?.documentId === parsed.id
+                ? props.slots.content
+                : undefined
+            }
+            timeline={
+              props.timeline?.documentId === parsed.id
+                ? props.timeline
+                : undefined
+            }
+            draft={current}
+            onChange={onChange}
+            onEvent={props.onEvent}
+            theme={theme}
+          />
+        ))}
+      </Root>
+    </StageLocale.Provider>
   );
 };
