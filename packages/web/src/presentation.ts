@@ -239,7 +239,7 @@ export const chart = (
   </section>`;
 };
 
-const rowAction = (
+export const rowAction = (
   action: Omit<RowAction, "label">,
   label: string,
   source: string,
@@ -258,7 +258,7 @@ const rowAction = (
     ${label}
   </button>`;
 
-interface TableView {
+export interface TableView {
   draft: StageDraft;
   locale: Locale;
   links: StageLinks | undefined;
@@ -266,10 +266,25 @@ interface TableView {
   emit: Emit;
 }
 
-export const table = (
-  node: TableNode,
+export const tableCell = (
+  cell: TableNode["rows"][number]["cells"][number],
+  row: string,
+  source: string,
   { draft, locale, links, origin, emit }: TableView
-) =>
+) => {
+  if ("event" in cell) {
+    return rowAction(cell, String(cell.value), source, row, emit);
+  }
+  if ("dateTime" in cell) {
+    return html`<time datetime=${cell.dateTime}>${cell.value}</time>`;
+  }
+  if ("destination" in cell) {
+    return link(cell.value, cell.destination, links, origin);
+  }
+  return html`<span>${displayValue(draft, cell.value, locale)}</span>`;
+};
+
+export const table = (node: TableNode, view: TableView) =>
   html`<section class="stage-table">
     <table>
       <caption>
@@ -294,34 +309,13 @@ export const table = (
               ${repeat(
                 row.cells,
                 (_, index) => node.columns[index].id,
-                (cell, index) => {
-                  let content;
-                  if ("event" in cell) {
-                    content = rowAction(
-                      cell,
-                      String(cell.value),
-                      node.id,
-                      row.id,
-                      emit
-                    );
-                  } else if ("dateTime" in cell) {
-                    content = html`<time datetime=${cell.dateTime}
-                      >${cell.value}</time
-                    >`;
-                  } else if ("destination" in cell) {
-                    content = link(cell.value, cell.destination, links, origin);
-                  } else {
-                    content = html`<span
-                      >${displayValue(draft, cell.value, locale)}</span
-                    >`;
-                  }
-                  return html`<td
+                (cell, index) =>
+                  html`<td
                     data-label=${node.columns[index].label}
                     data-tone=${attribute(cell.tone)}
                   >
-                    ${content}
-                  </td>`;
-                }
+                    ${tableCell(cell, row.id, node.id, view)}
+                  </td>`
               )}
               ${
                 node.actionsLabel === undefined
@@ -331,7 +325,13 @@ export const table = (
                         row.actions ?? [],
                         (action) => action.event,
                         (action) =>
-                          rowAction(action, action.label, node.id, row.id, emit)
+                          rowAction(
+                            action,
+                            action.label,
+                            node.id,
+                            row.id,
+                            view.emit
+                          )
                       )}
                     </td>`
               }

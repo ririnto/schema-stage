@@ -8,9 +8,10 @@ import filtered from "../../examples/filtered.json" with { type: "json" };
 import matrix from "../../examples/matrix.json" with { type: "json" };
 import notes from "../../examples/notes.json" with { type: "json" };
 import schedule from "../../examples/schedule.json" with { type: "json" };
+import { shipmentDocument } from "../../examples/shipments.ts";
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
-import { messages } from "./locale.ts";
+import { locale, messages } from "./locale.ts";
 import { spatialDocument } from "./spatial.ts";
 
 const [atlas, records, progress] = [matrix, filtered, steps].map(
@@ -204,6 +205,14 @@ export const specimens: CatalogSpecimen[] = [
           )
         }
       ]
+    ]
+  },
+  {
+    id: "data-grid",
+    label: messages.dataGrid,
+    variants: [
+      [messages.shipments, shipmentDocument(locale)],
+      [messages.empty, shipmentDocument(locale, null, 0)]
     ]
   },
   {

@@ -253,6 +253,14 @@ Use `{ value: "Nov 17, 10:34 AM", dateTime: "2026-11-17T10:34:08.12Z" }` for a t
 
 Use `actions` for a separate column. Each action has `event` and `label`, with optional `disabled` and `tone`. Supply `actionsLabel` when any row has a separate action. See the [filtered view](../examples/filtered.json). Both positions emit a `row` event with the table and row IDs. Use a distinct event ID for each action in the same row.
 
+#### Operational data grids
+
+Set `"dataGrid": true` on a `table` to display a dense, scrollable table with a sticky header and a bounded window of mounted rows. The grid uses the existing table columns, rows, bindings, and actions. The server renders the full semantic table before the browser enhances it. See the [outbound shipment specimen](../examples/shipments.ts).
+
+Activate a column header to sort ascending, descending, then restore the host's row order. Numeric values sort numerically. Text uses the renderer locale with natural number ordering. The filter matches a literal substring of each resolved display value in every data column, including hidden ones. The **Columns** disclosure changes which data columns are shown. One data column always remains visible. Sort, filter, and visibility are local to a mounted table and emit no Stage events.
+
+Tab to the named table viewport and use the browser's scrolling keys. On narrow screens the viewport scrolls horizontally so headers and cells stay aligned. Row actions retain their declared IDs, disabled state, and host-supplied pressed state. Keep the document and table IDs stable when replacing a document to retain local grid controls. Hosts control which rows and actions are available and authorize every action separately.
+
 A standalone button and any table action accept optional `pressed` with a boolean value. The host supplies the value and updates it through a replacement document. The renderer writes `true` and `false` to [`aria-pressed`](https://www.w3.org/TR/wai-aria-1.2/#aria-pressed). Omit `pressed` to keep an ordinary action without `aria-pressed`. The renderer never changes the value itself. A disabled action remains inactive and emits no event.
 
 The theme control uses native radios. Supply `oneOf` with one `{ const, title }` for each of `system`, `light`, and `dark` in display order. The saved mode takes precedence over the schema default. Without either, the renderer follows the operating system. A choice is stored under `schema-stage-theme` in local storage. When storage is unavailable the mounted view retains the choice. Appearance changes preserve the draft and emit no host event.

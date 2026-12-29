@@ -8,6 +8,7 @@ import type {
 import { nothing, render } from "lit-html";
 import type { RootPart } from "lit-html";
 
+import { DataGridState } from "./data-grid.js";
 import { FormState } from "./form.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
@@ -125,6 +126,7 @@ export const defineSchemaStage = (): void => {
       #draft?: StageDraft;
       #sourceDraft?: StageDraft;
       #viewDocumentId?: string;
+      #dataGrids = new Map<string, DataGridState>();
       #forms = new Map<string, FormState>();
       #timelines = new Map<string, TimelineState>();
       #part?: RootPart;
@@ -321,6 +323,7 @@ export const defineSchemaStage = (): void => {
           : null;
         const { timeline, slots } = this.#options;
         const sameView = this.#viewDocumentId === parsed.id;
+        const dataGrids = new Map<string, DataGridState>();
         const forms = new Map<string, FormState>();
         const timelines = new Map<string, TimelineState>();
         const view: View = {
@@ -331,6 +334,13 @@ export const defineSchemaStage = (): void => {
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,
+          dataGridState: (id) => {
+            const state =
+              (sameView ? this.#dataGrids.get(id) : undefined) ??
+              new DataGridState(this.#requestRender);
+            dataGrids.set(id, state);
+            return state;
+          },
           formState: (id) => {
             const state =
               (sameView ? this.#forms.get(id) : undefined) ?? new FormState();
@@ -359,6 +369,7 @@ export const defineSchemaStage = (): void => {
           stageTemplate(parsed, view, lang, inline, theme),
           this
         );
+        this.#dataGrids = dataGrids;
         this.#forms = forms;
         this.#timelines = timelines;
         this.#viewDocumentId = parsed.id;
@@ -392,6 +403,7 @@ export const defineSchemaStage = (): void => {
         const lang = language === undefined ? nothing : locale.lang;
         const parsed = this.#parsed;
         if (!canRender(parsed, inline)) {
+          this.#dataGrids.clear();
           this.#forms.clear();
           this.#timelines.clear();
           this.#part = render(

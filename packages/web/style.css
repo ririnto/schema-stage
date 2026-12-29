@@ -463,24 +463,30 @@
   color: var(--stage-tone);
 }
 
-.schema-stage .stage-table td button {
+.schema-stage :is(.stage-table, .stage-data-grid) td button {
   background: var(--stage-surface);
   color: var(--stage-accent);
   border: 1px solid var(--stage-control-line);
 }
 
-.schema-stage .stage-table td button[data-tone] {
+.schema-stage :is(.stage-table, .stage-data-grid) td button[data-tone] {
   color: var(--stage-tone);
   border-color: currentColor;
 }
 
-.schema-stage .stage-table td button[aria-pressed="true"] {
+.schema-stage
+  :is(.stage-table, .stage-data-grid)
+  td
+  button[aria-pressed="true"] {
   background: var(--stage-fill);
   border-color: currentColor;
   font-weight: 700;
 }
 
-.schema-stage .stage-table td button[data-tone][aria-pressed="true"] {
+.schema-stage
+  :is(.stage-table, .stage-data-grid)
+  td
+  button[data-tone][aria-pressed="true"] {
   background: var(--stage-tint);
 }
 
@@ -911,7 +917,7 @@
   border-bottom: 1px solid var(--stage-line);
 }
 
-.stage-table td[data-tone] :is(span, time, .stage-link) {
+:is(.stage-table, .stage-data-grid) td[data-tone] :is(span, time, .stage-link) {
   background: var(--stage-tint);
   color: var(--stage-tone);
   padding: 4px 10px;
@@ -928,6 +934,168 @@
   display: block;
   padding: 20px 0;
   color: var(--stage-muted);
+}
+
+.stage-data-grid {
+  --stage-data-row: calc(var(--stage-target) + 0.5rem);
+  display: grid;
+  gap: var(--stage-space-4);
+}
+
+.stage-data-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--stage-space-3) var(--stage-space-5);
+  font-size: 0.875rem;
+}
+
+.stage-data-tools > label {
+  display: grid;
+  gap: var(--stage-space-2);
+  flex: 0 1 22rem;
+}
+
+.stage-data-tools input[type="search"],
+.stage-data-tools summary {
+  min-block-size: var(--stage-target);
+  padding: var(--stage-space-3) var(--stage-space-4);
+  border: 1px solid var(--stage-control-line);
+  border-radius: var(--stage-radius);
+  background: var(--stage-surface);
+}
+
+.stage-data-tools summary {
+  cursor: pointer;
+  align-content: center;
+}
+
+.stage-data-tools details {
+  position: relative;
+}
+
+.stage-data-columns {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  inline-size: max-content;
+  max-inline-size: min(14rem, 80cqi);
+  border: 1px solid var(--stage-control-line);
+  border-radius: var(--stage-radius);
+  padding: var(--stage-space-2) var(--stage-space-4);
+  background: var(--stage-surface);
+}
+
+.stage-data-columns label {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--stage-target);
+  gap: var(--stage-space-3);
+}
+
+.stage-data-viewport {
+  overflow: auto;
+  overflow-anchor: none;
+  max-block-size: 26rem;
+  scroll-padding-block-start: var(--stage-data-row);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+  background: var(--stage-surface);
+}
+
+.stage-data-grid :is(.stage-data-viewport, summary):focus-visible {
+  outline: 3px solid var(--stage-accent);
+  outline-offset: 2px;
+}
+
+.stage-data-grid table {
+  table-layout: fixed;
+  border-spacing: 0;
+  inline-size: 100%;
+  text-align: start;
+  font-size: 0.875rem;
+}
+
+.stage-data-grid thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--stage-soft);
+  color: var(--stage-ink);
+}
+
+.stage-data-grid :is(th, td) {
+  text-align: start;
+  padding: 0;
+}
+
+.stage-data-grid th {
+  block-size: var(--stage-data-row);
+  padding-inline: var(--stage-space-4);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stage-data-grid th:has(button) {
+  padding: 0;
+}
+
+.schema-stage .stage-data-grid th button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stage-space-2);
+  inline-size: 100%;
+  block-size: var(--stage-data-row);
+  padding-inline: var(--stage-space-4);
+  font-weight: inherit;
+}
+
+.stage-data-grid th button span:first-child,
+.stage-data-cell > :is(span, time, a, button) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-data-grid th[aria-sort] button,
+.stage-data-grid th button:hover {
+  color: var(--stage-accent);
+}
+
+.stage-data-cell {
+  display: flex;
+  align-items: center;
+  block-size: var(--stage-data-row);
+  padding-inline: var(--stage-space-4);
+  box-shadow: inset 0 -1px var(--stage-line);
+  white-space: nowrap;
+}
+
+.stage-data-grid tr:has(button[aria-pressed="true"]) {
+  background: var(--stage-fill);
+}
+
+.stage-data-actions {
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: var(--stage-space-2);
+}
+
+.schema-stage .stage-data-grid td button {
+  min-inline-size: var(--stage-target);
+  padding-inline: var(--stage-space-3);
+}
+
+.stage-data-grid :is(th, td) :is(button, a):focus-visible {
+  outline-offset: -3px;
+}
+
+.stage-data-count {
+  color: var(--stage-muted);
+  font-size: 0.875rem;
 }
 
 @container (max-width: 840px) {
