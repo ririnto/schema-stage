@@ -120,7 +120,8 @@ const restoreChoiceFocus = (
 const restoreGridFocus = (
   previous: Element | null,
   region: Element | null,
-  root: Node
+  root: Node,
+  wasRangeCell: boolean
 ) => {
   const viewport =
     region?.matches(".stage-data-viewport") === true
@@ -140,8 +141,12 @@ const restoreGridFocus = (
   if (current !== previous && !focusFellBack) {
     return;
   }
+  const rangeCellChanged =
+    wasRangeCell && !previous.matches("[data-range-column]");
   const target =
-    region?.contains(previous) === true && !previous.matches(":disabled")
+    region?.contains(previous) === true &&
+    !rangeCellChanged &&
+    !previous.matches(":disabled")
       ? previous
       : viewport;
   if (target !== current) {
@@ -366,6 +371,7 @@ export const defineSchemaStage = (): void => {
           active,
           ".stage-data-viewport, .stage-pivot"
         );
+        const wasRangeCell = active?.matches("td[data-range-column]") === true;
         const { timeline, slots } = this.#options;
         const sameView = this.#viewDocumentId === parsed.id;
         const dataGrids = new Map<string, DataGridState>();
@@ -420,7 +426,7 @@ export const defineSchemaStage = (): void => {
         this.#viewDocumentId = parsed.id;
         this.#part.setConnected(true);
         restoreChoiceFocus(active, focusedChoices, root);
-        restoreGridFocus(active, focusedGrid, root);
+        restoreGridFocus(active, focusedGrid, root, wasRangeCell);
       }
 
       readonly #changeMode = (mode: ThemeMode) => {

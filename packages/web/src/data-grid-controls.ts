@@ -4,6 +4,7 @@ import { live } from "lit-html/directives/live.js";
 import { ref } from "lit-html/directives/ref.js";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import type { CellRange } from "./cell-range.js";
 import type { DataGridState } from "./data-grid.js";
 
 export const gridFilter = (
@@ -30,16 +31,26 @@ export const gridViewport = (
   id: string,
   state: DataGridState | undefined,
   content: TemplateResult,
-  grouped = false
+  grouped = false,
+  range?: CellRange,
+  hasTabStop = false
 ) =>
   html`<div
     class="stage-data-viewport"
     ?data-grouped=${grouped}
     role="region"
     aria-labelledby=${id}
-    tabindex="0"
+    tabindex=${hasTabStop ? -1 : 0}
     ${ref(state?.attach)}
-    @scroll=${state?.measure ?? nothing}
+    @scroll=${state?.measure}
+    @keydown=${range?.keyDown}
+    @focusin=${range?.focusIn}
+    @pointerdown=${range?.pointerDown}
+    @pointermove=${range?.pointerMove}
+    @pointerup=${range?.pointerEnd}
+    @pointercancel=${range?.pointerEnd}
+    @lostpointercapture=${range?.pointerEnd}
+    @click=${range?.click}
   >
     ${content}
   </div>`;

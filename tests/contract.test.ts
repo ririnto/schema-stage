@@ -409,6 +409,36 @@ describe("data grid column layout", () => {
   });
 });
 
+describe("data grid cell range", () => {
+  it.each([
+    { cellRange: true },
+    { cellRange: true, columns: [{ id: "a" }] },
+    {
+      cellRange: true,
+      groupBy: { column: "a", summaries: [{ type: "count" }] }
+    }
+  ])("accepts %j and keeps a plain server table", (dataGrid) => {
+    const document = { ...base, layout: [{ ...table, dataGrid }] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    const markup = renderStageMarkup({ document }, "range");
+    expect(markup).toContain("<table");
+    expect(markup).not.toContain('role="grid"');
+  });
+
+  it.each([
+    { cellRange: false },
+    {
+      cellRange: true,
+      pivot: { row: "a", column: "b", summary: { type: "count" } }
+    }
+  ])("rejects %j", (dataGrid) => {
+    const document = { ...base, layout: [{ ...table, dataGrid }] };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});
+
 describe("table cell actions", () => {
   it("accepts multiple cell actions without an action column or changing input", () => {
     const cells = Object.freeze([

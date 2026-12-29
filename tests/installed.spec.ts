@@ -114,7 +114,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="restore">Restore Vue document</button>
       <button type="button" id="unmount">Unmount Vue</button>
       <button type="button" id="group-grid">Group Vue records</button>
-      <button type="button" id="pivot-grid">Pivot Vue records</button>`);
+      <button type="button" id="pivot-grid">Pivot Vue records</button>
+      <button type="button" id="range-grid">Select Vue stock ranges</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -193,3 +194,31 @@ test("pivots filtered stock through the installed Vue package", async ({
     table.getByRole("row").last().getByRole("cell").last()
   ).toHaveText("12");
 });
+
+for (const consumer of ["React", "Vue"]) {
+  test(`preserves ID-based cell ranges in the installed ${consumer} consumer`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} stock ranges` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    const ready = grid.getByRole("gridcell", { name: "Ready" }).first();
+    await ready.click();
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Shift+ArrowDown");
+    const middle = grid.getByRole("gridcell", { name: "8", exact: true });
+    await expect(middle).toBeFocused();
+    await expect(grid.getByRole("gridcell", { selected: true })).toHaveCount(4);
+    await grid.getByRole("button", { name: "Quantity" }).click();
+    await expect(middle).toHaveAttribute("aria-selected", "true");
+    await expect(grid.getByRole("gridcell", { name: "Held" })).toHaveAttribute(
+      "aria-selected",
+      "false"
+    );
+    await host.getByRole("searchbox").fill("Held");
+    await expect(grid.getByRole("gridcell", { selected: true })).toHaveCount(0);
+    await expect(host.getByText("No cells selected")).toBeVisible();
+  });
+}

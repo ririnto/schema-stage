@@ -886,6 +886,10 @@
                       },
                       "required": ["column", "summaries"],
                       "additionalProperties": false
+                    },
+                    "cellRange": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["columns"],
@@ -936,9 +940,24 @@
                       },
                       "required": ["column", "summaries"],
                       "additionalProperties": false
+                    },
+                    "cellRange": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": ["groupBy"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "cellRange": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": ["cellRange"],
                   "additionalProperties": false
                 },
                 {

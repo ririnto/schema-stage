@@ -263,6 +263,16 @@ To prioritize columns in a particular view, set `dataGrid` to an object such as 
 
 Tab to the named table viewport and use the browser's scrolling keys. On narrow screens the viewport scrolls horizontally so headers and cells stay aligned. Row actions retain their declared IDs, disabled state, and host-supplied pressed state. Keep the document and table IDs stable when replacing a document to retain local grid controls. Hosts control which rows and actions are available and authorize every action separately.
 
+##### Select a cell range
+
+Set `dataGrid` to `{ "cellRange": true }` to enable one range in the browser. This option also works with `columns` and `groupBy`. The server renders the regular semantic table.
+
+Tab to a data cell, then use arrow keys to move. Home and End move to the first or last selectable cell in that row. Ctrl+Home and Ctrl+End move to the first or last selectable cell in the grid. Hold Shift to extend from the anchor. Click or tap to start a new range, Shift-click to extend to a visible cell after scrolling, or drag across cells with a mouse or pen. Escape clears the range and keeps the current cell available for keyboard navigation. The grid announces the range dimensions and marks selected cells with both a fill and a dashed outline.
+
+The range spans the current display order between its anchor and active cell. It includes visible data columns and expanded member rows that match the filter, including cells outside the mounted window. Column headers, group summaries, links, and actions stay outside the selection. A link or action within the rectangle leaves a gap in the selection. The announced dimensions describe the rectangle.
+
+Sorting or reordering reprojects both endpoints by source row ID and declared column ID. If filtering, hiding a column, collapsing a group, or replacing the document removes one endpoint, the range collapses to the remaining endpoint. If both disappear, the range clears. The viewport can recover keyboard focus when a focused cell unmounts. Selection stays local to the same document and table while the option is enabled. It emits no events and does not change host-controlled actions, pressed state, permissions, or editing.
+
 ##### Group rows and summarize values
 
 Set `dataGrid` to an object with `groupBy`, for example:
