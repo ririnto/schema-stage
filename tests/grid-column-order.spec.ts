@@ -90,7 +90,7 @@ test("previews and cancels by keyboard then applies a stable column order with a
   ).toHaveAttribute("aria-sort", "ascending");
   await expect(search).toHaveValue("Gimpo fulfilment");
   const after = first;
-  await expect(after).toHaveAttribute("data-row", before);
+  await expect(after).toHaveAttribute("data-row", before ?? "");
 });
 
 test("commits a pointer drop and discards a drop outside the list", async ({
