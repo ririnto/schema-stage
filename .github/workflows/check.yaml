@@ -31,3 +31,15 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check
+      - name: Upload the tested demo
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: schema-stage-demo
+          path: apps/demo/dist/
+          if-no-files-found: error
+      - name: Upload the tested catalog
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: schema-stage-catalog
+          path: apps/catalog/dist/
+          if-no-files-found: error
