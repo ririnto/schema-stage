@@ -1,0 +1,89 @@
+:root {
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color: #182234;
+  background: #f4f6fa;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  background: #132239;
+  color: #fff;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+header a {
+  color: inherit;
+  font-weight: 720;
+}
+header span {
+  color: #b9c8df;
+}
+
+.catalog {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  max-width: 84rem;
+  margin-inline: auto;
+  gap: clamp(1rem, 4vw, 3rem);
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+nav {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+}
+nav a {
+  border-radius: 0.45rem;
+  color: #24324a;
+  padding: 0.45rem 0.75rem;
+  text-decoration: none;
+}
+nav a[aria-current] {
+  background: #e2ebfa;
+  color: #234c99;
+  font-weight: 700;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+
+main {
+  min-width: 0;
+}
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.55rem, 4vw, 2.5rem);
+}
+select {
+  padding: 0.4rem;
+  margin: 0 0 1rem 0.35rem;
+  min-height: 2.75rem;
+  font: inherit;
+}
+main .schema-stage {
+  --stage-background: transparent;
+}
+output {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-block: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  nav {
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  }
+}

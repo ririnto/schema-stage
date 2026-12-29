@@ -111,6 +111,10 @@ Run `pnpm dev` to start the private [demo workspace](apps/demo). Open the local 
 
 Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`. The browser tests use a separate development server for the demo and the form test page.
 
+## Browse the component catalog
+
+After building the checkout, run `pnpm --filter @schema-stage/catalog dev` to try the native components one at a time. The catalog includes semantic tables, forms, chart and timeline controls, and trusted slot composition. Its optional [spatial point specimen](packages/spatial) loads Three.js when opened.
+
 ## Check changes
 
 ```sh
