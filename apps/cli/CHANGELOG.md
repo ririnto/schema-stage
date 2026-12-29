@@ -1,5 +1,13 @@
 # schema-stage
 
+## 0.15.0
+
+### Patch Changes
+
+- Updated dependencies [672c3f2]
+- Updated dependencies [f1df0c3]
+  - @schema-stage/core@0.15.0
+
 ## 0.14.0
 
 ### Patch Changes
