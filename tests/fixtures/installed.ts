@@ -3,7 +3,7 @@ import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
 import { defineSchemaStage } from "@schema-stage/web";
-import { createElement, useState } from "react";
+import { createElement, Fragment, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createApp, h, onUnmounted, shallowRef } from "vue";
 
@@ -63,15 +63,30 @@ dom.target.append(element);
 
 const react = mount("react");
 const ReactConsumer = () => {
+  const [document, setDocument] = useState(stageDocument);
   const [draft, setDraft] = useState(() => createDraft(stageDocument));
-  return createElement(ReactStage, {
-    document: stageDocument,
-    draft,
-    onDraftChange: setDraft,
-    onEvent: (event: StageEvent) => {
-      report(react.output, event);
-    }
-  });
+  return createElement(
+    Fragment,
+    null,
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(rangeDocument);
+        }
+      },
+      "Select React stock ranges"
+    ),
+    createElement(ReactStage, {
+      document,
+      draft,
+      onDraftChange: setDraft,
+      onEvent: (event: StageEvent) => {
+        report(react.output, event);
+      }
+    })
+  );
 };
 createRoot(react.target).render(createElement(ReactConsumer));
 
@@ -176,4 +191,18 @@ document.querySelector("#pivot-grid")?.addEventListener("click", () => {
       }
     }))
   });
+});
+
+const rangeDocument = parseStageDocument({
+  ...stockDocument,
+  id: "range-records",
+  layout: stockDocument.layout.map((node) => ({
+    ...node,
+    title: "Stock range",
+    dataGrid: { cellRange: true }
+  }))
+});
+
+document.querySelector("#range-grid")?.addEventListener("click", () => {
+  vueDocument.value = rangeDocument;
 });

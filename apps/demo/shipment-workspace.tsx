@@ -14,6 +14,7 @@ import type { Locale } from "./locales.ts";
 const english = {
   heading: "Edit shipment",
   group: "Group by status",
+  range: "Select cell ranges",
   pivot: "Carton totals by status and centre",
   cartons: "Cartons",
   help: "Enter a whole number from 1 to 500.",
@@ -25,6 +26,7 @@ const english = {
 const korean: typeof english = {
   heading: "배송 수정",
   group: "상태별 그룹",
+  range: "셀 범위 선택",
   pivot: "상태 및 물류 센터별 상자 합계",
   cartons: "상자 수",
   help: "1에서 500 사이의 정수를 입력하세요.",
@@ -77,6 +79,7 @@ export const ShipmentWorkspace = ({
 }) => {
   const copy = locale === "ko" ? korean : english;
   const [grouped, setGrouped] = useState(false);
+  const [cellRange, setCellRange] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -85,8 +88,15 @@ export const ShipmentWorkspace = ({
   const row = rows.find(({ id }) => id === editing);
   const mayEdit = row !== undefined && canEditShipment(row);
   const document = useMemo(
-    () => shipmentDocument(locale, { selected, rows, editing: true, grouped }),
-    [locale, selected, rows, grouped]
+    () =>
+      shipmentDocument(locale, {
+        selected,
+        rows,
+        editing: true,
+        grouped,
+        cellRange
+      }),
+    [locale, selected, rows, grouped, cellRange]
   );
   const pivot = useMemo(
     () => shipmentPivotDocument(locale, rows),
@@ -164,6 +174,16 @@ export const ShipmentWorkspace = ({
           }}
         />
         {copy.group}
+      </label>
+      <label className="demo-shipment-group">
+        <input
+          type="checkbox"
+          checked={cellRange}
+          onChange={(event) => {
+            setCellRange(event.currentTarget.checked);
+          }}
+        />
+        {copy.range}
       </label>
       <SchemaStage document={document} locale={locale} onEvent={handleRow} />
       <output className="demo-shipment-feedback">

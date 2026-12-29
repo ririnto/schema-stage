@@ -90,15 +90,18 @@ export const shipmentDocument = (
     selected = null,
     rows = initialShipments,
     editing = false,
-    grouped = false
+    grouped = false,
+    cellRange = false
   }: {
     selected?: string | null;
     rows?: Shipment[];
     editing?: boolean;
     grouped?: boolean;
+    cellRange?: boolean;
   } = {}
 ): StageDocument => {
   const copy = labels[locale];
+  const range = cellRange ? { cellRange: true as const } : true;
   return {
     version: 1,
     id: rows.length ? "shipments" : "shipments-empty",
@@ -117,6 +120,7 @@ export const shipmentDocument = (
         type: "table",
         dataGrid: grouped
           ? {
+              ...(cellRange ? { cellRange: true as const } : {}),
               groupBy: {
                 column: "status",
                 summaries: [
@@ -125,7 +129,7 @@ export const shipmentDocument = (
                 ]
               }
             }
-          : true,
+          : range,
         id: "outbound",
         title: copy.title,
         columns: columnIds.map((id) => ({ id, label: copy[id] })),

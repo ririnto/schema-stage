@@ -9,6 +9,8 @@ import { live } from "lit-html/directives/live.js";
 import { repeat } from "lit-html/directives/repeat.js";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import { selectableCell } from "./cell-range-projection.js";
+import { CellRange } from "./cell-range.js";
 import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
 import { pivotView } from "./pivot-view.js";
@@ -137,6 +139,7 @@ export class DataGridState {
   sort?: Sort;
   hidden = new Set<string>();
   pivotPage = 0;
+  readonly cellRange: CellRange;
   expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
   #observer?: ResizeObserver;
@@ -167,6 +170,23 @@ export class DataGridState {
 
   constructor(refresh: () => void) {
     this.#refresh = refresh;
+    this.cellRange = new CellRange(refresh, (index) => {
+      const viewport = this.#viewport;
+      const size =
+        this.#rowSize ||
+        viewport?.querySelector("thead")?.getBoundingClientRect().height;
+      if (!viewport || size === undefined || size === 0) {
+        return;
+      }
+      const top = index * size;
+      const bottom = (index + 2) * size - viewport.clientHeight;
+      if (top < viewport.scrollTop) {
+        viewport.scrollTop = top;
+      } else if (bottom > viewport.scrollTop) {
+        viewport.scrollTop = bottom;
+      }
+      this.measure();
+    });
   }
 
   readonly attach = (element?: Element) => {
@@ -417,6 +437,18 @@ const dataGrid = (
   const grouping = groupingOf(node);
   const labels = new Map(columns.map((column) => [column.id, column.label]));
   const count = visible.length + Number(node.actionsLabel !== undefined);
+  const range =
+    typeof node.dataGrid === "object" &&
+    "cellRange" in node.dataGrid &&
+    node.dataGrid.cellRange
+      ? state.cellRange
+      : undefined;
+  if (!range) {
+    state.cellRange.reset();
+  }
+  const selection = range?.update(entries, visible, start, end);
+  const bounds = selection?.bounds;
+  const help = `${id}-cell-range-help`;
   return html`<section class="stage-data-grid">
     <h2 id=${id}>${node.title}</h2>
     <div class="stage-data-tools">
@@ -465,6 +497,9 @@ const dataGrid = (
       html`
         <table
           aria-labelledby=${id}
+          role=${range ? "grid" : nothing}
+          aria-multiselectable=${range ? "true" : nothing}
+          aria-describedby=${range ? help : nothing}
           aria-rowcount=${entries.length + 1}
           style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
         >
@@ -541,9 +576,17 @@ const dataGrid = (
                   ${repeat(
                     visible,
                     (column) => column.id,
-                    ({ index }) => {
+                    ({ id: column, index }) => {
                       const cell = row.cells[index];
-                      return html`<td data-tone=${cell.tone ?? nothing}>
+                      const selectable = selectableCell(cell)
+                        ? selection
+                        : undefined;
+                      return html`<td
+                        data-tone=${cell.tone ?? nothing}
+                        data-range-column=${selectable ? column : nothing}
+                        tabindex=${selectable?.tabIndex(row.id, column) ?? nothing}
+                        aria-selected=${selectable?.selected(row.id, column) ?? nothing}
+                      >
                         <div class="stage-data-cell">
                           ${tableCell(cell, row.id, node.id, view)}
                         </div>
@@ -577,8 +620,27 @@ const dataGrid = (
           </tbody>
         </table>
       `,
-      grouping !== undefined
+      grouping !== undefined,
+      range,
+      selection?.hasTabStop
     )}
+    ${
+      range
+        ? html`<div class="stage-data-range-footer">
+            <span id=${help}>${messages.gridRangeHelp}</span>
+            <span role="status"
+              >${
+                bounds
+                  ? messages.gridRangeCount(
+                      number(bounds.bottom - bounds.top + 1),
+                      number(bounds.last - bounds.first + 1)
+                    )
+                  : messages.gridRangeEmpty
+              }</span
+            >
+          </div>`
+        : nothing
+    }
     <p class="stage-data-count" role="status">
       ${
         matched
@@ -597,13 +659,9 @@ export const tableView = (
   }
 ) => {
   if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
-    return pivotView(
-      node,
-      node.dataGrid.pivot,
-      id,
-      view,
-      view.dataGridState?.(node.id)
-    );
+    const state = view.dataGridState?.(node.id);
+    state?.cellRange.reset();
+    return pivotView(node, node.dataGrid.pivot, id, view, state);
   }
   if (node.dataGrid !== undefined && view.dataGridState) {
     return dataGrid(node, id, view.dataGridState(node.id), view);

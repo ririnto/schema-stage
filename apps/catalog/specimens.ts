@@ -235,6 +235,7 @@ export const specimens: CatalogSpecimen[] = [
     variants: [
       [messages.shipments, shipments],
       [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
+      [messages.shipmentRange, shipmentDocument(locale, { cellRange: true })],
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]

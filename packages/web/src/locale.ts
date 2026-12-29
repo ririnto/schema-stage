@@ -48,6 +48,11 @@ const english = {
   pivotNext: "Next columns",
   pivotColumnPage: (first: string, last: string, total: string) =>
     `Columns ${first}–${last} of ${total}`,
+  gridRangeHelp:
+    "Use arrow keys to move and Shift with arrow keys to extend. You can also drag across cells.",
+  gridRangeEmpty: "No cells selected",
+  gridRangeCount: (rows: string, columns: string) =>
+    `Selection: ${rows} × ${columns} (rows × columns)`,
   gridGroupLabel: (column: string, value: string) => `${column}: ${value}`,
   gridGroupCount: (count: number, formatted: string) =>
     `${formatted} ${count === 1 ? "row" : "rows"}`,
@@ -109,6 +114,10 @@ const korean: SchemaStageMessages = {
   pivotNext: "다음 열",
   pivotColumnPage: (first, last, total) =>
     `전체 ${total}개 열 중 ${first}–${last}열`,
+  gridRangeHelp:
+    "방향키로 이동하고 Shift와 방향키로 범위를 확장하세요. 셀을 드래그할 수도 있습니다.",
+  gridRangeEmpty: "선택된 셀이 없습니다",
+  gridRangeCount: (rows, columns) => `선택 범위: ${rows}행 × ${columns}열`,
   gridGroupLabel: (column, value) => `${column}: ${value}`,
   gridGroupCount: (_, formatted) => `${formatted}개 행`,
   gridGroupSum: (column, sum) => `${column} 합계: ${sum}`,

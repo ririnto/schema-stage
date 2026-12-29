@@ -388,9 +388,14 @@ const leaf = z.discriminatedUnion("type", [
           z.literal(true),
           z.strictObject({
             columns: gridColumns,
-            groupBy: gridGrouping.optional()
+            groupBy: gridGrouping.optional(),
+            cellRange: z.literal(true).optional()
           }),
-          z.strictObject({ groupBy: gridGrouping }),
+          z.strictObject({
+            groupBy: gridGrouping,
+            cellRange: z.literal(true).optional()
+          }),
+          z.strictObject({ cellRange: z.literal(true) }),
           z.strictObject({ pivot: gridPivot })
         ])
         .optional(),
