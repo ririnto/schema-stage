@@ -15,6 +15,7 @@ import "@schema-stage/react/style.css";
 import "./demo.css";
 import { atlas, selectReading } from "../../examples/atlas.ts";
 import filtered from "../../examples/filtered.json" with { type: "json" };
+import { shipmentDocument } from "../../examples/shipments.ts";
 import { catalog, display, localize } from "./locales.ts";
 import type { Locale } from "./locales.ts";
 
@@ -158,19 +159,22 @@ const recordsView = (
 
 const App = () => {
   const [view, setView] = useState(atlas);
+  const [shipments, setShipments] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [language, setLanguage] = useState(savedLanguage);
   const [systemLanguage, setSystemLanguage] = useState(browserLanguage);
   const locale = language === "system" ? systemLanguage : language;
   const labels = catalog[locale];
-  const isAtlas = view.id === atlas.id;
+  const isAtlas = !shipments && view.id === atlas.id;
   const document = useMemo(
     () =>
-      localize(
-        view.id === records.id ? recordsView(view, selected, locale) : view,
-        locale
-      ),
-    [view, selected, locale]
+      shipments
+        ? shipmentDocument(locale, selected)
+        : localize(
+            view.id === records.id ? recordsView(view, selected, locale) : view,
+            locale
+          ),
+    [view, selected, locale, shipments]
   );
   useEffect(() => {
     window.document.documentElement.lang = locale;
@@ -279,17 +283,29 @@ const App = () => {
               variant={isAtlas ? "primary" : "ghost"}
               aria-current={isAtlas ? "page" : undefined}
               onClick={() => {
+                setShipments(false);
                 setView(atlas);
               }}
             />
             <Button
               label={labels.records}
               size="lg"
-              variant={isAtlas ? "ghost" : "primary"}
-              aria-current={isAtlas ? undefined : "page"}
+              variant={isAtlas || shipments ? "ghost" : "primary"}
+              aria-current={isAtlas || shipments ? undefined : "page"}
               onClick={() => {
                 setSelected(null);
+                setShipments(false);
                 setView(records);
+              }}
+            />
+            <Button
+              label={locale === "ko" ? "배송" : "Shipments"}
+              size="lg"
+              variant={shipments ? "primary" : "ghost"}
+              aria-current={shipments ? "page" : undefined}
+              onClick={() => {
+                setSelected(null);
+                setShipments(true);
               }}
             />
           </nav>

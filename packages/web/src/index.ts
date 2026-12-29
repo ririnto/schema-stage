@@ -8,6 +8,7 @@ import type {
 import { nothing, render } from "lit-html";
 import type { RootPart } from "lit-html";
 
+import { DataGridState } from "./data-grid.js";
 import { FormState } from "./form.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
@@ -90,6 +91,12 @@ const nextPrefix = () => {
   return `schema-stage-${instance}`;
 };
 
+const focusedWithin = (
+  host: HTMLElement,
+  active: Element | null,
+  selector: string
+) => (active && host.contains(active) ? active.closest(selector) : null);
+
 const restoreChoiceFocus = (
   previous: Element | null,
   group: Element | null,
@@ -110,6 +117,34 @@ const restoreChoiceFocus = (
   }
 };
 
+const restoreGridFocus = (
+  previous: Element | null,
+  viewport: Element | null,
+  root: Node
+) => {
+  if (
+    !(previous instanceof HTMLElement) ||
+    !(viewport instanceof HTMLElement) ||
+    !viewport.isConnected
+  ) {
+    return;
+  }
+  const { activeElement, body } = viewport.ownerDocument;
+  const current =
+    root instanceof ShadowRoot ? root.activeElement : activeElement;
+  const focusFellBack = (current ?? activeElement) === body;
+  if (current !== previous && !focusFellBack) {
+    return;
+  }
+  const target =
+    viewport.contains(previous) && !previous.matches(":disabled")
+      ? previous
+      : viewport;
+  if (target !== current) {
+    target.focus({ preventScroll: true });
+  }
+};
+
 export const defineSchemaStage = (): void => {
   if (typeof customElements === "undefined" || customElements.get(tag)) {
     return;
@@ -125,6 +160,7 @@ export const defineSchemaStage = (): void => {
       #draft?: StageDraft;
       #sourceDraft?: StageDraft;
       #viewDocumentId?: string;
+      #dataGrids = new Map<string, DataGridState>();
       #forms = new Map<string, FormState>();
       #timelines = new Map<string, TimelineState>();
       #part?: RootPart;
@@ -316,11 +352,15 @@ export const defineSchemaStage = (): void => {
           root instanceof ShadowRoot
             ? root.activeElement
             : this.ownerDocument.activeElement;
-        const focusedChoices = this.contains(active)
-          ? active?.closest(".stage-field[data-kind=array]")
-          : null;
+        const focusedChoices = focusedWithin(
+          this,
+          active,
+          ".stage-field[data-kind=array]"
+        );
+        const focusedGrid = focusedWithin(this, active, ".stage-data-viewport");
         const { timeline, slots } = this.#options;
         const sameView = this.#viewDocumentId === parsed.id;
+        const dataGrids = new Map<string, DataGridState>();
         const forms = new Map<string, FormState>();
         const timelines = new Map<string, TimelineState>();
         const view: View = {
@@ -331,6 +371,13 @@ export const defineSchemaStage = (): void => {
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,
+          dataGridState: (id) => {
+            const state =
+              (sameView ? this.#dataGrids.get(id) : undefined) ??
+              new DataGridState(this.#requestRender);
+            dataGrids.set(id, state);
+            return state;
+          },
           formState: (id) => {
             const state =
               (sameView ? this.#forms.get(id) : undefined) ?? new FormState();
@@ -359,11 +406,13 @@ export const defineSchemaStage = (): void => {
           stageTemplate(parsed, view, lang, inline, theme),
           this
         );
+        this.#dataGrids = dataGrids;
         this.#forms = forms;
         this.#timelines = timelines;
         this.#viewDocumentId = parsed.id;
         this.#part.setConnected(true);
-        restoreChoiceFocus(active, focusedChoices ?? null, root);
+        restoreChoiceFocus(active, focusedChoices, root);
+        restoreGridFocus(active, focusedGrid, root);
       }
 
       readonly #changeMode = (mode: ThemeMode) => {
@@ -392,6 +441,7 @@ export const defineSchemaStage = (): void => {
         const lang = language === undefined ? nothing : locale.lang;
         const parsed = this.#parsed;
         if (!canRender(parsed, inline)) {
+          this.#dataGrids.clear();
           this.#forms.clear();
           this.#timelines.clear();
           this.#part = render(

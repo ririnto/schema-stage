@@ -11,6 +11,8 @@ import type { TemplateResult } from "lit-html";
 import { guard } from "lit-html/directives/guard.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
+import { tableView } from "./data-grid.js";
+import type { DataGridState } from "./data-grid.js";
 import { form } from "./form.js";
 import type { FormState } from "./form.js";
 import type {
@@ -26,7 +28,6 @@ import {
   link,
   metric,
   status,
-  table,
   text
 } from "./presentation.js";
 import { slot } from "./slot.js";
@@ -49,6 +50,7 @@ export interface View {
   active: Element | null;
   changeDraft: (draft: StageDraft) => void;
   emit: (event: StageEvent) => Promise<void>;
+  dataGridState?: (id: string) => DataGridState;
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
   timeline: SchemaStageOptions["timeline"];
@@ -119,7 +121,7 @@ const viewNode = (
       return grid(node, id, emit);
     }
     case "table": {
-      return table(node, view);
+      return tableView(node, id, view);
     }
     case "chart": {
       return chart(node, id, locale, emit);

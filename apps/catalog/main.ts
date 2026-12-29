@@ -2,6 +2,7 @@ import type { StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type { SchemaStageOptions } from "@schema-stage/web";
 
+import { shipmentDocument } from "../../examples/shipments.ts";
 import { locale, messages } from "./locale.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import { specimens } from "./specimens.ts";
@@ -148,7 +149,14 @@ window.addEventListener("hashchange", () => {
   navigate();
   title.focus();
 });
-stage.addEventListener("stage-event", (event) => {
-  report(event.detail);
+stage.addEventListener("stage-event", ({ detail }) => {
+  report(detail);
+  if (detail.type === "row" && detail.event === "inspect-shipment") {
+    stage.options = {
+      ...stage.options,
+      document: shipmentDocument(locale, detail.row)
+    };
+    source.textContent = JSON.stringify(stage.options.document, null, 2);
+  }
 });
 navigate();

@@ -33,7 +33,12 @@ const english = {
   timelineReset: "Reset",
   timelineUnpin: "Unpin",
   timelineButton: (summary: string) => `Pin reading, ${summary}`,
-  valueOnly: "Value only"
+  valueOnly: "Value only",
+  gridFilter: "Filter rows",
+  gridColumns: "Columns",
+  gridSortable: "Sortable",
+  gridEmpty: "No matching rows.",
+  gridCount: (shown: string, total: string) => `${shown} of ${total} rows`
 };
 
 export type SchemaStageMessages = typeof english;
@@ -70,7 +75,12 @@ const korean: SchemaStageMessages = {
   timelineReset: "초기화",
   timelineUnpin: "고정 해제",
   timelineButton: (summary) => `측정값 고정, ${summary}`,
-  valueOnly: "값만 표시"
+  valueOnly: "값만 표시",
+  gridFilter: "행 필터",
+  gridColumns: "열 표시",
+  gridSortable: "정렬 가능",
+  gridEmpty: "일치하는 행이 없습니다.",
+  gridCount: (shown, total) => `전체 ${total}개 중 ${shown}개 행`
 };
 
 const languageTag = (locale: string | undefined) => {

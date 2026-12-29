@@ -2,12 +2,21 @@
   font:
     1rem/1.5 system-ui,
     sans-serif;
-  color: #1f293b;
-  background: #f6f7fc;
-  --catalog-paper: #fff;
-  --catalog-line: #dbe0ed;
-  --catalog-accent: #4326a6;
-  --catalog-muted: #475570;
+  color-scheme: light dark;
+  color: light-dark(#1f293b, #e7edf5);
+  background: light-dark(#f6f7fc, #151821);
+  --catalog-paper: light-dark(#fff, #1c202c);
+  --catalog-line: light-dark(#dbe0ed, #3a4357);
+  --catalog-accent: light-dark(#4326a6, #c2b2ff);
+  --catalog-muted: light-dark(#475570, #b8c5d9);
+}
+
+:root:has(.schema-stage[data-theme="light"]) {
+  color-scheme: light;
+}
+
+:root:has(.schema-stage[data-theme="dark"]) {
+  color-scheme: dark;
 }
 
 body {
@@ -58,7 +67,7 @@ nav a {
 }
 
 nav a[aria-current] {
-  background: #ebe6fc;
+  background: light-dark(#ebe6fc, #302749);
   color: var(--catalog-accent);
   font-weight: 700;
 }
