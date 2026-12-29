@@ -91,6 +91,12 @@ const nextPrefix = () => {
   return `schema-stage-${instance}`;
 };
 
+const focusedWithin = (
+  host: HTMLElement,
+  active: Element | null,
+  selector: string
+) => (active && host.contains(active) ? active.closest(selector) : null);
+
 const restoreChoiceFocus = (
   previous: Element | null,
   group: Element | null,
@@ -108,6 +114,34 @@ const restoreChoiceFocus = (
       group.querySelector<HTMLInputElement>("input:enabled") ??
       group.querySelector("legend")
     )?.focus();
+  }
+};
+
+const restoreGridFocus = (
+  previous: Element | null,
+  viewport: Element | null,
+  root: Node
+) => {
+  if (
+    !(previous instanceof HTMLElement) ||
+    !(viewport instanceof HTMLElement) ||
+    !viewport.isConnected
+  ) {
+    return;
+  }
+  const { activeElement, body } = viewport.ownerDocument;
+  const current =
+    root instanceof ShadowRoot ? root.activeElement : activeElement;
+  const focusFellBack = (current ?? activeElement) === body;
+  if (current !== previous && !focusFellBack) {
+    return;
+  }
+  const target =
+    viewport.contains(previous) && !previous.matches(":disabled")
+      ? previous
+      : viewport;
+  if (target !== current) {
+    target.focus({ preventScroll: true });
   }
 };
 
@@ -318,9 +352,12 @@ export const defineSchemaStage = (): void => {
           root instanceof ShadowRoot
             ? root.activeElement
             : this.ownerDocument.activeElement;
-        const focusedChoices = this.contains(active)
-          ? active?.closest(".stage-field[data-kind=array]")
-          : null;
+        const focusedChoices = focusedWithin(
+          this,
+          active,
+          ".stage-field[data-kind=array]"
+        );
+        const focusedGrid = focusedWithin(this, active, ".stage-data-viewport");
         const { timeline, slots } = this.#options;
         const sameView = this.#viewDocumentId === parsed.id;
         const dataGrids = new Map<string, DataGridState>();
@@ -374,7 +411,8 @@ export const defineSchemaStage = (): void => {
         this.#timelines = timelines;
         this.#viewDocumentId = parsed.id;
         this.#part.setConnected(true);
-        restoreChoiceFocus(active, focusedChoices ?? null, root);
+        restoreChoiceFocus(active, focusedChoices, root);
+        restoreGridFocus(active, focusedGrid, root);
       }
 
       readonly #changeMode = (mode: ThemeMode) => {

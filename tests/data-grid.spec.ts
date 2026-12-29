@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import type { StageNode } from "@schema-stage/core";
 
 import { shipmentDocument } from "../examples/shipments.ts";
 
@@ -156,4 +158,108 @@ test("opens a shipment document through the standalone viewer", async ({
   const inspect = region.getByRole("button", { name: "Inspect" });
   await inspect.press("Enter");
   await expect(page.locator("pre")).toContainText("SH-51640");
+});
+
+type ShipmentTable = Extract<StageNode, { type: "table" }>;
+
+const replaceShipmentRows = async (
+  region: Locator,
+  update: (rows: ShipmentTable["rows"]) => ShipmentTable["rows"]
+) => {
+  const document = shipmentDocument("en");
+  return region.evaluate(
+    (viewport, replacement) => {
+      const stage = viewport.closest("schema-stage");
+      if (!stage) {
+        throw new Error("Missing native stage.");
+      }
+      stage.document = replacement;
+    },
+    {
+      ...document,
+      layout: document.layout.map((node) =>
+        node.type === "table" ? { ...node, rows: update(node.rows) } : node
+      )
+    }
+  );
+};
+
+for (const permission of ["removed", "disabled"]) {
+  test(`restores grid focus when a focused host action is ${permission}`, async ({
+    page
+  }) => {
+    await page.goto("/apps/catalog/#data-grid");
+    const region = page.getByRole("region", { name: "Outbound shipments" });
+    const row = region.getByRole("row").filter({ hasText: "SH-51001" });
+    await row.getByRole("button", { name: "Inspect" }).focus();
+
+    await replaceShipmentRows(region, (rows) =>
+      rows.map((shipment) =>
+        shipment.id === "SH-51001"
+          ? {
+              ...shipment,
+              actions:
+                permission === "removed"
+                  ? []
+                  : shipment.actions?.map((action) => ({
+                      ...action,
+                      disabled: true
+                    }))
+            }
+          : shipment
+      )
+    );
+    await expect(region).toBeFocused();
+    await expect(row).toBeVisible();
+  });
+}
+
+test("preserves the focused action when the host reorders a mounted row", async ({
+  page
+}) => {
+  await page.goto("/apps/catalog/#data-grid");
+  const region = page.getByRole("region", { name: "Outbound shipments" });
+  const inspect = region
+    .getByRole("row")
+    .filter({ hasText: "SH-51001" })
+    .getByRole("button", { name: "Inspect" });
+  await inspect.focus();
+  await replaceShipmentRows(region, ([first, second, third, ...rows]) => [
+    second,
+    third,
+    first,
+    ...rows
+  ]);
+  await expect(inspect).toBeFocused();
+});
+
+test("respects host focus outside a shadow root when an action is revoked", async ({
+  page
+}) => {
+  await page.goto("/apps/catalog/#data-grid");
+  const region = page.getByRole("region", { name: "Outbound shipments" });
+  await region.evaluate((viewport) => {
+    const stage = viewport.closest("schema-stage");
+    if (!stage) {
+      throw new Error("Missing native stage.");
+    }
+    const host = document.createElement("div");
+    const control = document.createElement("button");
+    control.textContent = "Host action";
+    stage.before(host, control);
+    host.attachShadow({ mode: "open" }).append(stage);
+  });
+  const inspect = region.getByRole("button", { name: "Inspect" }).first();
+  await inspect.focus();
+  await inspect.evaluate((button) => {
+    const ready = [...document.querySelectorAll("button")].find(
+      (control) => control.textContent === "Host action"
+    );
+    button.addEventListener("blur", () => ready?.focus(), { once: true });
+  });
+  await replaceShipmentRows(region, ([first, ...rows]) => [
+    { ...first, actions: [] },
+    ...rows
+  ]);
+  await expect(page.getByRole("button", { name: "Host action" })).toBeFocused();
 });

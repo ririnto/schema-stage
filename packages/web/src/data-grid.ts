@@ -182,22 +182,6 @@ export class DataGridState {
       rowSize: this.#rowSize || 52
     };
   }
-
-  restoreFocus(
-    active: Element | null,
-    rows: Grid["rows"],
-    start: number,
-    end: number
-  ) {
-    const row = active?.closest("tr[data-row]");
-    if (
-      row instanceof HTMLTableRowElement &&
-      this.#viewport?.contains(row) === true &&
-      !rows.slice(start, end).some(({ id }) => id === row.dataset.row)
-    ) {
-      this.#viewport.focus({ preventScroll: true });
-    }
-  }
 }
 
 const spacer = (height: number, columns: number) =>
@@ -216,7 +200,7 @@ const dataGrid = (
   node: Grid,
   id: string,
   state: DataGridState,
-  view: TableView & { active: Element | null }
+  view: TableView
 ) => {
   const { locale, emit } = view;
   const { messages, number } = locale;
@@ -226,7 +210,6 @@ const dataGrid = (
   const rows = state.rows(node, view);
   const { start, end, rowSize } = state.window(rows.length);
   const count = visible.length + Number(node.actionsLabel !== undefined);
-  state.restoreFocus(view.active, rows, start, end);
   return html`<section class="stage-data-grid">
     <h2 id=${id}>${node.title}</h2>
     <div class="stage-data-tools">
@@ -393,7 +376,6 @@ export const tableView = (
   node: Grid,
   id: string,
   view: TableView & {
-    active: Element | null;
     dataGridState?: (id: string) => DataGridState;
   }
 ) =>
