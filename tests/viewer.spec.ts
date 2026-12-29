@@ -421,7 +421,8 @@ test("distinguishes repeated grid labels without resizing cells", async ({
   await expect(second).toBeDisabled();
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect(first.getByText("10:00")).toBeVisible();
-  await expect(cells).toHaveText(["Open10:00", "Open"]);
+  await expect(first.getByText("Open", { exact: true })).toBeVisible();
+  await expect(second).toHaveText("Open");
   const bounds = async () =>
     await cells.evaluateAll((buttons) =>
       buttons.map((button) => {
@@ -1127,10 +1128,16 @@ for (const width of [320, 390, 1280]) {
     });
     const splitWords = await third.locator("small").evaluate((annotation) => {
       const range = document.createRange();
+      const content = [...annotation.childNodes].find(
+        (node) => node.nodeType === Node.TEXT_NODE
+      );
+      if (!content) {
+        throw new Error("Expected a rendered grid annotation.");
+      }
       let offset = 0;
       return annotation.textContent.split(" ").filter((word) => {
-        range.setStart(annotation.childNodes[0], offset);
-        range.setEnd(annotation.childNodes[0], offset + word.length);
+        range.setStart(content, offset);
+        range.setEnd(content, offset + word.length);
         offset += word.length + 1;
         return range.getClientRects().length > 1;
       });

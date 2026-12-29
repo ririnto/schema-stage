@@ -31,10 +31,16 @@ for (const [width, size] of [
     }, size);
     const splits = await heading.evaluate((el) => {
       const range = document.createRange();
+      const content = [...el.childNodes].find(
+        (node) => node.nodeType === Node.TEXT_NODE
+      );
+      if (!content) {
+        throw new Error("Expected a rendered timeline label.");
+      }
       let offset = 0;
       return el.textContent.split(" ").filter((word) => {
-        range.setStart(el.childNodes[0], offset);
-        range.setEnd(el.childNodes[0], offset + word.length);
+        range.setStart(content, offset);
+        range.setEnd(content, offset + word.length);
         offset += word.length + 1;
         return (
           new Set([...range.getClientRects()].map((rect) => rect.top)).size > 1

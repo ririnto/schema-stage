@@ -33,13 +33,19 @@ export const bindReturnFocus = (stage: StageView) => {
   }
   const page = location.pathname + location.search;
   const href = targets.get(location.hash);
+  let active = true;
   if (href !== undefined) {
-    const link = [
-      ...document.querySelectorAll<HTMLAnchorElement>("main a[href]")
-    ].find((entry) => entry.href === href);
-    link?.focus({ preventScroll: true });
-    link?.scrollIntoView({ block: "nearest" });
-    history.replaceState(history.state, "", page);
+    queueMicrotask(() => {
+      if (!active) {
+        return;
+      }
+      const link = [
+        ...document.querySelectorAll<HTMLAnchorElement>("main a[href]")
+      ].find((entry) => entry.href === href);
+      link?.focus({ preventScroll: true });
+      link?.scrollIntoView({ block: "nearest" });
+      history.replaceState(history.state, "", page);
+    });
   }
   const remember = (event: MouseEvent) => {
     if (
@@ -69,6 +75,7 @@ export const bindReturnFocus = (stage: StageView) => {
   };
   document.addEventListener("click", remember);
   return () => {
+    active = false;
     document.removeEventListener("click", remember);
   };
 };

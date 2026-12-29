@@ -16,7 +16,7 @@ import {
   useState
 } from "react";
 import type { ReactElement } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 
 export type { SchemaStageMessages, TimelineCursor } from "@schema-stage/web";
 
@@ -84,8 +84,10 @@ export const createAdapter = (
       stage.addEventListener(
         "stage-draft-change",
         (event) => {
-          if (event.target === stage) {
-            onDraftChange?.(event.detail);
+          if (event.target === stage && onDraftChange) {
+            flushSync(() => {
+              onDraftChange(event.detail);
+            });
           }
         },
         { signal }
@@ -93,8 +95,10 @@ export const createAdapter = (
       stage.addEventListener(
         "stage-timeline-change",
         (event) => {
-          if (event.target === stage) {
-            timeline?.onChange(event.detail.timelineId, event.detail.cursor);
+          if (event.target === stage && timeline) {
+            flushSync(() => {
+              timeline.onChange(event.detail.timelineId, event.detail.cursor);
+            });
           }
         },
         { signal }
