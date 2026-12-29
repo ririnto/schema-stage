@@ -154,7 +154,7 @@ stage.addEventListener("stage-event", ({ detail }) => {
   if (detail.type === "row" && detail.event === "inspect-shipment") {
     stage.options = {
       ...stage.options,
-      document: shipmentDocument(locale, detail.row)
+      document: shipmentDocument(locale, { selected: detail.row })
     };
     source.textContent = JSON.stringify(stage.options.document, null, 2);
   }

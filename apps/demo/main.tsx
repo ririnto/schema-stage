@@ -15,9 +15,10 @@ import "@schema-stage/react/style.css";
 import "./demo.css";
 import { atlas, selectReading } from "../../examples/atlas.ts";
 import filtered from "../../examples/filtered.json" with { type: "json" };
-import { shipmentDocument } from "../../examples/shipments.ts";
+import { initialShipments } from "../../examples/shipments.ts";
 import { catalog, display, localize } from "./locales.ts";
 import type { Locale } from "./locales.ts";
+import { ShipmentWorkspace } from "./shipment-workspace.tsx";
 
 const records = parseStageDocument(filtered);
 
@@ -160,6 +161,7 @@ const recordsView = (
 const App = () => {
   const [view, setView] = useState(atlas);
   const [shipments, setShipments] = useState(false);
+  const [shipmentRows, setShipmentRows] = useState(() => initialShipments);
   const [selected, setSelected] = useState<string | null>(null);
   const [language, setLanguage] = useState(savedLanguage);
   const [systemLanguage, setSystemLanguage] = useState(browserLanguage);
@@ -168,13 +170,11 @@ const App = () => {
   const isAtlas = !shipments && view.id === atlas.id;
   const document = useMemo(
     () =>
-      shipments
-        ? shipmentDocument(locale, selected)
-        : localize(
-            view.id === records.id ? recordsView(view, selected, locale) : view,
-            locale
-          ),
-    [view, selected, locale, shipments]
+      localize(
+        view.id === records.id ? recordsView(view, selected, locale) : view,
+        locale
+      ),
+    [view, selected, locale]
   );
   useEffect(() => {
     window.document.documentElement.lang = locale;
@@ -311,7 +311,15 @@ const App = () => {
           </nav>
         </aside>
         <main className={isAtlas ? "demo-main" : "demo-main demo-records"}>
-          <SchemaStage document={document} locale={locale} onEvent={handle} />
+          {shipments ? (
+            <ShipmentWorkspace
+              locale={locale}
+              rows={shipmentRows}
+              onRowsChange={setShipmentRows}
+            />
+          ) : (
+            <SchemaStage document={document} locale={locale} onEvent={handle} />
+          )}
         </main>
       </div>
     </Theme>

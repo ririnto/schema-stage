@@ -212,7 +212,7 @@ export const specimens: CatalogSpecimen[] = [
     label: messages.dataGrid,
     variants: [
       [messages.shipments, shipmentDocument(locale)],
-      [messages.empty, shipmentDocument(locale, null, 0)]
+      [messages.empty, shipmentDocument(locale, { rows: [] })]
     ]
   },
   {
