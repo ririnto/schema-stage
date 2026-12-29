@@ -36,7 +36,7 @@ A maintainer pushes a new stable Git tag such as `v1.2.3` at the current `main` 
 
 The read-only check verifies the tag and commit, builds the workspace, tests the archives in a clean consumer and runs Chromium tests. The publisher [matches the artifact](../.github/scripts/artifact.ts) to the successful check and [verifies the archives](../.github/scripts/archive.ts) without repacking them. Missing, expired, conflicting or ambiguous evidence blocks publication.
 
-The publisher checks all package registry entries before writing. It publishes `@schema-stage/core`, then `@schema-stage/web`, `@schema-stage/react`, and `schema-stage`. Each publication updates `latest` immediately, so users can see different versions during the run.
+The publisher checks all package registry entries before writing. It publishes `@schema-stage/core`, then `@schema-stage/web`, `@schema-stage/react`, `@schema-stage/vue`, and `schema-stage`. Each publication updates `latest` immediately, so users can see different versions during the run.
 
 After each write, the publisher waits for the [registry views](../.github/scripts/registry.ts) to agree and compares the bytes and SHA-512 digest with the tested archive. It installs the exact version with lifecycle scripts disabled and runs `npm audit signatures`. The [signature and provenance checks](../.github/scripts/provenance.ts) must tie that archive to the release workflow, commit, tag and run before publication continues.
 

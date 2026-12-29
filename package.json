@@ -45,7 +45,9 @@
     "ultracite": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@schema-stage/vue": "workspace:*",
+    "vue": "catalog:"
   },
   "engines": {
     "node": "^24.24.0"

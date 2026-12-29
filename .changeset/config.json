@@ -6,6 +6,7 @@
       "@schema-stage/core",
       "@schema-stage/web",
       "@schema-stage/react",
+      "@schema-stage/vue",
       "schema-stage"
     ]
   ],

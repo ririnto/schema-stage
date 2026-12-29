@@ -1,0 +1,122 @@
+import { createDraft, parseStageDocument } from "@schema-stage/core";
+import type { StageEvent } from "@schema-stage/core";
+import { SchemaStage as ReactStage } from "@schema-stage/react";
+import { SchemaStage as VueStage } from "@schema-stage/vue";
+import { defineSchemaStage } from "@schema-stage/web";
+import { createElement, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { createApp, h, onUnmounted, shallowRef } from "vue";
+
+import "@schema-stage/web/style.css";
+import "@schema-stage/react/style.css";
+import "@schema-stage/vue/style.css";
+
+const stageDocument = parseStageDocument({
+  id: "record",
+  version: 1,
+  events: ["save"],
+  schema: {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    additionalProperties: false,
+    properties: { subject: { type: "string", title: "Subject" } },
+    required: ["subject"]
+  },
+  data: { subject: "Initial record" },
+  layout: [
+    {
+      type: "form",
+      id: "entry",
+      title: "Record",
+      fields: [{ ref: "#/properties/subject" }],
+      submit: "Save",
+      event: "save"
+    },
+    { type: "slot", id: "inspector", fallback: "No inspector" }
+  ]
+});
+
+const mount = (id: string) => {
+  const container = document.querySelector(`#${id}`);
+  const output = container?.querySelector("output");
+  const target = container?.querySelector("div");
+  if (!output || !target) {
+    throw new Error(`Missing Stage consumer ${id}.`);
+  }
+  return { output, target };
+};
+
+const report = (output: HTMLOutputElement, event: StageEvent) => {
+  if (event.type === "submit") {
+    output.value = JSON.stringify(event.values);
+  }
+};
+
+defineSchemaStage();
+const dom = mount("dom");
+const element = document.createElement("schema-stage");
+element.options = { document: stageDocument, locale: "ko" };
+element.addEventListener("stage-event", (event) => {
+  report(dom.output, event.detail);
+});
+dom.target.append(element);
+
+const react = mount("react");
+const ReactConsumer = () => {
+  const [draft, setDraft] = useState(() => createDraft(stageDocument));
+  return createElement(ReactStage, {
+    document: stageDocument,
+    draft,
+    onDraftChange: setDraft,
+    onEvent: (event: StageEvent) => {
+      report(react.output, event);
+    }
+  });
+};
+createRoot(react.target).render(createElement(ReactConsumer));
+
+const vue = mount("vue");
+const draft = shallowRef(createDraft(stageDocument));
+const Widget = {
+  setup() {
+    const label = shallowRef("Inspect");
+    onUnmounted(() => {
+      vue.output.dataset.widget = "released";
+    });
+    return () =>
+      h(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            label.value = "Inspected";
+          }
+        },
+        label.value
+      );
+  }
+};
+const app = createApp({
+  render: () =>
+    h(
+      VueStage,
+      {
+        document: stageDocument,
+        draft: draft.value,
+        onDraftChange: (next) => {
+          draft.value = next;
+        },
+        onStageEvent: (event) => {
+          report(vue.output, event.detail);
+        },
+        slotDocumentId: "record"
+      },
+      {
+        inspector: () => h(Widget)
+      }
+    )
+});
+app.mount(vue.target);
+document.querySelector("#unmount")?.addEventListener("click", () => {
+  app.unmount();
+});
