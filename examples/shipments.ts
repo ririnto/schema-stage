@@ -14,6 +14,7 @@ export interface Shipment {
 const labels = {
   en: {
     title: "Outbound shipments",
+    pivotTitle: "Shipment carton totals",
     shipment: "Shipment",
     status: "Status",
     destination: "Destination",
@@ -33,6 +34,7 @@ const labels = {
   },
   ko: {
     title: "출고 배송",
+    pivotTitle: "출고 상자 합계",
     shipment: "배송 번호",
     status: "상태",
     destination: "배송지",
@@ -155,5 +157,36 @@ export const shipmentDocument = (
         })
       }
     ]
+  };
+};
+
+export const shipmentPivotDocument = (
+  locale: keyof typeof labels,
+  rows = initialShipments
+): StageDocument => {
+  const source = shipmentDocument(locale, { rows });
+  return {
+    ...source,
+    id: "shipment-pivot",
+    events: [],
+    layout: source.layout.map((node) =>
+      node.type === "table"
+        ? {
+            type: "table",
+            id: node.id,
+            columns: node.columns,
+            title: labels[locale].pivotTitle,
+            dataGrid: {
+              pivot: {
+                row: "status",
+                column: "hub",
+                summary: { type: "sum", column: "cartons" }
+              }
+            },
+            empty: labels[locale].empty,
+            rows: node.rows.map(({ id, cells }) => ({ id, cells }))
+          }
+        : node
+    )
   };
 };

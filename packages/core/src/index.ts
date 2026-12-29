@@ -1,5 +1,7 @@
 export type {
   DataGridGrouping,
+  DataGridPivot,
+  DataGridSummary,
   StageCondition,
   StageDocument,
   StageEvent,
@@ -22,3 +24,4 @@ export {
 } from "./state.js";
 export { parseStageDocument } from "./validate.js";
 export { groupTableRows } from "./table-groups.js";
+export { pivotTableRows } from "./table-pivot.js";

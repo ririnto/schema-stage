@@ -284,6 +284,28 @@ Groups start collapsed in the browser. Activate a group button to expand or coll
 
 `groupTableRows` from `@schema-stage/core` resolves group keys and summaries for the supplied table columns, rows, grouping, and Stage draft. Pass the rows in source order after applying your filter. The renderer owns the expanded state and viewport.
 
+##### Pivot across two columns
+
+Set `dataGrid` to an object with `pivot`:
+
+```json
+{
+  "pivot": {
+    "row": "status",
+    "column": "hub",
+    "summary": { "type": "sum", "column": "cartons" }
+  }
+}
+```
+
+Use two different declared columns for the dimensions. Choose `{ "type": "count" }` to count matching source rows, or sum a declared numeric column. The pivot is read-only. Source row actions and editing belong to the source view.
+
+The text filter matches the source cells before the pivot is computed. Dimensions use exact resolved scalar values and keep their keys when filtering or replacing data. Rows and columns appear in the order their values first occur among matching source rows. Cells with no matching rows and sums with no finite numeric total both appear as a dash, with distinct accessible text. A measured zero appears as zero. Row, column, and grand totals use the matching source rows in source order.
+
+The pivot has a named scroll region, sticky dimension headers, and semantic row and column headers. Use the browser's scrolling keys from the viewport or tab to the page buttons when there are more than twelve pivot columns. Totals cover all matching source rows across column pages. Server rendering includes the first column page and all pivot rows.
+
+`pivotTableRows` from `@schema-stage/core` returns stable row and column IDs, sparse cell maps keyed by column ID, and totals. Pass the filtered source rows in source order. An absent map entry means no matching rows at that intersection. A present `null` means there is no finite sum.
+
 A standalone button and any table action accept optional `pressed` with a boolean value. The host supplies the value and updates it through a replacement document. The renderer writes `true` and `false` to [`aria-pressed`](https://www.w3.org/TR/wai-aria-1.2/#aria-pressed). Omit `pressed` to keep an ordinary action without `aria-pressed`. The renderer never changes the value itself. A disabled action remains inactive and emits no event.
 
 The theme control uses native radios. Supply `oneOf` with one `{ const, title }` for each of `system`, `light`, and `dark` in display order. The saved mode takes precedence over the schema default. Without either, the renderer follows the operating system. A choice is stored under `schema-stage-theme` in local storage. When storage is unavailable the mounted view retains the choice. Appearance changes preserve the draft and emit no host event.

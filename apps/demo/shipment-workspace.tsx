@@ -3,13 +3,18 @@ import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage } from "@schema-stage/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { canEditShipment, shipmentDocument } from "../../examples/shipments.ts";
+import {
+  canEditShipment,
+  shipmentDocument,
+  shipmentPivotDocument
+} from "../../examples/shipments.ts";
 import type { Shipment } from "../../examples/shipments.ts";
 import type { Locale } from "./locales.ts";
 
 const english = {
   heading: "Edit shipment",
   group: "Group by status",
+  pivot: "Carton totals by status and centre",
   cartons: "Cartons",
   help: "Enter a whole number from 1 to 500.",
   save: "Save cartons",
@@ -20,6 +25,7 @@ const english = {
 const korean: typeof english = {
   heading: "배송 수정",
   group: "상태별 그룹",
+  pivot: "상태 및 물류 센터별 상자 합계",
   cartons: "상자 수",
   help: "1에서 500 사이의 정수를 입력하세요.",
   save: "상자 수 저장",
@@ -81,6 +87,10 @@ export const ShipmentWorkspace = ({
   const document = useMemo(
     () => shipmentDocument(locale, { selected, rows, editing: true, grouped }),
     [locale, selected, rows, grouped]
+  );
+  const pivot = useMemo(
+    () => shipmentPivotDocument(locale, rows),
+    [locale, rows]
   );
   const editor = useMemo(
     () => (row && mayEdit ? editDocument(row, copy) : null),
@@ -159,6 +169,14 @@ export const ShipmentWorkspace = ({
       <output className="demo-shipment-feedback">
         {saved === null ? null : copy.saved(saved)}
       </output>
+      <details className="demo-shipment-pivot">
+        <summary>{copy.pivot}</summary>
+        <SchemaStage
+          document={pivot}
+          locale={locale}
+          onEvent={() => undefined}
+        />
+      </details>
       <dialog
         aria-label={row ? `${copy.heading} · ${row.id}` : copy.heading}
         ref={dialog}

@@ -119,9 +119,13 @@ const restoreChoiceFocus = (
 
 const restoreGridFocus = (
   previous: Element | null,
-  viewport: Element | null,
+  region: Element | null,
   root: Node
 ) => {
+  const viewport =
+    region?.matches(".stage-data-viewport") === true
+      ? region
+      : region?.querySelector(".stage-data-viewport");
   if (
     !(previous instanceof HTMLElement) ||
     !(viewport instanceof HTMLElement) ||
@@ -137,7 +141,7 @@ const restoreGridFocus = (
     return;
   }
   const target =
-    viewport.contains(previous) && !previous.matches(":disabled")
+    region?.contains(previous) === true && !previous.matches(":disabled")
       ? previous
       : viewport;
   if (target !== current) {
@@ -357,7 +361,11 @@ export const defineSchemaStage = (): void => {
           active,
           ".stage-field[data-kind=array]"
         );
-        const focusedGrid = focusedWithin(this, active, ".stage-data-viewport");
+        const focusedGrid = focusedWithin(
+          this,
+          active,
+          ".stage-data-viewport, .stage-pivot"
+        );
         const { timeline, slots } = this.#options;
         const sameView = this.#viewDocumentId === parsed.id;
         const dataGrids = new Map<string, DataGridState>();

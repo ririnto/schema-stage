@@ -38,6 +38,16 @@ const english = {
   gridColumns: "Columns",
   gridSortable: "Sortable",
   gridEmpty: "No matching rows.",
+  pivotDescription: (row: string, column: string, summary: string) =>
+    `${summary} by ${row} and ${column}`,
+  pivotCount: "Row count",
+  pivotSum: (column: string) => `${column} sum`,
+  pivotTotal: "Total",
+  pivotEmpty: "No matching rows",
+  pivotPrevious: "Previous columns",
+  pivotNext: "Next columns",
+  pivotColumnPage: (first: string, last: string, total: string) =>
+    `Columns ${first}–${last} of ${total}`,
   gridGroupLabel: (column: string, value: string) => `${column}: ${value}`,
   gridGroupCount: (count: number, formatted: string) =>
     `${formatted} ${count === 1 ? "row" : "rows"}`,
@@ -89,6 +99,16 @@ const korean: SchemaStageMessages = {
   gridColumns: "열 표시",
   gridSortable: "정렬 가능",
   gridEmpty: "일치하는 행이 없습니다.",
+  pivotDescription: (row, column, summary) =>
+    `${row} 및 ${column}별 ${summary}`,
+  pivotCount: "행 수",
+  pivotSum: (column) => `${column} 합계`,
+  pivotTotal: "합계",
+  pivotEmpty: "일치하는 행 없음",
+  pivotPrevious: "이전 열",
+  pivotNext: "다음 열",
+  pivotColumnPage: (first, last, total) =>
+    `전체 ${total}개 열 중 ${first}–${last}열`,
   gridGroupLabel: (column, value) => `${column}: ${value}`,
   gridGroupCount: (_, formatted) => `${formatted}개 행`,
   gridGroupSum: (column, sum) => `${column} 합계: ${sum}`,

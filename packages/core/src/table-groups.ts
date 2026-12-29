@@ -1,6 +1,11 @@
 import type { DataGridGrouping, StageNode } from "./contract.js";
 import { resolveValue } from "./state.js";
 import type { StageDraft } from "./state.js";
+import {
+  addSummaryValue,
+  summaryValue,
+  tableDimension
+} from "./table-summary.js";
 
 type Table = Extract<StageNode, { type: "table" }>;
 type Row = Table["rows"][number];
@@ -15,16 +20,11 @@ const summarize = (
   index: number,
   draft: StageDraft
 ): number | null => {
-  let total = 0;
-  let seen = false;
+  let total: number | null = null;
   for (const row of rows) {
-    const value = resolveValue(draft, row.cells[index].value);
-    if (typeof value === "number") {
-      total += value;
-      seen = true;
-    }
+    total = addSummaryValue(total, resolveValue(draft, row.cells[index].value));
   }
-  return seen && Number.isFinite(total) ? total : null;
+  return summaryValue(total);
 };
 
 export const groupTableRows = (
@@ -49,8 +49,7 @@ export const groupTableRows = (
     }
   }
   return Array.from(groups, ([value, members]) => ({
-    id: JSON.stringify([grouping.column, value ?? null]),
-    value,
+    ...tableDimension(grouping.column, value),
     rows: members,
     summaries: grouping.summaries.map((summary): Summary => {
       if (summary.type === "count") {
