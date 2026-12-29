@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@schema-stage/core": "workspace:*",
+    "@schema-stage/spatial": "workspace:*",
     "@schema-stage/web": "workspace:*"
   },
   "devDependencies": {

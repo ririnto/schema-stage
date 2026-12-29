@@ -1,0 +1,64 @@
+.stage-spatial {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: var(--stage-pad, 1rem);
+  border: 1px solid var(--stage-line, #c8d4dc);
+  border-radius: var(--stage-radius, 0.65rem);
+  background: var(--stage-surface, #fff);
+}
+
+.stage-spatial h3,
+.stage-spatial p {
+  margin: 0;
+}
+
+.stage-spatial-viewport {
+  width: 100%;
+  height: clamp(14rem, 48vw, 22rem);
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #101b2b;
+}
+
+.stage-spatial-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.stage-spatial table {
+  width: 100%;
+  text-align: start;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-spatial caption {
+  text-align: start;
+  font-weight: 650;
+  margin-bottom: 0.5rem;
+}
+
+.stage-spatial :is(th, td) {
+  text-align: start;
+  padding: 0.35rem 0.25rem;
+  border-bottom: 1px solid var(--stage-line, #c8d4dc);
+}
+
+.stage-spatial button {
+  padding-inline: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.stage-spatial button[aria-pressed="true"] {
+  background: var(--stage-accent, #135d94);
+  color: var(--stage-on-accent, #fff);
+}
+
+.stage-spatial-toolbar:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
