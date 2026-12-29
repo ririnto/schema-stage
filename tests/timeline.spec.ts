@@ -158,12 +158,17 @@ for (const sparklines of [[], ["air", "wind", "humidity"]]) {
       /Pinned .*08:00:00 UTC.*Temperature 0 °C.*Latest .*13:00:00 UTC.*Temperature Missing/u
     );
     await expect(plot).toContainText("Latest Missing (°C)");
-    const bounds = await plot.boundingBox();
+    const pageBounds = async () =>
+      await plot.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x: x + window.scrollX, y: y + window.scrollY, width, height };
+      });
+    const bounds = await pageBounds();
     await line.hover({ position: { x: (4 * width) / 7, y: 22 } });
     await expect(plot).toContainText(
       "Preview · Approximately 6.0 m/s · Resumed"
     );
-    expect(await plot.boundingBox()).toEqual(bounds);
+    expect(await pageBounds()).toEqual(bounds);
     await plot.press("Escape");
     await expect(plot).toContainText("Pinned · 0 °C");
     await expect(plot).toBeFocused();
