@@ -167,7 +167,7 @@ const replaceShipmentRows = async (
   update: (rows: ShipmentTable["rows"]) => ShipmentTable["rows"]
 ) => {
   const document = shipmentDocument("en");
-  return region.evaluate(
+  await region.evaluate(
     (viewport, replacement) => {
       const stage = viewport.closest("schema-stage");
       if (!stage) {
