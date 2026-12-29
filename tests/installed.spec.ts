@@ -106,6 +106,14 @@ test.beforeAll(() => {
 });
 
 test.beforeEach(async ({ page }) => {
+  const url = "http://127.0.0.1:4173/installed-consumer";
+  await page.route(url, async (route) => {
+    await route.fulfill({
+      contentType: "text/html",
+      body: "<title>Installed consumers</title>"
+    });
+  });
+  await page.goto(url);
   await page.setContent(`<!doctype html>
       <section id="dom" aria-label="DOM consumer"><div></div><output></output></section>
       <section id="react" aria-label="React consumer"><div></div><output></output></section>
@@ -250,5 +258,29 @@ for (const consumer of ["React", "Vue"]) {
     await expect(ancestor).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await expect(held).toHaveCount(0);
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`copies an authorized range through the installed ${consumer} consumer`, async ({
+    page,
+    context
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: "http://127.0.0.1:4173"
+    });
+    await page
+      .getByRole("button", { name: `Select ${consumer} stock ranges` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    const cell = grid.getByRole("gridcell", { name: "Ready" }).first();
+    await cell.click();
+    await page.keyboard.press("Shift+ArrowRight");
+    await host.getByRole("button", { name: "Copy selection" }).click();
+    await expect(host.getByText("Selection copied.")).toBeVisible();
+    expect(
+      await page.evaluate(async () => await navigator.clipboard.readText())
+    ).toBe("Ready\t4");
   });
 }

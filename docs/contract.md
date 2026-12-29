@@ -273,6 +273,14 @@ The range spans the current display order between its anchor and active cell. It
 
 Sorting or reordering reprojects both endpoints by source row ID and declared column ID. If filtering, hiding a column, collapsing a group, or replacing the document removes one endpoint, the range collapses to the remaining endpoint. If both disappear, the range clears. The viewport can recover keyboard focus when a focused cell unmounts. Selection stays local to the same document and table while the option is enabled. It emits no events and does not change host-controlled actions, pressed state, permissions, or editing.
 
+##### Copy a selected cell range
+
+The host can supply `canCopyGridRange(documentId, tableId)` on the Web Component options or the React and Vue adapters. Return `true` for the document and table that the user is allowed to copy. The renderer checks authorization again when the user activates **Copy selection** or presses Ctrl+C or Command+C from a data cell or the grid viewport. An absent or rejecting policy leaves the control hidden. A Stage JSON document cannot grant clipboard access.
+
+Copy uses the localized display values from the selected rectangle in current row and column order. It includes selected data cells outside the mounted window and cells on visible source tree rows. Hidden columns, filtered or collapsed rows, group summaries, and the separate actions column are excluded. An action or link inside the rectangle contributes an empty field.
+
+The browser writes plain text with tabs between fields and line feeds between rows. Fields containing tabs, line breaks, or double quotes are enclosed in double quotes, and embedded double quotes are doubled. An empty selection leaves the clipboard untouched. When the browser API is missing or rejects the write, the renderer announces the result in the current locale. Copy does not emit a Stage event.
+
 ##### Navigate hierarchical rows
 
 Set `dataGrid` to `{ "tree": { "column": "name" } }` using a declared column ID. Give each child row a `parent` equal to another row's ID. Rows without a parent are roots. Row IDs double as stable node IDs. Parents can appear anywhere in the source array. The parser rejects missing parents, cycles, and parent references outside a tree. The hierarchy column appears first and stays visible. Its width can be set through `columns`.

@@ -61,6 +61,9 @@ element.addEventListener("stage-event", (event) => {
 });
 dom.target.append(element);
 
+const copyStock = (documentId: string, tableId: string) =>
+  documentId === "range-records" && tableId === "counts";
+
 const react = mount("react");
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
@@ -90,6 +93,7 @@ const ReactConsumer = () => {
     ),
     createElement(ReactStage, {
       document,
+      canCopyGridRange: copyStock,
       draft,
       onDraftChange: setDraft,
       onEvent: (event: StageEvent) => {
@@ -130,6 +134,7 @@ const app = createApp({
       VueStage,
       {
         document: vueDocument.value,
+        canCopyGridRange: copyStock,
         draft: draft.value,
         onDraftChange: (next) => {
           draft.value = next;

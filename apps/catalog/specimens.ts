@@ -74,6 +74,9 @@ const link = view("navigation", [], {
 const table = example(records, "table", "with-rows");
 
 const shipments = shipmentDocument(locale);
+const shipmentRange = shipmentDocument(locale, { cellRange: true });
+const shipmentHierarchy = shipmentHierarchyDocument(locale);
+export const clipboardSpecimens = new Set([shipmentRange, shipmentHierarchy]);
 const prioritizedShipments: StageDocument = {
   ...shipments,
   layout: shipments.layout.map((node) =>
@@ -236,8 +239,8 @@ export const specimens: CatalogSpecimen[] = [
     variants: [
       [messages.shipments, shipments],
       [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
-      [messages.shipmentHierarchy, shipmentHierarchyDocument(locale)],
-      [messages.shipmentRange, shipmentDocument(locale, { cellRange: true })],
+      [messages.shipmentHierarchy, shipmentHierarchy],
+      [messages.shipmentRange, shipmentRange],
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]

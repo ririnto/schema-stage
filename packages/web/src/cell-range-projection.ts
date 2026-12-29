@@ -1,6 +1,7 @@
 import type { StageNode } from "@schema-stage/core";
 
 type Row = Extract<StageNode, { type: "table" }>["rows"][number];
+type Cell = Row["cells"][number];
 export type GridEntry = { kind: "row"; row: Row } | { kind: "group" };
 
 export interface Column {
@@ -21,11 +22,14 @@ export interface Range {
 export const same = (left: Address | null | undefined, right: Address) =>
   left?.row === right.row && left.column === right.column;
 
-export const selectableCell = (cell: Row["cells"][number]) =>
+export const selectableCell = (cell: Cell) =>
   !("event" in cell || "destination" in cell);
 
 const positionMap = (ids: string[]) =>
   new Map(ids.map((id, index) => [id, index]));
+
+const tsvField = (value: string) =>
+  /["\t\r\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 
 export class Projection {
   readonly rows: { row: Row; entryIndex: number }[] = [];
@@ -146,6 +150,23 @@ export class Projection {
         : range;
     }
     return anchor && this.position(anchor) ? { active: anchor, anchor } : null;
+  }
+
+  text(range: Range | null, display: (cell: Cell) => string) {
+    const bounds = this.bounds(range);
+    if (!bounds) {
+      return undefined;
+    }
+    const rows: string[] = [];
+    for (let y = bounds.top; y <= bounds.bottom; y += 1) {
+      const fields: string[] = [];
+      for (let x = bounds.first; x <= bounds.last; x += 1) {
+        const cell = this.rows[y].row.cells[this.columns[x].index];
+        fields.push(selectableCell(cell) ? tsvField(display(cell)) : "");
+      }
+      rows.push(fields.join("\t"));
+    }
+    return rows.join("\n");
   }
 
   bounds(range: Range | null) {

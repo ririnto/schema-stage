@@ -8,6 +8,7 @@ import { AccessEndedError, hasExpired } from "./expiry";
 export interface StageView {
   document: StageDocument;
   expiresAt?: number;
+  clipboardTables?: readonly string[];
   files?: Record<string, FileBinding>;
   returnFocus?: Record<string, string>;
   links?: ReadonlyMap<string, { href: string }>;
@@ -64,6 +65,7 @@ export type FileBinding = z.infer<typeof fileBinding>;
 const hostResponse = z.strictObject({
   version: z.literal(1),
   document: z.unknown(),
+  clipboardTables: z.array(destination).optional(),
   files: z.record(destination, fileBinding).optional(),
   returnFocus: z.record(destination, destination).optional(),
   links: z
@@ -128,6 +130,7 @@ const parseHostResponse = (text: string): StageView => {
     return {
       document: parseStageDocument(response.document),
       links,
+      clipboardTables: response.clipboardTables,
       files: response.files,
       returnFocus: response.returnFocus
     };

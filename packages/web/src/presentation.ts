@@ -259,6 +259,7 @@ export const rowAction = (
   </button>`;
 
 export interface TableView {
+  canCopyGridRange?: (tableId: string) => boolean;
   draft: StageDraft;
   locale: Locale;
   links: StageLinks | undefined;

@@ -51,6 +51,7 @@ export interface View {
   changeDraft: (draft: StageDraft) => void;
   emit: (event: StageEvent) => Promise<void>;
   dataGridState?: (id: string) => DataGridState;
+  canCopyGridRange?: (tableId: string) => boolean;
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
   timeline: SchemaStageOptions["timeline"];

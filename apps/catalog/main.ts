@@ -4,7 +4,7 @@ import type { SchemaStageOptions } from "@schema-stage/web";
 
 import { locale, messages } from "./locale.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
-import { specimens } from "./specimens.ts";
+import { clipboardSpecimens, specimens } from "./specimens.ts";
 
 import "@schema-stage/web/style.css";
 import "@schema-stage/spatial/style.css";
@@ -90,6 +90,10 @@ const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
+  if (clipboardSpecimens.has(document)) {
+    options.canCopyGridRange = (documentId, tableId) =>
+      documentId === document.id && tableId === "outbound";
+  }
   if (document.id === "navigation") {
     options.links = new Map([
       [

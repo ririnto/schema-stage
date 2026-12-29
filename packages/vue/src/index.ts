@@ -41,6 +41,9 @@ export const SchemaStage = defineComponent({
     inline: Boolean,
     messages: Object as PropType<Partial<SchemaStageMessages>>,
     links: Object as PropType<StageLinks>,
+    canCopyGridRange: {
+      type: null as PropType<SchemaStageOptions["canCopyGridRange"]> | null
+    },
     draft: Object as PropType<StageDraft>,
     timeline: Object as PropType<SchemaStageOptions["timeline"]>,
     slotDocumentId: String
@@ -66,6 +69,7 @@ export const SchemaStage = defineComponent({
         inline,
         messages,
         links,
+        canCopyGridRange,
         draft,
         timeline,
         slotDocumentId
@@ -102,6 +106,7 @@ export const SchemaStage = defineComponent({
         inline,
         messages,
         links,
+        canCopyGridRange,
         draft,
         timeline,
         slots:

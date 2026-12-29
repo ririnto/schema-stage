@@ -124,6 +124,10 @@ The viewer turns valid bindings into native links. Use a path that starts with o
 
 Use native browser navigation for session entry and details with their own URLs. A detail URL may mount the same static viewer with its own endpoints, so browser Back returns to the previous URL. Event updates keep the current URL. Serve downloads at an approved URL with the intended content type and `Content-Disposition: attachment`.
 
+## Authorize grid copy
+
+Add `"clipboardTables": ["outbound"]` to a hosted response envelope to authorize copying a selected cell range from the listed source tables. A replacement response supplies its own list. The viewer withholds copy while host access is paused or expired. Local Stage JSON files cannot authorize copy.
+
 ### Restore focus on return
 
 On a host-only page, map fragment names to approved destination IDs in the optional `returnFocus` field of the host response. For example, `"returnFocus": { "book": "detail" }` records `#book` on the current history entry when the user follows the `detail` link in the same tab. On return, the viewer focuses the matching link and removes the fragment. The detail page can also link directly to the list URL with `#book`.

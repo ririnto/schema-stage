@@ -13,6 +13,7 @@ import { selectableCell } from "./cell-range-projection.js";
 import { CellRange } from "./cell-range.js";
 import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
+import { GridClipboard } from "./grid-clipboard.js";
 import { pivotView } from "./pivot-view.js";
 import { displayValue, rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
@@ -160,6 +161,7 @@ export class DataGridState {
   hidden = new Set<string>();
   pivotPage = 0;
   readonly cellRange: CellRange;
+  readonly clipboard: GridClipboard;
   readonly tree: TreeNavigation;
   expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
@@ -193,6 +195,7 @@ export class DataGridState {
   constructor(refresh: () => void) {
     this.#refresh = refresh;
     this.cellRange = new CellRange(refresh, this.#revealRow);
+    this.clipboard = new GridClipboard(refresh);
     this.tree = new TreeNavigation(refresh, this.#revealRow);
   }
 
@@ -576,10 +579,14 @@ const gridTreeHelp = (
 
 const gridRangeFooter = (
   help: string,
-  bounds: ReturnType<CellRange["update"]>["bounds"],
+  selection: ReturnType<CellRange["update"]> | undefined,
   { messages, number }: TableView["locale"]
-) =>
-  html`<div class="stage-data-range-footer">
+) => {
+  if (!selection) {
+    return nothing;
+  }
+  const { bounds } = selection;
+  return html`<div class="stage-data-range-footer">
     <span id=${help}>${messages.gridRangeHelp}</span>
     <span role="status">
       ${
@@ -592,6 +599,26 @@ const gridRangeFooter = (
       }
     </span>
   </div>`;
+};
+
+const gridRange = (
+  node: Grid,
+  state: DataGridState,
+  entries: Entry[],
+  visible: ReturnType<typeof layoutColumns>,
+  { start, end }: ReturnType<DataGridState["window"]>,
+  view: TableView
+) => {
+  const range = enabledRange(node, state);
+  const selection = range?.update(entries, visible, start, end);
+  const copy = state.clipboard.render(
+    node.id,
+    range,
+    selection?.bounds !== undefined,
+    view
+  );
+  return { range, selection, copy };
+};
 
 const dataGrid = (
   node: Grid,
@@ -609,21 +636,27 @@ const dataGrid = (
   );
   const visible = shown.length ? shown : columns.slice(0, 1);
   const { count: matched, entries, tree } = state.rows(node, view);
-  const { start, end, rowSize } = state.window(entries.length);
+  const window = state.window(entries.length);
+  const { start, end, rowSize } = window;
   state.tree.update(tree);
   const treeTabStop = state.tree.tabStop(start, end);
   const grouping = groupingOf(node);
   const labels = new Map(columns.map((column) => [column.id, column.label]));
   const count = visible.length + Number(node.actionsLabel !== undefined);
-  const range = enabledRange(node, state);
-  const selection = range?.update(entries, visible, start, end);
-  const bounds = selection?.bounds;
+  const { range, selection, copy } = gridRange(
+    node,
+    state,
+    entries,
+    visible,
+    window,
+    view
+  );
   const help = `${id}-cell-range-help`;
   const treeHelp = `${id}-tree-help`;
   const describedBy = [tree && treeHelp, range && help]
     .filter(Boolean)
     .join(" ");
-  return html`<section class="stage-data-grid">
+  return html`<section class="stage-data-grid" @keydown=${copy?.keyDown}>
     <h2 id=${id}>${node.title}</h2>
     ${gridColumnsTool(columns, visible, hierarchy?.column, state, messages)}
     ${gridViewport(
@@ -635,6 +668,7 @@ const dataGrid = (
           role=${gridRole(tree, range)}
           @focusin=${tree && state.tree.focusIn}
           aria-multiselectable=${range ? "true" : nothing}
+          aria-keyshortcuts=${copy ? "Control+C Meta+C" : nothing}
           aria-describedby=${describedBy || nothing}
           aria-rowcount=${entries.length + 1}
           style=${styleMap({ minInlineSize: tableWidth(visible, node.actionsLabel !== undefined) })}
@@ -782,7 +816,7 @@ const dataGrid = (
       tree ? { id: node.id, navigation: state.tree } : undefined
     )}
     ${gridTreeHelp(tree, treeHelp, messages)}
-    ${range ? gridRangeFooter(help, bounds, locale) : nothing}
+    ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}
     <p class="stage-data-count" role="status">
       ${
         matched
@@ -803,6 +837,7 @@ export const tableView = (
   if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
     const state = view.dataGridState?.(node.id);
     state?.cellRange.reset();
+    state?.clipboard.reset();
     state?.tree.update();
     return pivotView(node, node.dataGrid.pivot, id, view, state);
   }
