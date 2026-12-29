@@ -85,6 +85,7 @@ it.each(
     [upload, { ...upload, id: 82 }],
     [{ ...upload, name: "packages-2" }],
     [{ ...upload, created_at: rebuilt.started_at }],
+    [{ ...upload, id: 0 }],
     [{ ...upload, expired: true }],
     [{ ...upload, digest: "" }],
     [{ ...upload, workflow_run: { ...upload.workflow_run, id: 43 } }],

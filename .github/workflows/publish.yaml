@@ -71,9 +71,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |-
           artifact=$(node .github/scripts/artifact.ts)
-          case "$artifact" in
-            ''|*[!0-9]*) exit 1 ;;
-          esac
           printf 'id=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8.0.2
         with:
