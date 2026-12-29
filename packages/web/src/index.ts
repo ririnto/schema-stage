@@ -12,7 +12,7 @@ import type {
   ThemeMode
 } from "@schema-stage/core";
 import { html, nothing, render } from "lit-html";
-import type { TemplateResult } from "lit-html";
+import type { RootPart, TemplateResult } from "lit-html";
 import { guard } from "lit-html/directives/guard.js";
 import { keyed } from "lit-html/directives/keyed.js";
 import { repeat } from "lit-html/directives/repeat.js";
@@ -30,19 +30,30 @@ import {
   table,
   text
 } from "./presentation.js";
+import { slot } from "./slot.js";
+import type { StageSlotMount } from "./slot.js";
 import {
   findTheme,
   preferenceKey,
   readPreference,
   themeControl
 } from "./theme.js";
+import { TimelineState, timelineView } from "./timeline.js";
 
+export type { StageSlotMount } from "./slot.js";
 export type { SchemaStageMessages } from "./locale.js";
 
 export type StageLinks = ReadonlyMap<
   string,
   { href: string; newTab?: boolean }
 >;
+
+export type TimelineCursor = { at: string; pinned: boolean } | null;
+
+export interface TimelineChange {
+  timelineId: string;
+  cursor: TimelineCursor;
+}
 
 export interface SchemaStageOptions {
   document: unknown;
@@ -51,6 +62,14 @@ export interface SchemaStageOptions {
   inline?: boolean;
   links?: StageLinks;
   draft?: StageDraft;
+  timeline?: {
+    documentId: string;
+    cursors: ReadonlyMap<string, TimelineCursor>;
+  };
+  slots?: {
+    documentId: string;
+    content: ReadonlyMap<string, StageSlotMount>;
+  };
 }
 
 export interface SchemaStageElement extends HTMLElement {
@@ -70,11 +89,13 @@ declare global {
   interface HTMLElementEventMap {
     "stage-event": StageInteractionEvent;
     "stage-draft-change": CustomEvent<StageDraft>;
+    "stage-timeline-change": CustomEvent<TimelineChange>;
   }
 
   interface DocumentEventMap {
     "stage-event": StageInteractionEvent;
     "stage-draft-change": CustomEvent<StageDraft>;
+    "stage-timeline-change": CustomEvent<TimelineChange>;
   }
 }
 
@@ -102,6 +123,10 @@ interface View {
   changeDraft: (draft: StageDraft) => void;
   emit: (event: StageEvent) => Promise<void>;
   formState: (id: string) => FormState;
+  timelineState: (id: string) => TimelineState;
+  timeline: SchemaStageOptions["timeline"];
+  changeTimeline: (timeline: string, cursor: TimelineCursor) => void;
+  slots: SchemaStageOptions["slots"];
   refresh: () => void;
   prefix: string;
   mode: ThemeMode;
@@ -173,7 +198,8 @@ const viewNode = (
       return chart(node, id, locale, emit);
     }
     case "slot": {
-      return html`<p>${node.fallback}</p>`;
+      const mount = view.slots?.content.get(node.id);
+      return mount ? html`${slot(mount)}` : html`<p>${node.fallback}</p>`;
     }
     case "theme": {
       return themeControl(node, id, view.mode, view.changeMode);
@@ -182,7 +208,10 @@ const viewNode = (
       return form(node, id, view.formState(node.id), view);
     }
     case "timeline": {
-      return nothing;
+      return timelineView(node, id, view.timelineState(node.id), {
+        ...view,
+        onEvent: emit
+      });
     }
     default: {
       const unsupported: never = node;
@@ -233,8 +262,15 @@ export const defineSchemaStage = (): void => {
       #parsed: StageDocument | null = null;
       #draft?: StageDraft;
       #sourceDraft?: StageDraft;
-      #formDocumentId?: string;
+      #viewDocumentId?: string;
       #forms = new Map<string, FormState>();
+      #timelines = new Map<string, TimelineState>();
+      #part?: RootPart;
+      #catalog?: {
+        language?: string;
+        messages?: Partial<SchemaStageMessages>;
+        locale: View["locale"];
+      };
       readonly #prefix = nextPrefix();
       #lifecycle?: AbortController;
       #scheme?: MediaQueryList;
@@ -297,6 +333,11 @@ export const defineSchemaStage = (): void => {
         this.#lifecycle?.abort();
         this.#lifecycle = undefined;
         this.#scheme = undefined;
+        queueMicrotask(() => {
+          if (!this.isConnected) {
+            this.#part?.setConnected(false);
+          }
+        });
       }
 
       attributeChangedCallback() {
@@ -358,6 +399,34 @@ export const defineSchemaStage = (): void => {
         this.#requestRender();
       };
 
+      readonly #changeTimeline = (
+        timelineId: string,
+        cursor: TimelineCursor
+      ) => {
+        this.dispatchEvent(
+          new CustomEvent("stage-timeline-change", {
+            detail: { timelineId, cursor },
+            bubbles: true,
+            composed: true
+          })
+        );
+      };
+
+      #locale(language?: string, messages?: Partial<SchemaStageMessages>) {
+        if (
+          !this.#catalog ||
+          this.#catalog.language !== language ||
+          this.#catalog.messages !== messages
+        ) {
+          this.#catalog = {
+            language,
+            messages,
+            locale: stageLocale(language, messages)
+          };
+        }
+        return this.#catalog.locale;
+      }
+
       #reconcileDraft(parsed: StageDocument) {
         const source = this.#options.draft;
         const previous = this.#sourceDraft === source ? this.#draft : source;
@@ -388,9 +457,10 @@ export const defineSchemaStage = (): void => {
         const focusedChoices = this.contains(active)
           ? active?.closest(".stage-field[data-kind=array]")
           : null;
-        const previousForms =
-          this.#formDocumentId === parsed.id ? this.#forms : undefined;
+        const { timeline, slots } = this.#options;
+        const sameView = this.#viewDocumentId === parsed.id;
         const forms = new Map<string, FormState>();
+        const timelines = new Map<string, TimelineState>();
         const view: View = {
           active,
           draft: this.#reconcileDraft(parsed),
@@ -400,17 +470,28 @@ export const defineSchemaStage = (): void => {
           changeDraft: this.#changeDraft,
           emit: this.#emit,
           formState: (id) => {
-            const state = previousForms?.get(id) ?? new FormState();
+            const state =
+              (sameView ? this.#forms.get(id) : undefined) ?? new FormState();
             forms.set(id, state);
             return state;
           },
+          timelineState: (id) => {
+            const state =
+              (sameView ? this.#timelines.get(id) : undefined) ??
+              new TimelineState();
+            timelines.set(id, state);
+            return state;
+          },
+          timeline: timeline?.documentId === parsed.id ? timeline : undefined,
+          slots: slots?.documentId === parsed.id ? slots : undefined,
+          changeTimeline: this.#changeTimeline,
           refresh: this.#requestRender,
           prefix: this.#prefix,
           mode,
           changeMode: this.#changeMode
         };
         const content = nodes(parsed.layout, view);
-        render(
+        this.#part = render(
           keyed(
             parsed.id,
             inline
@@ -433,7 +514,9 @@ export const defineSchemaStage = (): void => {
           this
         );
         this.#forms = forms;
-        this.#formDocumentId = parsed.id;
+        this.#timelines = timelines;
+        this.#viewDocumentId = parsed.id;
+        this.#part.setConnected(true);
         restoreChoiceFocus(active, focusedChoices ?? null, root);
       }
 
@@ -455,7 +538,7 @@ export const defineSchemaStage = (): void => {
           locale: language = this.getAttribute("locale") ?? undefined,
           messages
         } = this.#options;
-        const locale = stageLocale(language, messages);
+        const locale = this.#locale(language, messages);
         const lang = language === undefined ? nothing : locale.lang;
         const parsed = this.#parsed;
         if (
@@ -464,7 +547,8 @@ export const defineSchemaStage = (): void => {
             (parsed.layout.length !== 1 || parsed.layout[0].type !== "link"))
         ) {
           this.#forms.clear();
-          render(
+          this.#timelines.clear();
+          this.#part = render(
             inline
               ? html`<span lang=${lang}
                   >${locale.messages.invalidDocument}</span
