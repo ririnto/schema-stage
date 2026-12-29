@@ -231,6 +231,7 @@ export const specimens: CatalogSpecimen[] = [
     label: messages.dataGrid,
     variants: [
       [messages.shipments, shipments],
+      [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]
     ]

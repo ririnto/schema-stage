@@ -1,4 +1,5 @@
 export type {
+  DataGridGrouping,
   StageCondition,
   StageDocument,
   StageEvent,
@@ -20,3 +21,4 @@ export {
   type StageDraft
 } from "./state.js";
 export { parseStageDocument } from "./validate.js";
+export { groupTableRows } from "./table-groups.js";

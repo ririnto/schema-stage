@@ -263,6 +263,27 @@ To prioritize columns in a particular view, set `dataGrid` to an object such as 
 
 Tab to the named table viewport and use the browser's scrolling keys. On narrow screens the viewport scrolls horizontally so headers and cells stay aligned. Row actions retain their declared IDs, disabled state, and host-supplied pressed state. Keep the document and table IDs stable when replacing a document to retain local grid controls. Hosts control which rows and actions are available and authorize every action separately.
 
+##### Group rows and summarize values
+
+Set `dataGrid` to an object with `groupBy`, for example:
+
+```json
+{
+  "groupBy": {
+    "column": "status",
+    "summaries": [{ "type": "count" }, { "type": "sum", "column": "cartons" }]
+  }
+}
+```
+
+Grouping uses one declared column ID and exact resolved scalar values. Numbers, strings, booleans, blank values, and unresolved values keep their own identities. The renderer adds type and literal labels when group names would otherwise be identical. Groups appear in the order their first member matches the filter. Sorting on the grouping column reorders groups. Sorting another column reorders rows within each group.
+
+Summaries use every matching row in the group, including collapsed and offscreen rows. Count includes every matching member. Sum includes only numeric cells. It displays “No value” when there are no numeric cells or the result is non-finite. Filtering removes groups with no matching rows. Hide and reorder columns independently of grouping.
+
+Groups start collapsed in the browser. Activate a group button to expand or collapse it. Expansion stays with the grouping column and resolved value during same-document updates, filtering, and sorting. A group toggle emits no Stage event. Member rows keep their existing IDs and actions. Before hydration, the server renders the full table with group headings and summaries.
+
+`groupTableRows` from `@schema-stage/core` resolves group keys and summaries for the supplied table columns, rows, grouping, and Stage draft. Pass the rows in source order after applying your filter. The renderer owns the expanded state and viewport.
+
 A standalone button and any table action accept optional `pressed` with a boolean value. The host supplies the value and updates it through a replacement document. The renderer writes `true` and `false` to [`aria-pressed`](https://www.w3.org/TR/wai-aria-1.2/#aria-pressed). Omit `pressed` to keep an ordinary action without `aria-pressed`. The renderer never changes the value itself. A disabled action remains inactive and emits no event.
 
 The theme control uses native radios. Supply `oneOf` with one `{ const, title }` for each of `system`, `light`, and `dark` in display order. The saved mode takes precedence over the schema default. Without either, the renderer follows the operating system. A choice is stored under `schema-stage-theme` in local storage. When storage is unavailable the mounted view retains the choice. Appearance changes preserve the draft and emit no host event.

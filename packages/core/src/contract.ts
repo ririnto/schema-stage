@@ -240,6 +240,28 @@ const tableCell = z.union([
     ...actionBehavior
   })
 ]);
+const gridColumns = z
+  .array(
+    z.strictObject({
+      id: identifier,
+      minWidth: z.int().min(96).max(960).optional()
+    })
+  )
+  .min(1);
+const gridGrouping = z.strictObject({
+  column: identifier,
+  summaries: z
+    .array(
+      z.discriminatedUnion("type", [
+        z.strictObject({ type: z.literal("count") }),
+        z.strictObject({ type: z.literal("sum"), column: identifier })
+      ])
+    )
+    .min(1)
+});
+
+export type DataGridGrouping = z.infer<typeof gridGrouping>;
+
 const selectable = {
   id: identifier,
   label,
@@ -361,15 +383,10 @@ const leaf = z.discriminatedUnion("type", [
         .union([
           z.literal(true),
           z.strictObject({
-            columns: z
-              .array(
-                z.strictObject({
-                  id: identifier,
-                  minWidth: z.int().min(96).max(960).optional()
-                })
-              )
-              .min(1)
-          })
+            columns: gridColumns,
+            groupBy: gridGrouping.optional()
+          }),
+          z.strictObject({ groupBy: gridGrouping })
         ])
         .optional(),
       columns: z.array(z.strictObject({ id: identifier, label })).min(1),

@@ -9,6 +9,7 @@ import type { Locale } from "./locales.ts";
 
 const english = {
   heading: "Edit shipment",
+  group: "Group by status",
   cartons: "Cartons",
   help: "Enter a whole number from 1 to 500.",
   save: "Save cartons",
@@ -18,6 +19,7 @@ const english = {
 
 const korean: typeof english = {
   heading: "배송 수정",
+  group: "상태별 그룹",
   cartons: "상자 수",
   help: "1에서 500 사이의 정수를 입력하세요.",
   save: "상자 수 저장",
@@ -68,6 +70,7 @@ export const ShipmentWorkspace = ({
   onRowsChange: (rows: Shipment[]) => void;
 }) => {
   const copy = locale === "ko" ? korean : english;
+  const [grouped, setGrouped] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -76,8 +79,8 @@ export const ShipmentWorkspace = ({
   const row = rows.find(({ id }) => id === editing);
   const mayEdit = row !== undefined && canEditShipment(row);
   const document = useMemo(
-    () => shipmentDocument(locale, { selected, rows, editing: true }),
-    [locale, selected, rows]
+    () => shipmentDocument(locale, { selected, rows, editing: true, grouped }),
+    [locale, selected, rows, grouped]
   );
   const editor = useMemo(
     () => (row && mayEdit ? editDocument(row, copy) : null),
@@ -142,6 +145,16 @@ export const ShipmentWorkspace = ({
 
   return (
     <div className="demo-shipments" ref={workspace}>
+      <label className="demo-shipment-group">
+        <input
+          type="checkbox"
+          checked={grouped}
+          onChange={(event) => {
+            setGrouped(event.currentTarget.checked);
+          }}
+        />
+        {copy.group}
+      </label>
       <SchemaStage document={document} locale={locale} onEvent={handleRow} />
       <output className="demo-shipment-feedback">
         {saved === null ? null : copy.saved(saved)}

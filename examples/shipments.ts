@@ -87,8 +87,14 @@ export const shipmentDocument = (
   {
     selected = null,
     rows = initialShipments,
-    editing = false
-  }: { selected?: string | null; rows?: Shipment[]; editing?: boolean } = {}
+    editing = false,
+    grouped = false
+  }: {
+    selected?: string | null;
+    rows?: Shipment[];
+    editing?: boolean;
+    grouped?: boolean;
+  } = {}
 ): StageDocument => {
   const copy = labels[locale];
   return {
@@ -107,7 +113,17 @@ export const shipmentDocument = (
     layout: [
       {
         type: "table",
-        dataGrid: true,
+        dataGrid: grouped
+          ? {
+              groupBy: {
+                column: "status",
+                summaries: [
+                  { type: "count" },
+                  { type: "sum", column: "cartons" }
+                ]
+              }
+            }
+          : true,
         id: "outbound",
         title: copy.title,
         columns: columnIds.map((id) => ({ id, label: copy[id] })),

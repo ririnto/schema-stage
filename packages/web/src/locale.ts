@@ -38,6 +38,15 @@ const english = {
   gridColumns: "Columns",
   gridSortable: "Sortable",
   gridEmpty: "No matching rows.",
+  gridGroupLabel: (column: string, value: string) => `${column}: ${value}`,
+  gridGroupCount: (count: number, formatted: string) =>
+    `${formatted} ${count === 1 ? "row" : "rows"}`,
+  gridGroupSum: (column: string, sum: string) => `${column} total: ${sum}`,
+  gridGroupMissing: "No value",
+  gridGroupBlank: "Blank",
+  gridGroupText: (value: string) => `Text ${value}`,
+  gridGroupNumber: (value: string) => `Number ${value}`,
+  gridGroupBoolean: (value: string) => `Boolean ${value}`,
   gridCount: (shown: string, total: string) => `${shown} of ${total} rows`
 };
 
@@ -80,6 +89,14 @@ const korean: SchemaStageMessages = {
   gridColumns: "열 표시",
   gridSortable: "정렬 가능",
   gridEmpty: "일치하는 행이 없습니다.",
+  gridGroupLabel: (column, value) => `${column}: ${value}`,
+  gridGroupCount: (_, formatted) => `${formatted}개 행`,
+  gridGroupSum: (column, sum) => `${column} 합계: ${sum}`,
+  gridGroupMissing: "값 없음",
+  gridGroupBlank: "빈 값",
+  gridGroupText: (value) => `텍스트 ${value}`,
+  gridGroupNumber: (value) => `숫자 ${value}`,
+  gridGroupBoolean: (value) => `논리값 ${value}`,
   gridCount: (shown, total) => `전체 ${total}개 중 ${shown}개 행`
 };
 
