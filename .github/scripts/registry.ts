@@ -13,6 +13,7 @@ type Metadata = Record<string, unknown>;
 const install =
   "application/vnd.npm.install-v1+json, application/json; q=0.8, */*";
 const staged = "0.0.0-stage";
+const firstNativePackages = new Set(["@schema-stage/web", "@schema-stage/vue"]);
 
 const request = async (url: string, accept = "application/json") => {
   const response = await fetch(url, {
@@ -166,15 +167,43 @@ const artifactsReady = async (
   return true;
 };
 
-const status = async (pkg: Archive, previous?: string) => {
-  const { name, version } = pkg;
+const readPublication = async (
+  { name, version }: Archive,
+  previous?: string
+) => {
   const url = `${registry}/${name.replace("/", "%2f")}`;
-  const [manifest, listing, metadata, tags] = await Promise.all([
+  const [manifest, listing, metadata] = await Promise.all([
     readJSON(`${url}/${version}`),
     readJSON(url, install),
-    readJSON(url),
-    readTags(name)
+    readJSON(url)
   ]);
+  const initial = previous === undefined && firstNativePackages.has(name);
+  if (initial) {
+    ok(
+      manifest ?? listing ?? metadata,
+      `No public npm package for ${name}. Complete first-publication setup before the direct release.`
+    );
+  }
+  const tags = await readTags(name);
+  if (
+    initial &&
+    tags?.latest === staged &&
+    isDeepStrictEqual(tags, listing?.["dist-tags"]) &&
+    isDeepStrictEqual(tags, metadata?.["dist-tags"])
+  ) {
+    throw new Error(
+      `${name} has a staging placeholder. Complete first-publication setup before the direct release.`
+    );
+  }
+  return { manifest, listing, metadata, tags };
+};
+
+const status = async (pkg: Archive, previous?: string) => {
+  const { name, version } = pkg;
+  const { manifest, listing, metadata, tags } = await readPublication(
+    pkg,
+    previous
+  );
   if (!(tags && listing && metadata)) {
     return null;
   }
