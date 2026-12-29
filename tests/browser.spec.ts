@@ -199,3 +199,34 @@ for (const mode of ["throw", "reject"]) {
     await expect(page.locator("output")).toContainText("Host failed");
   });
 }
+
+test.describe("demo language settings", () => {
+  test.use({ locale: "ko-KR", viewport: { width: 390, height: 844 } });
+
+  test("uses the browser language and remembers a choice made in Settings", async ({
+    page
+  }) => {
+    await page.goto("./");
+
+    await page.getByRole("button", { name: "관측 기록" }).click();
+    const table = page.getByRole("table", { name: "관측 기록" });
+    await table.getByRole("button", { name: "살펴보기" }).first().click();
+    await expect(
+      page.getByRole("heading", { name: "기록 세부 정보" })
+    ).toBeVisible();
+    await expect(page.getByText("능선 연구 · 현장 · 준비됨")).toBeVisible();
+    await page.getByText("설정", { exact: true }).click();
+    await page.getByLabel("언어").selectOption("en");
+    await expect(page.getByRole("heading", { name: "Records" })).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Signal atlas" })
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.getByText("Settings", { exact: true }).click();
+    await page.getByLabel("Language").selectOption("system");
+    await expect(
+      page.getByRole("heading", { name: "신호 지도" })
+    ).toBeVisible();
+  });
+});

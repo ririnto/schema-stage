@@ -8,8 +8,11 @@
     "preview": "vite preview --config ../../vite.config.ts"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
     "@schema-stage/core": "workspace:*",
     "@schema-stage/react": "workspace:*",
+    "@stylexjs/stylex": "^0.19.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
