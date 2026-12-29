@@ -1,5 +1,7 @@
 import type { InputHTMLAttributes } from "react";
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
+
+import { StageLocale } from "./locale.js";
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -56,6 +58,7 @@ export const DateTime = ({
   value: string;
   update: (value: string | undefined) => void;
 }) => {
+  const { messages } = useContext(StageLocale);
   const zone = useSyncExternalStore(
     subscribe,
     () =>
@@ -92,8 +95,8 @@ export const DateTime = ({
       {local && Boolean(zone) && (
         <small id={notice} aria-live="polite">
           {zone}
-          {gap && ". This time does not exist. Choose another time."}
-          {ambiguous && ". This time occurs twice. Choose the UTC offset."}
+          {gap && `. ${messages.nonexistentTime}`}
+          {ambiguous && `. ${messages.ambiguousTime}`}
         </small>
       )}
       {local && Boolean(zone) && ambiguous && (
@@ -106,7 +109,7 @@ export const DateTime = ({
           }}
         >
           <option value="" disabled>
-            Choose an offset
+            {messages.chooseOffset}
           </option>
           {options.map((choice) => (
             <option key={choice} value={choice}>

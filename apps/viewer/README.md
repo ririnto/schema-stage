@@ -4,6 +4,8 @@ Use the [offline preview](#offline-preview) to inspect files without a server. T
 
 Hosted views can [receive link bindings](#bind-links) from their server. Local files display link labels as plain text. Both modes honor [polite status updates and urgent alerts](../../docs/contract.md#links-and-status-updates).
 
+Use the language selector to switch the viewer controls and renderer messages between English and Korean. The viewer remembers the selection within the current tab when session storage is available, including while navigating between hosted documents. A fresh tab uses the page's `lang` setting and defaults to English. Hosts supply translated document and file binding labels through the existing document and binding fields.
+
 ## Try the viewer
 
 [Build the checkout](../../README.md#build-and-try-the-examples-locally), then run `pnpm viewer` from the repository root.

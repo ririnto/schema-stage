@@ -195,3 +195,39 @@ test("reveals nested controls without sending an event or resetting a draft", as
     values: { kinds: ["earnings", "filings"] }
   });
 });
+
+test("localizes timeline timestamps and instructions without changing point events", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(preview);
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  const plot = page.getByRole("button", { name: /^Pin reading/u });
+  await plot.press("Home");
+  await expect(plot).toHaveAccessibleName(/2026-02-12 · 06:00:00 UTC/u);
+
+  await page.getByRole("combobox", { name: "Language" }).selectOption("ko");
+  const localizedPlot = page.getByRole("button", { name: /^측정값 고정/u });
+  const current = Date.parse("2026-02-12T06:00:00Z");
+  const date = new Intl.DateTimeFormat("ko", {
+    dateStyle: "medium",
+    timeZone: "UTC"
+  }).format(current);
+  const clock = new Intl.DateTimeFormat("ko", {
+    timeStyle: "medium",
+    timeZone: "UTC"
+  }).format(current);
+  await expect(page.locator(".stage-time-head time")).toHaveText(
+    `${date} · ${clock} UTC`
+  );
+  await expect(localizedPlot).toHaveAccessibleDescription(
+    /← → 키로 탐색하세요/u
+  );
+  await localizedPlot.press("Enter");
+  await expect(localizedPlot).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "고정 해제" })).toBeVisible();
+  await expect(page.locator("pre")).toContainText('"point": "t0600"');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320);
+});

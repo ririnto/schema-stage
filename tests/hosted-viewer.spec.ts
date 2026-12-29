@@ -402,3 +402,51 @@ const testInvalidKeys = (mode: "unexpected" | "reserved") => {
 
 testInvalidKeys("unexpected");
 testInvalidKeys("reserved");
+
+test("keeps the hosted language across navigation and submits the same event", async ({
+  page
+}) => {
+  await signIn(page);
+  const language = page.getByRole("combobox", {
+    name: "Language",
+    exact: true
+  });
+  await expect(language).toHaveValue("en");
+  await expect(
+    page.getByRole("button", { name: "Reload document" })
+  ).toBeVisible();
+  await language.focus();
+  await language.selectOption("ko");
+  await expect(
+    page.getByRole("combobox", { name: "언어", exact: true })
+  ).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "문서 다시 불러오기" })
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Atlas of Mosses" }).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  const confirm = page.getByRole("checkbox", { name: "I checked the return" });
+  const save = page.getByRole("button", { name: "Record return" });
+  await save.press("Enter");
+  await expect(confirm).toBeFocused();
+  await expect(confirm).toHaveAccessibleErrorMessage("확인란에 체크하세요.");
+  await confirm.press("Space");
+
+  await save.press("Enter");
+  await expect(page.getByRole("alert")).toContainText(
+    "결과를 확인할 수 없습니다."
+  );
+  await page.getByRole("button", { name: "문서 다시 불러오기" }).press("Enter");
+  await expect(page.getByRole("status", { name: "Loan status" })).toHaveText(
+    "Return recorded"
+  );
+  expect(desk.events).toEqual([
+    {
+      type: "submit",
+      event: "return",
+      source: "return",
+      values: { reviewed: true }
+    }
+  ]);
+});

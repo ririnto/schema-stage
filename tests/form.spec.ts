@@ -658,3 +658,59 @@ test.describe("invalid submissions", () => {
     await expect(page.locator("output")).toHaveText("2");
   });
 });
+
+test("localizes renderer messages and host labels while preserving form values", async ({
+  page
+}) => {
+  await page.goto("/tests/form.html?localized");
+  const save = page.getByRole("button", { name: "Save" });
+  const language = page.getByRole("combobox", { name: "Language" });
+  const reviewed = page.getByRole("checkbox", {
+    name: "I have reviewed these notes"
+  });
+  await page.getByRole("textbox", { name: /^Notes/u }).fill("x");
+  await save.press("Enter");
+  await expect(page.getByRole("textbox", { name: /^Notes/u })).toBeFocused();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Enter at least 3 characters." })
+  ).toBeVisible();
+
+  await language.selectOption("ko-KR");
+  const localizedNotes = page.getByLabel("관찰 기록");
+  await expect(localizedNotes).toHaveValue("x");
+  await expect(page.locator(".schema-stage")).toHaveAttribute("lang", "ko-KR");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "3자 이상 입력하세요." })
+  ).toBeVisible();
+  await expect(reviewed).toHaveAccessibleErrorMessage("검토한 뒤 체크하세요.");
+  await localizedNotes.fill("새로운 관찰");
+  await reviewed.check();
+  await save.press("Enter");
+  await expect(page.locator("output")).toHaveText(
+    JSON.stringify([
+      {
+        type: "submit",
+        event: "save",
+        source: "entry",
+        values: {
+          subject: "Garden",
+          notes: "새로운 관찰",
+          pinned: false,
+          reviewed: true
+        }
+      }
+    ])
+  );
+
+  await language.selectOption("invalid_locale");
+  await expect(page.locator(".schema-stage")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("textbox", { name: /^Notes/u })).toHaveValue(
+    "새로운 관찰"
+  );
+  await reviewed.uncheck();
+  await save.press("Enter");
+  await expect(reviewed).toBeFocused();
+  await expect(reviewed).toHaveAccessibleErrorMessage(
+    "Check this box to confirm."
+  );
+});

@@ -11,7 +11,10 @@ const reveal = (grid: HTMLElement, target: Element | null) => {
   }
 };
 
-export const observeGrids = (root: HTMLDivElement | null) => {
+export const observeGrids = (
+  root: HTMLDivElement | null,
+  description: string
+) => {
   if (!root) {
     return undefined;
   }
@@ -39,10 +42,7 @@ export const observeGrids = (root: HTMLDivElement | null) => {
       return;
     }
     grid.tabIndex = 0;
-    grid.setAttribute(
-      "aria-description",
-      "Scroll horizontally for more columns."
-    );
+    grid.setAttribute("aria-description", description);
     reveal(
       grid,
       grid.matches(":focus-within")

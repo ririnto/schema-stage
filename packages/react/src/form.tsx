@@ -1,38 +1,58 @@
 import { getFormState, updateDraft } from "@schema-stage/core";
 import type { StageDraft, StageNode, StageValue } from "@schema-stage/core";
 import type { ChangeEvent, InputHTMLAttributes, ReactNode } from "react";
-import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react";
 
 import { DateTime } from "./date-time.js";
 import type { SchemaStageProps } from "./index.js";
+import { StageLocale } from "./locale.js";
+import type { stageLocale } from "./locale.js";
 
 type Field = ReturnType<typeof getFormState>["fields"][number];
 
-const textBoundsError = (value: string, minimum?: number, maximum?: number) => {
+type Locale = ReturnType<typeof stageLocale>;
+
+const textBoundsError = (
+  value: string,
+  { messages, number }: Locale,
+  minimum?: number,
+  maximum?: number
+) => {
   const { length } = value.match(/./gsu) ?? [];
   if (minimum !== undefined && length < minimum) {
-    return `Enter at least ${minimum} ${minimum === 1 ? "character" : "characters"}.`;
+    return messages.tooShort(minimum, number(minimum));
   }
   if (maximum !== undefined && length > maximum) {
-    return `Enter no more than ${maximum} ${maximum === 1 ? "character" : "characters"}.`;
+    return messages.tooLong(maximum, number(maximum));
   }
   return null;
 };
 
-const selectionError = (value: StageValue | undefined, minimum: number) => {
+const selectionError = (
+  value: StageValue | undefined,
+  minimum: number,
+  { messages, number }: Locale
+) => {
   const count = typeof value === "object" ? value.length : 0;
   if (count < minimum) {
-    return `Choose at least ${minimum} ${minimum === 1 ? "option" : "options"}.`;
+    return messages.tooFewChoices(minimum, number(minimum));
   }
-  return value === undefined
-    ? "This field is required."
-    : "Some selections are no longer available. Update your choices.";
+  return value === undefined ? messages.required : messages.staleChoices;
 };
 
 const fieldError = (
   { disabled, invalid, property, required, value }: Field,
-  attempted: boolean
+  attempted: boolean,
+  locale: Locale
 ) => {
+  const { messages } = locale;
   const confirmation = property.type === "boolean" && property.const === true;
   const plainText =
     property.type === "string" &&
@@ -45,21 +65,21 @@ const fieldError = (
     return null;
   }
   if (confirmation) {
-    return "Check this box to confirm.";
+    return messages.confirm;
   }
   if (property.type === "array") {
-    return selectionError(value, property.minItems ?? 0);
+    return selectionError(value, property.minItems ?? 0, locale);
   }
   if (required && (value === undefined || value === "")) {
-    return "This field is required.";
+    return messages.required;
   }
   if (plainText && typeof value === "string") {
     return (
-      textBoundsError(value, property.minLength, property.maxLength) ??
-      "Enter a valid value."
+      textBoundsError(value, locale, property.minLength, property.maxLength) ??
+      messages.invalidValue
     );
   }
-  return "Enter a valid value.";
+  return messages.invalidValue;
 };
 
 const fieldInputProps = (
@@ -247,7 +267,9 @@ const Control = ({
   const id = useId();
   const { property, value, required } = field;
   const date = "format" in property;
-  const error = fieldError(field, attempted);
+  const locale = useContext(StageLocale);
+  const { messages } = locale;
+  const error = fieldError(field, attempted, locale);
   const inputProps = fieldInputProps(id, field, error, busy);
   const feedback = (
     <>
@@ -313,7 +335,9 @@ const Control = ({
       >
         {!available && (
           <option value="" disabled hidden>
-            {value === undefined ? "Select an option" : "Selection unavailable"}
+            {value === undefined
+              ? messages.selectOption
+              : messages.unavailableOption}
           </option>
         )}
         {options.map((option) => (
@@ -366,7 +390,8 @@ const Control = ({
     <div className="stage-field" data-kind={property.type}>
       <label id={`${id}-label`} htmlFor={id}>
         {property.title}
-        {date && (field.timeZone === "local" ? " (local time)" : " (UTC)")}
+        {date &&
+          (field.timeZone === "local" ? messages.localTime : messages.utcTime)}
         {required && <span> *</span>}
       </label>
       {input}
@@ -386,6 +411,7 @@ export const StageForm = ({
   onChange: (draft: StageDraft) => void;
   onEvent: SchemaStageProps["onEvent"];
 }) => {
+  const { messages } = useContext(StageLocale);
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -452,7 +478,7 @@ export const StageForm = ({
       <h2 id={title}>{node.title}</h2>
       {changed && (
         <div className="stage-review" role="alert">
-          The fields changed. Review them before submitting.
+          {messages.changedFields}
           <button
             type="button"
             disabled={busy}
@@ -460,7 +486,7 @@ export const StageForm = ({
               onChange(updateDraft(draft, { accept: node.id }));
             }}
           >
-            Accept changes
+            {messages.acceptChanges}
           </button>
         </div>
       )}
@@ -500,7 +526,7 @@ export const StageForm = ({
       </div>
       {failed && (
         <small role="alert" className="stage-error">
-          Submission failed. Try again.
+          {messages.submissionFailed}
         </small>
       )}
     </form>
