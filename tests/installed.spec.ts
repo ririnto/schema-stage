@@ -106,13 +106,15 @@ test.beforeAll(() => {
   stylesheet = readFileSync(path.join(cwd, "dist/consumer.css"), "utf-8");
 });
 
-test("mounts and submits real forms from the installed DOM, React and Vue entrypoints", async ({
+test("submits installed DOM, React and Vue forms and releases slots during navigation", async ({
   page
 }) => {
   await page.setContent(`<!doctype html>
       <section id="dom" aria-label="DOM consumer"><div></div><output></output></section>
       <section id="react" aria-label="React consumer"><div></div><output></output></section>
       <section id="vue" aria-label="Vue consumer"><div></div><output></output></section>
+      <button type="button" id="switch">Switch Vue document</button>
+      <button type="button" id="restore">Restore Vue document</button>
       <button type="button" id="unmount">Unmount Vue</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -137,12 +139,14 @@ test("mounts and submits real forms from the installed DOM, React and Vue entryp
   const vue = page.getByRole("region", { name: "Vue consumer" });
   await vue.getByRole("button", { name: "Inspect" }).click();
   await expect(vue.getByRole("button", { name: "Inspected" })).toBeVisible();
+  await page.getByRole("button", { name: "Switch Vue document" }).click();
+  await expect(vue.getByText("No inspector")).toBeVisible();
+  await expect(vue.getByRole("status")).toHaveAttribute("data-widget", "1");
+  await page.getByRole("button", { name: "Restore Vue document" }).click();
+  await expect(vue.getByRole("button", { name: "Inspect" })).toBeVisible();
   await page.getByRole("button", { name: "Unmount Vue" }).click();
   await expect(vue.getByRole("form")).toHaveCount(0);
-  await expect(vue.getByRole("status")).toHaveAttribute(
-    "data-widget",
-    "released"
-  );
+  await expect(vue.getByRole("status")).toHaveAttribute("data-widget", "2");
   await expect(
     page.getByRole("region", { name: "React consumer" }).getByRole("form")
   ).toBeVisible();

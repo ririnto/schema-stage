@@ -77,11 +77,14 @@ createRoot(react.target).render(createElement(ReactConsumer));
 
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
+const vueDocument = shallowRef(stageDocument);
+let widgetReleases = 0;
 const Widget = {
   setup() {
     const label = shallowRef("Inspect");
     onUnmounted(() => {
-      vue.output.dataset.widget = "released";
+      widgetReleases += 1;
+      vue.output.dataset.widget = String(widgetReleases);
     });
     return () =>
       h(
@@ -101,7 +104,7 @@ const app = createApp({
     h(
       VueStage,
       {
-        document: stageDocument,
+        document: vueDocument.value,
         draft: draft.value,
         onDraftChange: (next) => {
           draft.value = next;
@@ -117,6 +120,12 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#switch")?.addEventListener("click", () => {
+  vueDocument.value = { ...stageDocument, id: "next-record" };
+});
+document.querySelector("#restore")?.addEventListener("click", () => {
+  vueDocument.value = stageDocument;
+});
 document.querySelector("#unmount")?.addEventListener("click", () => {
   app.unmount();
 });
