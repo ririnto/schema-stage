@@ -1,5 +1,12 @@
 # @schema-stage/core
 
+## 0.15.0
+
+### Patch Changes
+
+- 672c3f2: Keep form submissions available when replacement text length constraints allow the same lengths.
+- f1df0c3: Require review when a replacement changes a form or ancestor condition even if the form remains visible.
+
 ## 0.14.0
 
 ### Minor Changes

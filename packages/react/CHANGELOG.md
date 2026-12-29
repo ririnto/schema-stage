@@ -1,5 +1,18 @@
 # @schema-stage/react
 
+## 0.15.0
+
+### Minor Changes
+
+- d3cbbb0: Select English or Korean renderer messages and formatting with the optional `locale` prop, and customize individual messages with `messages`.
+
+### Patch Changes
+
+- db79ce7: Keep compact table labels visible without repeating column headers in the accessible names of their cells.
+- Updated dependencies [672c3f2]
+- Updated dependencies [f1df0c3]
+  - @schema-stage/core@0.15.0
+
 ## 0.14.0
 
 ### Minor Changes
