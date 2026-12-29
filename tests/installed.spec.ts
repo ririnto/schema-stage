@@ -7,12 +7,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
 import { version as reactVersion } from "react";
 import { version as vueVersion } from "vue";
 
-import core from "../packages/core/package.json" with { type: "json" };
+import { archivePath, packages, version } from "../.github/scripts/archive.ts";
 
 let script: string;
 let stylesheet: string;
@@ -23,22 +24,16 @@ test.beforeAll(() => {
     path.join(tmpdir(), "stage-consumers-")
   );
   const cwd = project.path;
-  const names = [
-    "@schema-stage/core",
-    "@schema-stage/web",
-    "@schema-stage/react",
-    "@schema-stage/vue"
-  ];
   execFileSync("pnpm", [
-    ...names.flatMap((name) => ["--filter", name]),
+    ...packages.flatMap(({ name }) => ["--filter", name]),
     "pack",
     "--pack-destination",
     cwd
   ]);
   const archives = Object.fromEntries(
-    names.map((name) => [
+    packages.map(({ name }) => [
       name,
-      `file:./${name.slice(1).replace("/", "-")}-${core.version}.tgz`
+      `file:./${path.basename(archivePath(name, version))}`
     ])
   );
   writeFileSync(
@@ -65,6 +60,10 @@ test.beforeAll(() => {
   execFileSync("pnpm", ["install", "--prefer-offline", "--ignore-scripts"], {
     cwd
   });
+  const example = fileURLToPath(
+    new URL("../examples/timeline.json", import.meta.url)
+  );
+  execFileSync("pnpm", ["exec", "schema-stage", "check", example], { cwd });
   const fixture = "installed.ts";
   copyFileSync(
     new URL("fixtures/installed.ts", import.meta.url),
