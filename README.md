@@ -109,7 +109,9 @@ pnpm build
 
 Run `pnpm dev` to start the private [demo workspace](apps/demo). Open the local address printed by Vite. The [matrix](examples/matrix.json) lets you select a cell or a chart peak. The [filtered view](examples/filtered.json) lets you change a category, search, limit rows, and inspect a result. Both documents use the same renderer. The [demo host](apps/demo/main.tsx) responds locally with synthetic data.
 
-Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`. The browser tests use a separate development server for the demo and the form test page.
+Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the production build from `apps/demo/dist`.
+
+To deploy the demo, copy the contents of `apps/demo/dist` to a static host. Serve `index.html` at the chosen directory URL with a trailing slash and keep `assets/` next to it. The demo handles its examples in the browser. A production browser test loads this output under a nested path and submits a form.
 
 ## Browse the component catalog
 
