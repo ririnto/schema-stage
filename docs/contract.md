@@ -269,6 +269,14 @@ Set `columnSizing` on the Web Component options or the React and Vue adapters. S
 
 Drag a separator at the edge of a header, or focus it and use Left and Right in 16-pixel steps. Home and End move to the minimum and maximum. A pointer drag previews the width and requests one change on release. Press Escape during a drag to restore the last host width. Changing the active document or sizing policy also cancels the preview. The callback receives `{ documentId, tableId, columnId, width }`. The host applies or declines the request and can save the width by ID for a later view. Resizing leaves the table's document and declared column IDs in place.
 
+##### Reorder source columns
+
+Set `columnOrdering` on the Web Component options or the React and Vue adapters. Supply the current `documentId`, a map from authorized table IDs to column ID arrays, and an `onChange` callback. An empty array starts with the document's order. The grid ignores unknown and repeated IDs and adds omitted columns in the document's layout order.
+
+Open **Columns** and drag a move button to another row. You can also activate a move button and use Up, Down, Home, End, or the move buttons to preview a position. Activate the move button again or choose **Apply order** to request that order. Escape, **Cancel**, closing the disclosure, or dropping outside the list discards the preview. The marker shows where the column will land while the grid keeps the host's current order.
+
+The callback receives one `{ documentId, tableId, order }` request with each declared column ID. The host applies or declines it and can persist the order. Hidden columns remain in this list, the hierarchy column stays first, and the separate actions column stays last. Resolved widths and selection endpoints stay bound to column IDs. Copy uses the accepted display order.
+
 ##### Select a cell range
 
 Set `dataGrid` to `{ "cellRange": true }` to enable one range in the browser. This option also works with `columns` and `groupBy`. The server renders the regular semantic table.

@@ -132,6 +132,10 @@ Add `"clipboardTables": ["outbound"]` to a hosted response envelope to authorize
 
 Add `"resizableTables": ["outbound"]` to a hosted response envelope to enable column resizing on the listed source tables. The viewer applies preferences by document, table and column ID and retains them for the current tab when session storage is available. This preference stays in the viewer and does not send a record action to the host.
 
+## Enable grid column reordering
+
+Add `"reorderableTables": ["outbound"]` to a hosted response envelope to enable reordering in the Columns disclosure on the listed source tables. The viewer applies accepted column IDs in order and retains the preference for the current tab when session storage is available.
+
 ### Restore focus on return
 
 On a host-only page, map fragment names to approved destination IDs in the optional `returnFocus` field of the host response. For example, `"returnFocus": { "book": "detail" }` records `#book` on the current history entry when the user follows the `detail` link in the same tab. On return, the viewer focuses the matching link and removes the fragment. The detail page can also link directly to the list URL with `#book`.

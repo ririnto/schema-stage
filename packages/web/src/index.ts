@@ -11,6 +11,10 @@ import type { RootPart } from "lit-html";
 import { DataGridState } from "./data-grid.js";
 import { FormState } from "./form.js";
 import type {
+  GridColumnOrdering,
+  GridColumnOrderingView
+} from "./grid-column-order.js";
+import type {
   GridColumnSizing,
   GridColumnSizingView
 } from "./grid-column-resize.js";
@@ -28,6 +32,10 @@ import {
 } from "./view.js";
 import type { View } from "./view.js";
 
+export type {
+  GridColumnOrdering,
+  GridColumnOrderChange
+} from "./grid-column-order.js";
 export type {
   GridColumnResize,
   GridColumnSizing
@@ -56,6 +64,7 @@ export interface SchemaStageOptions {
   /** Authorize copying a range from a specific document and source table. */
   canCopyGridRange?: (documentId: string, tableId: string) => boolean;
   columnSizing?: GridColumnSizing;
+  columnOrdering?: GridColumnOrdering;
   draft?: StageDraft;
   timeline?: {
     documentId: string;
@@ -132,9 +141,9 @@ const focusedDataGrid = (host: HTMLElement, active: Element | null) => {
   const region = focusedWithin(
     host,
     active,
-    ".stage-data-viewport, .stage-pivot, .stage-data-copy"
+    ".stage-data-viewport, .stage-pivot, .stage-data-copy, .stage-data-columns"
   );
-  return region?.matches(".stage-data-copy") === true
+  return region?.matches(".stage-data-copy, .stage-data-columns") === true
     ? region.closest(".stage-data-grid")
     : region;
 };
@@ -150,6 +159,21 @@ const gridAncestorRecovery = (
   return treeId !== undefined && treeRow !== undefined
     ? states.get(treeId)?.tree.recovery(treeRow)
     : undefined;
+};
+
+const revealColumnControl = (target: HTMLElement) => {
+  const list = target.closest<HTMLElement>(".stage-column-order-list");
+  if (!list) {
+    return;
+  }
+  const control = target.getBoundingClientRect();
+  const top = list.getBoundingClientRect().top + list.clientTop;
+  const bottom = top + list.clientHeight;
+  if (control.top < top) {
+    list.scrollTop += control.top - top;
+  } else if (control.bottom > bottom) {
+    list.scrollTop += control.bottom - bottom;
+  }
 };
 
 const restoreGridFocus = (
@@ -190,6 +214,8 @@ const restoreGridFocus = (
   }
   if (target === viewport) {
     recoverAncestor?.(viewport);
+  } else {
+    revealColumnControl(target);
   }
 };
 
@@ -383,6 +409,30 @@ export const defineSchemaStage = (): void => {
         return this.#draft;
       }
 
+      #gridColumnOrdering(
+        document: StageDocument
+      ): GridColumnOrderingView | undefined {
+        const ordering = this.#options.columnOrdering;
+        if (ordering?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          ...ordering,
+          document,
+          policy: ordering,
+          onChange: (change) => {
+            if (
+              this.isConnected &&
+              this.#parsed === document &&
+              this.#options.columnOrdering === ordering &&
+              ordering.tables.has(change.tableId)
+            ) {
+              ordering.onChange(change);
+            }
+          }
+        };
+      }
+
       #gridColumnSizing(
         document: StageDocument
       ): GridColumnSizingView | undefined {
@@ -473,6 +523,7 @@ export const defineSchemaStage = (): void => {
           links: this.#options.links,
           canCopyGridRange: this.#gridCopyPolicy(parsed, draft),
           columnSizing: this.#gridColumnSizing(parsed),
+          columnOrdering: this.#gridColumnOrdering(parsed),
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,

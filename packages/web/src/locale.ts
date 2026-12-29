@@ -36,6 +36,15 @@ const english = {
   valueOnly: "Value only",
   gridFilter: "Filter rows",
   gridColumns: "Columns",
+  moveColumn: (label: string) => `Move ${label}`,
+  columnOrderHelp:
+    "Drag a move button, or activate it and use the arrow keys or move buttons. Press Enter to apply or Escape to cancel.",
+  columnOrderPosition: (label: string, position: string, total: string) =>
+    `${label}: position ${position} of ${total}`,
+  columnOrderEarlier: "Move earlier",
+  columnOrderLater: "Move later",
+  columnOrderApply: "Apply order",
+  columnOrderCancel: "Cancel",
   resizeColumn: (label: string) => `Resize ${label}`,
   columnPixels: (pixels: string) => `${pixels} pixels`,
   gridSortable: "Sortable",
@@ -113,6 +122,15 @@ const korean: SchemaStageMessages = {
   valueOnly: "값만 표시",
   gridFilter: "행 필터",
   gridColumns: "열 표시",
+  moveColumn: (label) => `${label} 이동`,
+  columnOrderHelp:
+    "이동 버튼을 드래그하거나 선택한 뒤 방향키나 이동 버튼을 사용하세요. Enter로 적용하고 Escape로 취소할 수 있습니다.",
+  columnOrderPosition: (label, position, total) =>
+    `${label}: ${total}개 중 ${position}번째`,
+  columnOrderEarlier: "앞으로 이동",
+  columnOrderLater: "뒤로 이동",
+  columnOrderApply: "순서 적용",
+  columnOrderCancel: "취소",
   resizeColumn: (label) => `${label} 너비 조정`,
   columnPixels: (pixels) => `${pixels}픽셀`,
   gridSortable: "정렬 가능",

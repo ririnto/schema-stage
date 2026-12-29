@@ -324,6 +324,64 @@ const useColumnSizing = (
   };
 };
 
+const orderKey = (documentId: string, tableId: string) =>
+  JSON.stringify([
+    "schema-stage-column-order",
+    location.pathname,
+    documentId,
+    tableId
+  ]);
+
+const readOrder = (key: string): string[] => {
+  try {
+    const stored = sessionStorage.getItem(key);
+    const value: unknown = stored === null ? undefined : JSON.parse(stored);
+    if (Array.isArray(value)) {
+      return value.filter(
+        (entry): entry is string => typeof entry === "string"
+      );
+    }
+  } catch {
+    // Column order stays in memory when storage is unavailable.
+  }
+  return [];
+};
+
+const useColumnOrdering = (
+  stage: StageView,
+  disabled: boolean
+): SchemaStageProps["columnOrdering"] => {
+  const [saved, setSaved] = useState<ReadonlyMap<string, readonly string[]>>(
+    () => new Map()
+  );
+  if (disabled || hasExpired(stage.expiresAt) || !stage.reorderableTables) {
+    return undefined;
+  }
+  const documentId = stage.document.id;
+  const tables = new Map(
+    stage.reorderableTables.map((id) => {
+      const key = orderKey(documentId, id);
+      return [id, saved.get(key) ?? readOrder(key)] as const;
+    })
+  );
+  return {
+    documentId,
+    tables,
+    onChange: ({ tableId, order }) => {
+      if (hasExpired(stage.expiresAt)) {
+        return;
+      }
+      const key = orderKey(documentId, tableId);
+      try {
+        sessionStorage.setItem(key, JSON.stringify(order));
+      } catch {
+        // The current document still uses the accepted order.
+      }
+      setSaved((previous) => new Map(previous).set(key, order));
+    }
+  };
+};
+
 const StageContent = ({
   stage,
   locale,
@@ -338,10 +396,12 @@ const StageContent = ({
   onEvent: SchemaStageProps["onEvent"];
 }) => {
   const columnSizing = useColumnSizing(stage, disabled);
+  const columnOrdering = useColumnOrdering(stage, disabled);
   return (
     <SchemaStage
       document={stage.document}
       columnSizing={columnSizing}
+      columnOrdering={columnOrdering}
       locale={locale}
       slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
       links={disabled ? undefined : stage.links}

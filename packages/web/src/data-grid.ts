@@ -14,6 +14,7 @@ import { CellRange } from "./cell-range.js";
 import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
 import { GridClipboard } from "./grid-clipboard.js";
+import { ColumnOrder } from "./grid-column-order.js";
 import {
   ColumnResize,
   defaultGridColumnWidth,
@@ -168,6 +169,7 @@ export class DataGridState {
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
   readonly columnResize: ColumnResize;
+  readonly columnOrder: ColumnOrder;
   readonly tree: TreeNavigation;
   expanded: ReadonlySet<string> = new Set();
   #viewport?: HTMLElement;
@@ -203,6 +205,7 @@ export class DataGridState {
     this.cellRange = new CellRange(refresh, this.#revealRow);
     this.clipboard = new GridClipboard(refresh);
     this.columnResize = new ColumnResize(refresh);
+    this.columnOrder = new ColumnOrder(refresh);
     this.tree = new TreeNavigation(refresh, this.#revealRow);
   }
 
@@ -377,13 +380,13 @@ export class DataGridState {
 
 const sortMarks = { ascending: "↑", descending: "↓" };
 
-const layoutColumns = (node: Grid) => {
+const layoutColumns = (node: Grid, order?: readonly string[]) => {
   const layout =
     typeof node.dataGrid === "object" && "columns" in node.dataGrid
       ? (node.dataGrid.columns ?? [])
       : [];
   const byId = new Map(
-    layout.map(({ id, minWidth }, order) => [id, { order, minWidth }])
+    layout.map(({ id, minWidth }, index) => [id, { order: index, minWidth }])
   );
   const hierarchy = treeOf(node)?.column;
   const columns = node.columns.map((column, index) => {
@@ -396,8 +399,11 @@ const layoutColumns = (node: Grid) => {
         specified?.minWidth ?? (column.id === hierarchy ? 192 : undefined)
     };
   });
+  const ranks = new Map([...new Set(order)].map((id, index) => [id, index]));
   const priority = (column: (typeof columns)[number]) =>
-    column.id === hierarchy ? -1 : (column.order ?? columns.length);
+    column.id === hierarchy
+      ? -1
+      : (ranks.get(column.id) ?? ranks.size + (column.order ?? columns.length));
   columns.sort((left, right) => priority(left) - priority(right));
   return columns;
 };
@@ -518,48 +524,114 @@ const gridColumnsTool = (
   visible: ReturnType<typeof layoutColumns>,
   fixedColumn: string | undefined,
   state: DataGridState,
-  messages: TableView["locale"]["messages"]
+  locale: TableView["locale"],
+  ordering?: ColumnOrder,
+  help = ""
 ) =>
-  html`<div class="stage-data-tools">
-    ${gridFilter(state, messages.gridFilter)}
+  html`<div
+    class="stage-data-tools"
+    ?data-column-order-tools=${ordering !== undefined}
+  >
+    ${gridFilter(state, locale.messages.gridFilter)}
     ${
       columns.length > 1
-        ? html`<details>
-            <summary>${messages.gridColumns}</summary>
-            <div class="stage-data-columns">
-              ${repeat(
-                columns,
-                (column) => column.id,
-                (column) => {
-                  const checked = visible.includes(column);
-                  return html`<label>
-                    <input
-                      type="checkbox"
-                      .checked=${live(checked)}
-                      ?disabled=${column.id === fixedColumn || (checked && visible.length === 1)}
-                      @change=${(event: Event) => {
-                        if (event.currentTarget instanceof HTMLInputElement) {
-                          if (event.currentTarget.checked) {
-                            state.hidden.delete(column.id);
-                          } else {
-                            state.hidden.add(column.id);
-                            if (state.sort?.column === column.id) {
-                              state.sort = undefined;
+        ? html`<details
+            @toggle=${(event: Event) => {
+              if (
+                event.currentTarget instanceof HTMLDetailsElement &&
+                !event.currentTarget.open
+              ) {
+                ordering?.cancel();
+              }
+            }}
+          >
+            <summary>${locale.messages.gridColumns}</summary>
+            <div
+              class="stage-data-columns"
+              ?data-column-order=${ordering !== undefined}
+              @keydown=${ordering?.keyDown}
+              @pointermove=${ordering?.pointerMove}
+              @pointerup=${ordering?.pointerUp}
+              @pointercancel=${ordering?.pointerCancel}
+              @lostpointercapture=${ordering?.pointerCancel}
+            >
+              <ul class="stage-column-order-list">
+                ${repeat(
+                  columns,
+                  (column) => column.id,
+                  (column) => {
+                    const checked = visible.includes(column);
+                    return html`<li
+                      data-order-column=${column.id}
+                      data-order-marker=${ordering?.marker(column.id) ?? nothing}
+                    >
+                      <label>
+                        <input
+                          type="checkbox"
+                          .checked=${live(checked)}
+                          ?disabled=${column.id === fixedColumn || (checked && visible.length === 1)}
+                          @change=${(event: Event) => {
+                            if (
+                              event.currentTarget instanceof HTMLInputElement
+                            ) {
+                              if (event.currentTarget.checked) {
+                                state.hidden.delete(column.id);
+                              } else {
+                                state.hidden.add(column.id);
+                                if (state.sort?.column === column.id) {
+                                  state.sort = undefined;
+                                }
+                              }
+                              state.resetScroll();
                             }
-                          }
-                          state.resetScroll();
-                        }
-                      }}
-                    />
-                    ${column.label}
-                  </label>`;
-                }
-              )}
+                          }}
+                        />
+                        ${column.label}
+                      </label>
+                      ${ordering?.item(column, locale, help) ?? nothing}
+                    </li>`;
+                  }
+                )}
+              </ul>
+              ${ordering?.controls(locale, help) ?? nothing}
             </div>
           </details>`
         : nothing
     }
   </div>`;
+
+const gridOrder = (
+  node: Grid,
+  controller: ColumnOrder,
+  { columnOrdering }: TableView
+) => {
+  const fixed = treeOf(node)?.column;
+  const order = columnOrdering?.tables.get(node.id);
+  const columns = layoutColumns(node, order);
+  if (
+    !order ||
+    !columnOrdering ||
+    columns.length - Number(fixed !== undefined) < 2
+  ) {
+    controller.update();
+    return { columns, fixed, ordering: undefined };
+  }
+  controller.update({
+    columns,
+    fixed,
+    ordering: columnOrdering,
+    commit: (next) => {
+      if (columnOrdering.tables.get(node.id) === order) {
+        columnOrdering.onChange({
+          documentId: columnOrdering.documentId,
+          tableId: node.id,
+          order: next
+        });
+      }
+    }
+  });
+  return { columns, fixed, ordering: controller };
+};
 
 const enabledRange = (node: Grid, state: DataGridState) => {
   if (
@@ -703,11 +775,9 @@ const dataGrid = (
 ) => {
   const { locale, emit } = view;
   const { messages, number } = locale;
-  const columns = layoutColumns(node);
-  const hierarchy = treeOf(node);
+  const { columns, fixed, ordering } = gridOrder(node, state.columnOrder, view);
   const shown = columns.filter(
-    ({ id: column }) =>
-      column === hierarchy?.column || !state.hidden.has(column)
+    ({ id: column }) => column === fixed || !state.hidden.has(column)
   );
   const visible = shown.length ? shown : columns.slice(0, 1);
   const sizing = gridSizing(node, visible, state.columnResize, view);
@@ -734,7 +804,7 @@ const dataGrid = (
     .join(" ");
   return html`<section class="stage-data-grid" @keydown=${copy?.keyDown}>
     <h2 id=${id}>${node.title}</h2>
-    ${gridColumnsTool(columns, visible, hierarchy?.column, state, messages)}
+    ${gridColumnsTool(columns, visible, fixed, state, locale, ordering, `${id}-column-order-help`)}
     ${gridViewport(
       id,
       state,
@@ -841,7 +911,7 @@ const dataGrid = (
                       >
                         <div class="stage-data-cell">
                           ${
-                            branch && column === hierarchy?.column
+                            branch && column === fixed
                               ? treeLabel(
                                   branch,
                                   cell,
@@ -911,6 +981,7 @@ export const tableView = (
     state?.cellRange.reset();
     state?.clipboard.reset();
     state?.columnResize.reconcile();
+    state?.columnOrder.update();
     state?.tree.update();
     return pivotView(node, node.dataGrid.pivot, id, view, state);
   }

@@ -1494,3 +1494,89 @@ schema-stage[hidden] {
   outline: 2px solid var(--stage-accent);
   outline-offset: -2px;
 }
+
+.stage-column-order-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.stage-data-tools[data-column-order-tools] {
+  position: relative;
+}
+
+.stage-data-tools[data-column-order-tools] details {
+  position: static;
+}
+
+.stage-data-columns[data-column-order] {
+  box-sizing: border-box;
+  inline-size: min(23rem, 100%);
+  max-inline-size: none;
+}
+
+[data-column-order] .stage-column-order-list {
+  overflow: auto;
+  max-block-size: 18rem;
+  padding: 2px;
+}
+
+.stage-column-order-list > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stage-space-2);
+}
+
+.stage-column-order-list > li[data-order-marker]::after {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--stage-accent);
+  content: "";
+  pointer-events: none;
+}
+
+.stage-column-order-list > li[data-order-marker="before"]::after {
+  inset-block-start: 0;
+}
+
+.stage-column-order-list > li[data-order-marker="after"]::after {
+  inset-block-end: 0;
+}
+
+.schema-stage .stage-column-move {
+  min-inline-size: var(--stage-target);
+  flex: 0 0 auto;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.schema-stage .stage-column-move[aria-pressed="true"] {
+  background: var(--stage-fill);
+  color: var(--stage-accent);
+  cursor: grabbing;
+}
+
+.stage-column-order-help,
+.stage-column-order-status {
+  margin: var(--stage-space-2) 0;
+  font-size: 0.8125rem;
+}
+
+.stage-column-order-status:empty {
+  margin: 0;
+}
+
+.stage-column-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stage-space-2);
+}
+
+.schema-stage .stage-column-order-actions button {
+  padding-inline: var(--stage-space-2);
+  border: 1px solid var(--stage-control-line);
+}
