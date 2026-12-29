@@ -115,7 +115,7 @@ To deploy the demo, copy the contents of `apps/demo/dist` to a static host. Serv
 
 ## Browse the component catalog
 
-After building the checkout, run `pnpm --filter @schema-stage/catalog dev` to browse the native components. Open a specimen and switch variants to see how it responds. Open **Stage document** to inspect its JSON, and check **Last Stage event** after an interaction.
+After building the checkout, run `pnpm --filter @schema-stage/catalog dev` to browse the native components. Open a specimen and switch variants to see how it responds. Open **Stage document** to inspect its JSON, and check **Last Stage event** after an interaction. Open [Spatial points](packages/spatial) to load the optional 3D specimen.
 
 ## Check changes
 

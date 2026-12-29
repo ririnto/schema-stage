@@ -11,6 +11,7 @@ import schedule from "../../examples/schedule.json" with { type: "json" };
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
 import { messages } from "./locale.ts";
+import { spatialDocument } from "./spatial.ts";
 
 const [atlas, records, progress] = [matrix, filtered, steps].map(
   parseStageDocument
@@ -228,5 +229,10 @@ export const specimens: CatalogSpecimen[] = [
       [messages.localTime, parseStageDocument(schedule)]
     ]
   },
-  { id: "slot", label: messages.slot, variants: [[messages.fallback, slot]] }
+  { id: "slot", label: messages.slot, variants: [[messages.fallback, slot]] },
+  {
+    id: "spatial",
+    label: messages.spatial,
+    variants: [[messages.terrain, spatialDocument]]
+  }
 ];

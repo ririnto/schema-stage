@@ -1,10 +1,13 @@
+import type { StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type { SchemaStageOptions } from "@schema-stage/web";
 
 import { locale, messages } from "./locale.ts";
+import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import { specimens } from "./specimens.ts";
 
 import "@schema-stage/web/style.css";
+import "@schema-stage/spatial/style.css";
 import "./style.css";
 
 const element = (id: string) => {
@@ -60,6 +63,29 @@ for (const { id, label, variants: previews } of specimens) {
   gallery.append(item);
 }
 
+const report = (event: StageEvent) => {
+  eventPlaceholder.hidden = true;
+  output.value = JSON.stringify(event, null, 2);
+};
+
+const showSpatial = async (options: SchemaStageOptions) => {
+  const slots = await loadSpatialSlots(report).catch(() => ({
+    documentId: spatialDocument.id,
+    content: new Map([
+      [
+        "terrain-plot",
+        (container: HTMLElement) => {
+          container.textContent = messages.failedSpatial;
+          return undefined;
+        }
+      ]
+    ])
+  }));
+  if (stage.isConnected && stage.options === options) {
+    stage.options = { ...options, slots };
+  }
+};
+
 const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
@@ -78,6 +104,9 @@ const show = (selected: (typeof specimens)[number]) => {
   eventPlaceholder.hidden = false;
   source.textContent = JSON.stringify(document, null, 2);
   stage.options = options;
+  if (document === spatialDocument) {
+    showSpatial(options).catch(reportError);
+  }
 };
 
 const currentSpecimen = () =>
@@ -120,7 +149,6 @@ window.addEventListener("hashchange", () => {
   title.focus();
 });
 stage.addEventListener("stage-event", (event) => {
-  eventPlaceholder.hidden = true;
-  output.value = JSON.stringify(event.detail, null, 2);
+  report(event.detail);
 });
 navigate();
