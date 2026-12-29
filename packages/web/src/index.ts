@@ -352,6 +352,9 @@ export const defineSchemaStage = (): void => {
           mode,
           changeMode: this.#changeMode
         };
+        if (this.#viewDocumentId !== undefined && !sameView) {
+          render(nothing, this);
+        }
         this.#part = render(
           stageTemplate(parsed, view, lang, inline, theme),
           this

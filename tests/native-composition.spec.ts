@@ -46,3 +46,12 @@ test("preserves a host widget on a same-placement update and releases it on remo
   ).toBeVisible();
   await expect(lifecycle).toHaveText("2 mounted, 1 released");
 });
+
+test("releases a host widget when switching document IDs", async ({ page }) => {
+  await page.goto("/tests/native-composition.html");
+  const lifecycle = page.getByRole("status", { name: "Widget lifecycle" });
+  await expect(lifecycle).toHaveText("1 mounted, 0 released");
+  await page.getByRole("button", { name: "Switch document" }).click();
+  await expect(page.getByText("No inspector available")).toBeVisible();
+  await expect(lifecycle).toHaveText("1 mounted, 1 released");
+});
