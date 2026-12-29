@@ -10,7 +10,6 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 import { version as reactVersion } from "react";
-import { build } from "vite";
 import { version as vueVersion } from "vue";
 
 import core from "../packages/core/package.json" with { type: "json" };
@@ -18,7 +17,7 @@ import core from "../packages/core/package.json" with { type: "json" };
 let script: string;
 let stylesheet: string;
 
-test.beforeAll(async () => {
+test.beforeAll(() => {
   test.setTimeout(60_000);
   using project = mkdtempDisposableSync(
     path.join(tmpdir(), "stage-consumers-")
@@ -83,21 +82,26 @@ test.beforeAll(async () => {
     ],
     { cwd }
   );
-  await build({
-    root: cwd,
-    configFile: false,
-    logLevel: "error",
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
-    build: {
-      lib: {
-        entry: path.join(cwd, fixture),
-        name: "StageConsumers",
-        formats: ["iife"],
-        fileName: () => "consumer.js",
-        cssFileName: "consumer"
+  const viteConfig = path.join(cwd, "vite.config.mjs");
+  writeFileSync(
+    viteConfig,
+    `export default {
+      define: { "process.env.NODE_ENV": '"production"' },
+      build: {
+        lib: { entry: "./installed.ts", name: "StageConsumers", formats: ["iife"], fileName: () => "consumer.js", cssFileName: "consumer" }
       }
-    }
-  });
+    };`
+  );
+  execFileSync("pnpm", [
+    "exec",
+    "vite",
+    "build",
+    cwd,
+    "--config",
+    viteConfig,
+    "--logLevel",
+    "error"
+  ]);
   script = readFileSync(path.join(cwd, "dist/consumer.js"), "utf-8");
   stylesheet = readFileSync(path.join(cwd, "dist/consumer.css"), "utf-8");
 });
