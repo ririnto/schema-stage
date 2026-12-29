@@ -1,6 +1,13 @@
 {
   "access": "public",
   "baseBranch": "HEAD",
-  "fixed": [["@schema-stage/core", "@schema-stage/react", "schema-stage"]],
+  "fixed": [
+    [
+      "@schema-stage/core",
+      "@schema-stage/web",
+      "@schema-stage/react",
+      "schema-stage"
+    ]
+  ],
   "privatePackages": false
 }

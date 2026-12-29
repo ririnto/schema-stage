@@ -148,7 +148,7 @@ test("preserves native heading typography, focus and link fallback", async ({
     level: 2,
     name: "Read the guide"
   });
-  const root = heading.locator(":scope > span.schema-stage");
+  const root = heading.locator("span.schema-stage");
   await expect(root).toHaveAttribute("data-theme", "dark");
   await expect(root).toHaveCSS("display", "inline");
   const link = root.getByRole("link", { name: "Read the guide" });

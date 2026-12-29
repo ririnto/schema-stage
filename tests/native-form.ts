@@ -5,7 +5,7 @@ import choices from "../examples/choices.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
 import schedule from "../examples/schedule.json" with { type: "json" };
 
-import "@schema-stage/react/style.css";
+import "@schema-stage/web/style.css";
 
 const stage = document.querySelector("schema-stage");
 const output = document.querySelector("output");

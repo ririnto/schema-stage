@@ -7,30 +7,44 @@ import { isDeepStrictEqual } from "node:util";
 import cli from "../../apps/cli/package.json" with { type: "json" };
 import core from "../../packages/core/package.json" with { type: "json" };
 import react from "../../packages/react/package.json" with { type: "json" };
+import web from "../../packages/web/package.json" with { type: "json" };
 import { object, text } from "./json.ts";
 
-export const packages = [core, react, cli];
+export const packages = [core, web, react, cli];
 export const { version } = core;
 
 export const stable = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
 
 type Package = (typeof packages)[number];
 
+const workspaceDependencies: Record<string, string[]> = {
+  [core.name]: [],
+  [web.name]: [core.name],
+  [react.name]: [core.name, web.name],
+  [cli.name]: [core.name]
+};
+
 export const checkPackages = () => {
   ok(stable.test(version), "Expected a stable release version");
   strictEqual(core.name, "@schema-stage/core");
+  strictEqual(web.name, "@schema-stage/web");
   strictEqual(react.name, "@schema-stage/react");
   strictEqual(cli.name, "schema-stage");
   for (const pkg of packages) {
     strictEqual(pkg.version, version, `Unexpected version for ${pkg.name}`);
     deepStrictEqual(
-      pkg.dependencies,
-      pkg === core ? { zod: "catalog:" } : { [core.name]: "workspace:*" }
+      Object.entries(pkg.dependencies)
+        .filter(([, specifier]) => specifier === "workspace:*")
+        .map(([name]) => name),
+      workspaceDependencies[pkg.name]
     );
     ok(!("tag" in pkg || "publishConfig" in pkg || "private" in pkg));
     ok(!("optionalDependencies" in pkg || "bundledDependencies" in pkg));
     if ("peerDependencies" in pkg) {
-      deepStrictEqual(Object.keys(pkg.peerDependencies), ["react"]);
+      deepStrictEqual(Object.keys(pkg.peerDependencies), [
+        "react",
+        "react-dom"
+      ]);
     }
   }
 };
@@ -94,10 +108,17 @@ const inspect = (pkg: Package, archive: string): Archive => {
       execFileSync("tar", ["-xOzf", "-", "package/package.json"], options)
     )
   );
-  const dependencies: Record<string, string> =
-    name === core.name
-      ? { zod: text(object(manifest.dependencies).zod) }
-      : { [core.name]: version };
+  const dependencies: Record<string, string> = Object.fromEntries(
+    Object.entries(pkg.dependencies).map(([dependency, specifier]) => {
+      if (specifier === "workspace:*") {
+        return [dependency, version];
+      }
+      if (specifier === "catalog:") {
+        return [dependency, text(object(manifest.dependencies)[dependency])];
+      }
+      return [dependency, specifier];
+    })
+  );
   if (name === core.name) {
     const catalog = readFileSync("pnpm-workspace.yaml", "utf-8").split("\n");
     const { zod } = dependencies;

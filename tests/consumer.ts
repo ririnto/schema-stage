@@ -100,9 +100,9 @@ const renderHeading = (document: unknown) =>
 const single = { ...steps, layout: [guide] };
 match(
   renderHeading(single),
-  /^<h2><span class="schema-stage"[^>]*><a [^>]*>Guide<\/a><\/span><\/h2>$/u
+  /<h2>.*<span class="schema-stage"[^>]*><a [^>]*>Guide<\/a><\/span>.*<\/h2>/u
 );
-match(render(single), /^<div class="schema-stage"/u);
+match(render(single), /<div class="schema-stage"/u);
 for (const input of [
   null,
   steps,
@@ -111,7 +111,7 @@ for (const input of [
 ]) {
   match(
     renderHeading(input),
-    /^<h2><span>Unable to display this document\.<\/span><\/h2>$/u
+    /<h2>.*<span>Unable to display this document\.<\/span>.*<\/h2>/u
   );
 }
 const [progress] = steps.layout;
@@ -129,8 +129,11 @@ deepStrictEqual(choices.schema, meta.examples[3]);
 for (const { $ref } of meta.$defs.Property.oneOf) {
   const control = $ref.slice("#/$defs/".length);
   if (control === "multi-select") {
-    match(choicesForm, /<fieldset[^>]*><legend[^>]*>Event types/u);
-    match(choicesForm, /type="checkbox"[^>]*checked=""\/>Earnings releases/u);
+    match(choicesForm, /<fieldset[^>]*>\s*<legend[^>]*>\s*Event types/u);
+    match(
+      choicesForm,
+      /type="checkbox"[^>]*checked=""[^>]*>\s*Earnings releases/u
+    );
   } else {
     ok(html.includes(control === "select" ? "<select" : `type="${control}"`));
   }
@@ -140,7 +143,7 @@ match(html, /value="bold" selected=""/u);
 deepStrictEqual(schedule.schema, meta.examples[1]);
 const form = render(schedule);
 match(form, /Start \(local time\)/u);
-match(form, /<input[^>]*disabled=""[^>]*type="datetime-local"[^>]*value=""/u);
+match(form, /<input[^>]*type="datetime-local"[^>]*disabled=""[^>]*value=""/u);
 match(form, /type="reset"/u);
 match(form, /Reference \(UTC\)/u);
 
@@ -173,7 +176,7 @@ const summary = render({
   layout: [{ ...station, compact: { sparklines: ["air"] } }]
 });
 strictEqual(summary.match(/<path /gu)?.length, 1);
-match(summary, /Air temperature .*Wind speed/u);
+match(summary, /Air temperature .*Wind speed/su);
 
 const comparison = renderToStaticMarkup(
   createElement(SchemaStage, {
@@ -213,7 +216,7 @@ const limited = renderToStaticMarkup(
 match(limited, /aria-pressed="true"/u);
 doesNotMatch(limited, /Preview/u);
 match(limited, /Wind speed ≤ 7\.5 m\/s/u);
-match(limited, /<strong>≤ 7\.5 m\/s<\/strong>/u);
+match(limited, /<strong>\s*≤ 7\.5 m\/s\s*<\/strong>/u);
 
 const actionMarkup = render({
   version: 1,
@@ -271,7 +274,7 @@ const actionMarkup = render({
   ]
 });
 const actionButton = (label: string) => {
-  const markup = new RegExp(`<button[^>]*>${label}</button>`, "u").exec(
+  const markup = new RegExp(`<button[^>]*>\\s*${label}\\s*</button>`, "u").exec(
     actionMarkup
   );
   if (markup === null) {

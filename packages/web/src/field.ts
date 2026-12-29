@@ -154,7 +154,7 @@ const textInput = (
   if (
     field.multiline === true ||
     /[\r\n]/u.test(value) ||
-    (active instanceof HTMLTextAreaElement && active.id === id)
+    (active?.tagName === "TEXTAREA" && active.id === id)
   ) {
     return html`<textarea
       id=${id}
@@ -166,6 +166,7 @@ const textInput = (
       aria-describedby=${describe ?? nothing}
       aria-errormessage=${errorId ?? nothing}
       data-invalid=${field.invalid}
+      data-stage-ssr-value=${typeof window === "undefined" ? value : nothing}
       .value=${live(value)}
       @input=${onInput}
     ></textarea>`;

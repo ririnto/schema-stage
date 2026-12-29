@@ -91,7 +91,7 @@ const archiveFixture = () => {
   return { cwd, directory, archive };
 };
 
-it("requires exactly three regular release archives", () => {
+it("requires exactly the expected regular release archives", () => {
   const { directory, archive } = archiveFixture();
   const copy = path.join(directory, "duplicate.tgz");
   copyFileSync(archive, copy);
@@ -163,7 +163,7 @@ it("rejects missing and duplicate files in a release archive", () => {
 });
 
 it(
-  "installs the packed CLI, core and React packages in a clean consumer",
+  "installs the packed CLI, core, Web Component and React packages in a clean consumer",
   { timeout: 60_000 },
   () => {
     const cwd = mkdtempSync(path.join(tmpdir(), "schema-stage-"));
@@ -173,6 +173,7 @@ it(
         copyFileSync(archive, path.join(cwd, path.basename(archive)));
       }
       const coreArchive = `file:./schema-stage-core-${core.version}.tgz`;
+      const webArchive = `file:./schema-stage-web-${core.version}.tgz`;
       writeFileSync(
         path.join(cwd, "package.json"),
         JSON.stringify({
@@ -181,6 +182,7 @@ it(
           dependencies: {
             "schema-stage": `file:./schema-stage-${core.version}.tgz`,
             "@schema-stage/core": coreArchive,
+            "@schema-stage/web": webArchive,
             "@schema-stage/react": `file:./schema-stage-react-${core.version}.tgz`,
             zod: packed(core).dependencies.zod,
             "@types/react": reactVersion.split(".")[0],
@@ -191,7 +193,7 @@ it(
       );
       writeFileSync(
         path.join(cwd, "pnpm-workspace.yaml"),
-        `overrides:\n  "@schema-stage/core": "${coreArchive}"\n`
+        `overrides:\n  "@schema-stage/core": "${coreArchive}"\n  "@schema-stage/web": "${webArchive}"\n`
       );
       execFileSync(
         "pnpm",

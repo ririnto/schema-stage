@@ -2,7 +2,7 @@ import { defineSchemaStage } from "@schema-stage/web";
 
 import compact from "../examples/compact.json" with { type: "json" };
 
-import "@schema-stage/react/style.css";
+import "@schema-stage/web/style.css";
 
 const element =
   document.querySelector<HTMLElementTagNameMap["schema-stage"]>("#timeline");

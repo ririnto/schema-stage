@@ -105,8 +105,8 @@ const publish = vi.fn<() => string>(() => "");
 const remoteTag = vi.fn<() => string>(() => run.sha);
 const prior = "0.1.0";
 const snapshot = (...tags: string[]) => {
-  for (const tag of tags) {
-    vi.mocked(publication).mockResolvedValueOnce(tag);
+  for (const [index] of archives.entries()) {
+    vi.mocked(publication).mockResolvedValueOnce(tags[index] ?? prior);
   }
 };
 
@@ -136,7 +136,7 @@ beforeEach(() => {
   });
 });
 
-it.each([0, 1, 2, 3])(
+it.each(Array.from({ length: archives.length + 1 }, (_, index) => index))(
   "publishes only the missing suffix after %i verified packages",
   async (count) => {
     snapshot(...archives.map((_, i) => (i < count ? version : prior)));
@@ -192,7 +192,7 @@ it.each([
   expect(writes()).toHaveLength(0);
 });
 
-it.each([0, 1, 2])(
+it.each(archives.map((_, index) => index))(
   "stops after package %i if its signature report is incomplete",
   async (index) => {
     snapshot(prior, prior, prior);

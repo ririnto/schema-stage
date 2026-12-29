@@ -5,7 +5,8 @@ Render an interactive view from a JSON document. The backend supplies the layout
 | Package | What it provides |
 | --- | --- |
 | [`@schema-stage/core`](packages/core) | [Document schema](packages/core/schema.json), [field meta-schema](packages/core/meta-schema.json), validation, form state, and event types |
-| [`@schema-stage/react`](packages/react) | One `SchemaStage` component and a scoped stylesheet for React |
+| [`@schema-stage/web`](packages/web) | Native `<schema-stage>` renderer and scoped stylesheet |
+| [`@schema-stage/react`](packages/react) | React adapter for the native renderer |
 | [`schema-stage`](apps/cli) | Print the schemas or validate files and standard input without React |
 
 ## Run the standalone viewer
@@ -24,7 +25,7 @@ For React, install both libraries and check the [supported React versions](packa
 pnpm add @schema-stage/core @schema-stage/react
 ```
 
-For validation and form state without React, run `pnpm add @schema-stage/core`. For command-line checks, install the [standalone CLI](apps/cli) with `pnpm add -D schema-stage`.
+For a browser app without a framework, install `@schema-stage/web` and [register the element](packages/web). For validation and form state without a renderer, run `pnpm add @schema-stage/core`. For command-line checks, install the [standalone CLI](apps/cli) with `pnpm add -D schema-stage`.
 
 Upgrade the packages together so the parser, CLI and renderer recognize the same documents. If you inspect field constraints in TypeScript, see [how to migrate from 0.1](packages/core/README.md#upgrading-from-01).
 
@@ -61,7 +62,7 @@ export function MatrixView({
 
 The component validates each replacement document. Invalid input displays an inert alert. Use `parseStageDocument(input)` in the host to reject a document before rendering. Keep authentication, authorization, transport, and opaque state in the host.
 
-To observe edits before submission or clear a single field, use a [controlled draft](packages/react/README.md#control-a-draft) with version 0.5.0 or later of all three packages.
+To observe edits before submission or clear a single field, use a [controlled draft](packages/react/README.md#control-a-draft) with version 0.5.0 or later of the original packages.
 
 Read the [document and event reference](docs/contract.md) for supported nodes, field rules, and replacement semantics.
 
@@ -117,7 +118,7 @@ pnpm exec playwright install chromium
 pnpm check
 ```
 
-Build first so the tests can pack the three public packages into `artifacts/` and install them in a temporary consumer. If a contract change leaves the schemas out of date, run `pnpm schema` and review both generated files. To isolate a failure, run the corresponding [`check:*` script](package.json), such as `pnpm check:typecheck` for a check without file output.
+Build first so the tests can pack the public packages into `artifacts/` and install them in a temporary consumer. If a contract change leaves the schemas out of date, run `pnpm schema` and review both generated files. To isolate a failure, run the corresponding [`check:*` script](package.json), such as `pnpm check:typecheck` for a check without file output.
 
 See [Contributing](CONTRIBUTING.md) for when and how to add a changeset.
 
