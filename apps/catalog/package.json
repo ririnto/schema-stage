@@ -1,0 +1,17 @@
+{
+  "name": "@schema-stage/catalog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --base ./",
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@schema-stage/core": "workspace:*",
+    "@schema-stage/web": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "catalog:"
+  }
+}

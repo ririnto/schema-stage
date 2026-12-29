@@ -113,6 +113,10 @@ Run `pnpm --filter @schema-stage/demo preview` after `pnpm build` to serve the p
 
 To deploy the demo, copy the contents of `apps/demo/dist` to a static host. Serve `index.html` at the chosen directory URL with a trailing slash and keep `assets/` next to it. The demo handles its examples in the browser. A production browser test loads this output under a nested path and submits a form.
 
+## Browse the component catalog
+
+After building the checkout, run `pnpm --filter @schema-stage/catalog dev` to browse the native components. Open a specimen and switch variants to see how it responds. Open **Stage document** to inspect its JSON, and check **Last Stage event** after an interaction.
+
 ## Check changes
 
 ```sh

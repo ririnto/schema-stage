@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Schema Stage</title>
+  </head>
+  <body>
+    <header class="masthead">
+      <a href="./">Schema Stage</a>
+      <span id="catalog-title"></span>
+    </header>
+    <div class="catalog">
+      <nav id="components"></nav>
+      <main>
+        <h1 id="page-title" tabindex="-1"></h1>
+        <section id="overview">
+          <p id="introduction"></p>
+          <ul id="gallery"></ul>
+        </section>
+        <div id="specimen" hidden>
+          <div id="preview" class="preview">
+            <label for="variant" id="variant-label"></label>
+            <select id="variant"></select>
+            <schema-stage></schema-stage>
+          </div>
+          <div class="inspector">
+            <details>
+              <summary id="source-label"></summary>
+              <pre><code id="source"></code></pre>
+            </details>
+            <section aria-labelledby="event-label">
+              <h2 id="event-label"></h2>
+              <p id="event-placeholder"></p>
+              <output aria-labelledby="event-label"></output>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
