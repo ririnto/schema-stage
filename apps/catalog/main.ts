@@ -1,7 +1,11 @@
 import { parseStageDocument } from "@schema-stage/core";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
-import type { GridViewState, SchemaStageOptions } from "@schema-stage/web";
+import type {
+  GridViewState,
+  SchemaStageOptions,
+  TopologyViewChange
+} from "@schema-stage/web";
 
 import {
   initialShipments,
@@ -17,6 +21,7 @@ import {
   savedViewShipments,
   specimens
 } from "./specimens.ts";
+import { topologySlots } from "./topology.ts";
 
 import "@schema-stage/web/style.css";
 import "@schema-stage/spatial/style.css";
@@ -127,7 +132,7 @@ const showReference = (id: string) => {
   );
 };
 
-const report = (event: StageEvent) => {
+const report = (event: StageEvent | TopologyViewChange) => {
   eventPlaceholder.hidden = true;
   output.value = JSON.stringify(event, null, 2);
 };
@@ -165,6 +170,16 @@ const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
+  const topology = topologySlots(document, report);
+  if (topology) {
+    options.slots = topology;
+  }
+  element("event-label").textContent = topology
+    ? messages.hostChange
+    : messages.event;
+  eventPlaceholder.textContent = topology
+    ? messages.noHostChange
+    : messages.noEvent;
   if (document === savedViewShipments) {
     const policy = () => ({
       documentId: document.id,

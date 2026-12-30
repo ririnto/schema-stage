@@ -124,7 +124,9 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="group-grid">Group Vue records</button>
       <button type="button" id="pivot-grid">Pivot Vue records</button>
       <button type="button" id="range-grid">Select Vue stock ranges</button>
-      <button type="button" id="tree-grid">Show Vue stock hierarchy</button>`);
+      <button type="button" id="tree-grid">Show Vue stock hierarchy</button>
+      <button type="button" id="dom-topology">Select DOM topology</button>
+      <button type="button" id="vue-topology">Select Vue topology</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -444,5 +446,36 @@ for (const consumer of ["React", "Vue"]) {
     await expect(
       grid.getByRole("columnheader", { name: "Quantity" })
     ).toHaveCount(0);
+  });
+}
+
+for (const consumer of ["DOM", "React", "Vue"]) {
+  test(`mounts installed topology evidence through the ${consumer} host slot`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} topology` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const nodes = host.getByRole("table", { name: "Topology nodes" });
+    await expect(nodes.getByRole("button", { name: "Stock" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await host.getByRole("button", { name: "Less detail" }).press("Enter");
+    await expect(nodes.getByRole("button", { name: "Stock" })).toHaveCount(0);
+    await expect(host.locator("output")).toHaveText(
+      '{"depth":0,"selection":null}'
+    );
+    const route = host
+      .getByRole("table", { name: "Directed connections" })
+      .getByRole("button", { name: "Warehouse → Delivery · Configured" });
+    await route.press("Space");
+    await expect(route).toBeFocused();
+    await expect(route).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      host.getByRole("region", { name: "Selection evidence" })
+    ).toContainText("route");
+    await expect(host.locator("output")).toContainText('"members":["route"]');
   });
 }

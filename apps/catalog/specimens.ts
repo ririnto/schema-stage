@@ -17,6 +17,7 @@ import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
 import { locale, messages } from "./locale.ts";
 import { spatialDocument } from "./spatial.ts";
+import { topologyVariants } from "./topology.ts";
 
 const [atlas, records, progress] = [matrix, filtered, steps].map(
   parseStageDocument
@@ -360,6 +361,7 @@ export const specimens: CatalogSpecimen[] = [
     ]
   },
   { id: "slot", label: messages.slot, variants: [[messages.fallback, slot]] },
+  { id: "topology", label: messages.topology, variants: topologyVariants },
   {
     id: "spatial",
     label: messages.spatial,

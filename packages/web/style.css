@@ -1740,3 +1740,71 @@ schema-stage[hidden] {
   outline: 3px solid var(--stage-accent);
   outline-offset: 2px;
 }
+
+.stage-topology {
+  display: grid;
+  gap: var(--stage-space-5);
+  min-width: 0;
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+  padding: var(--stage-pad);
+  background: var(--stage-surface);
+}
+
+.stage-topology-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stage-space-3);
+}
+
+.stage-topology :is(.stage-topology-tools, table) button {
+  padding-inline: var(--stage-space-4);
+  border: 1px solid var(--stage-control-line);
+  color: var(--stage-ink);
+}
+
+.stage-topology button[aria-pressed="true"] {
+  border-color: var(--stage-accent);
+  background: var(--stage-fill);
+  color: var(--stage-ink);
+}
+
+.stage-topology-table {
+  overflow-x: auto;
+}
+
+.stage-topology-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 0.875rem;
+}
+
+.stage-topology-table caption {
+  margin-block-end: var(--stage-space-3);
+  text-align: start;
+  font-weight: 650;
+}
+
+.stage-topology-table :is(th, td) {
+  padding: var(--stage-space-3);
+  border-bottom: 1px solid var(--stage-line);
+  text-align: start;
+}
+
+.stage-topology-table th[scope="col"] {
+  background: var(--stage-soft);
+}
+
+.stage-topology-evidence {
+  display: grid;
+  gap: var(--stage-space-3);
+  padding: var(--stage-space-4);
+  background: var(--stage-soft);
+  border-radius: var(--stage-radius);
+}
+
+.stage-topology-evidence :is(h3, ul) {
+  margin: 0;
+}

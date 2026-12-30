@@ -2,11 +2,11 @@ import { createDraft, parseStageDocument } from "@schema-stage/core";
 import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
-import { defineSchemaStage } from "@schema-stage/web";
+import { defineSchemaStage, topologyTable } from "@schema-stage/web";
 import type { GridViewChange, GridViewState } from "@schema-stage/web";
-import { createElement, Fragment, useState } from "react";
+import { createElement, Fragment, useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createApp, h, onUnmounted, shallowRef } from "vue";
+import { createApp, h, onMounted, onUnmounted, shallowRef } from "vue";
 
 import "@schema-stage/web/style.css";
 import "@schema-stage/react/style.css";
@@ -37,6 +37,48 @@ const stageDocument = parseStageDocument({
   ]
 });
 
+const topologyDocument = parseStageDocument({
+  ...stageDocument,
+  id: "topology-records",
+  events: [],
+  layout: [{ type: "slot", id: "network", fallback: "Network unavailable" }]
+});
+
+const topologyMount = (output: HTMLOutputElement) =>
+  topologyTable({
+    title: "Stock relationships",
+    locale: "en",
+    state: {
+      status: "ready",
+      data: {
+        nodes: [
+          { id: "warehouse", label: "Warehouse" },
+          { id: "stock", label: "Stock", parent: "warehouse" },
+          { id: "delivery", label: "Delivery" }
+        ],
+        edges: [
+          {
+            id: "route",
+            source: "stock",
+            target: "delivery",
+            kind: "configured"
+          },
+          {
+            id: "movement",
+            source: "stock",
+            target: "delivery",
+            kind: "observed"
+          }
+        ]
+      }
+    },
+    initialDepth: 1,
+    initialSelection: { type: "node", id: "stock" },
+    onChange: (change) => {
+      output.value = JSON.stringify(change);
+    }
+  });
+
 const mount = (id: string) => {
   const container = document.querySelector(`#${id}`);
   const output = container?.querySelector("output");
@@ -61,6 +103,15 @@ element.addEventListener("stage-event", (event) => {
   report(dom.output, event.detail);
 });
 dom.target.append(element);
+document.querySelector("#dom-topology")?.addEventListener("click", () => {
+  element.options = {
+    document: topologyDocument,
+    slots: {
+      documentId: topologyDocument.id,
+      content: new Map([["network", topologyMount(dom.output)]])
+    }
+  };
+});
 
 const copyStock = (documentId: string, tableId: string) =>
   documentId === "range-records" && tableId === "counts";
@@ -127,6 +178,15 @@ const stockPinning = (
 });
 
 const react = mount("react");
+const ReactTopology = () => {
+  const attach = useCallback(
+    (node: HTMLDivElement | null) =>
+      node ? topologyMount(react.output)(node) : undefined,
+    []
+  );
+  return createElement("div", { ref: attach });
+};
+
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
   const [view, setView] = useState<GridViewState>({ query: "", hidden: [] });
@@ -159,7 +219,24 @@ const ReactConsumer = () => {
       },
       "Show React stock hierarchy"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(topologyDocument);
+        }
+      },
+      "Select React topology"
+    ),
     createElement(ReactStage, {
+      slots:
+        document.id === topologyDocument.id
+          ? {
+              documentId: topologyDocument.id,
+              content: new Map([["network", createElement(ReactTopology)]])
+            }
+          : undefined,
       document,
       canCopyGridRange: copyStock,
       gridPaste: stockPaste(react.output),
@@ -205,6 +282,22 @@ const Widget = {
       );
   }
 };
+const VueTopology = {
+  setup() {
+    const target = shallowRef<HTMLElement>();
+    let release: (() => void) | undefined;
+    onMounted(() => {
+      if (target.value) {
+        release = topologyMount(vue.output)(target.value);
+      }
+    });
+    onUnmounted(() => {
+      release?.();
+    });
+    return () => h("div", { ref: target });
+  }
+};
+
 const app = createApp({
   render: () =>
     h(
@@ -248,14 +341,20 @@ const app = createApp({
         onStageEvent: (event) => {
           report(vue.output, event.detail);
         },
-        slotDocumentId: "record"
+        slotDocumentId:
+          vueDocument.value.id === topologyDocument.id
+            ? topologyDocument.id
+            : "record"
       },
-      {
-        inspector: () => h(Widget)
-      }
+      vueDocument.value.id === topologyDocument.id
+        ? { network: () => h(VueTopology) }
+        : { inspector: () => h(Widget) }
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-topology")?.addEventListener("click", () => {
+  vueDocument.value = topologyDocument;
+});
 document.querySelector("#switch")?.addEventListener("click", () => {
   vueDocument.value = { ...stageDocument, id: "next-record" };
 });
