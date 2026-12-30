@@ -44,6 +44,24 @@ export const localize = (
     value === undefined
       ? {}
       : { annotation: translate(locale, `${key}.annotation`, value) };
+  const localizedText = (
+    item: Extract<StageNode, { type: "text" }>,
+    key: string
+  ): StageNode => {
+    if (item.id === "title") {
+      return {
+        ...item,
+        value: id === "atlas" ? catalog[locale].atlas : catalog[locale].records
+      };
+    }
+    return {
+      ...item,
+      value:
+        typeof item.value === "string"
+          ? translate(locale, key, item.value)
+          : item.value
+    };
+  };
   const node = (item: StageNode): StageNode => {
     const key = `${id}.${item.id}`;
     switch (item.type) {
@@ -51,20 +69,7 @@ export const localize = (
         return { ...item, children: item.children.map(node) };
       }
       case "text": {
-        if (item.id === "title") {
-          return {
-            ...item,
-            value:
-              id === "atlas" ? catalog[locale].atlas : catalog[locale].records
-          };
-        }
-        return {
-          ...item,
-          value:
-            typeof item.value === "string"
-              ? translate(locale, key, item.value)
-              : item.value
-        };
+        return localizedText(item, key);
       }
       case "theme": {
         return {
@@ -87,6 +92,38 @@ export const localize = (
       case "grid":
       case "chart": {
         return { ...item, title: translate(locale, key, item.title) };
+      }
+      case "scatter": {
+        return {
+          ...item,
+          title: translate(locale, key, item.title),
+          xAxis: {
+            ...item.xAxis,
+            label: translate(locale, `${key}.x`, item.xAxis.label)
+          },
+          yAxis: {
+            ...item.yAxis,
+            label: translate(locale, `${key}.y`, item.yAxis.label)
+          },
+          points: item.points.map((point) => ({
+            ...point,
+            label: translate(locale, `${key}.${point.id}`, point.label)
+          }))
+        };
+      }
+      case "heatmap": {
+        return {
+          ...item,
+          title: translate(locale, key, item.title),
+          columns: item.columns.map((column) => ({
+            ...column,
+            label: translate(locale, `${key}.${column.id}`, column.label)
+          })),
+          rows: item.rows.map((row) => ({
+            ...row,
+            label: translate(locale, `${key}.${row.id}`, row.label)
+          }))
+        };
       }
       case "button": {
         return { ...item, label: translate(locale, key, item.label) };

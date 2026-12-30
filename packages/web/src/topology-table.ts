@@ -10,6 +10,7 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { stageLocale } from "./locale.js";
 import type { StageSlotMount } from "./slot.js";
+import { topologyGraphMarker, topologyGraphPreview } from "./topology-graph.js";
 import { topologyMessages } from "./topology-locale.js";
 import type { TopologyTableMessages } from "./topology-locale.js";
 
@@ -75,16 +76,18 @@ const copySelection = (
   return null;
 };
 
-/** Mount an accessible view of the same host topology projection used by graph renderers. */
-export const topologyTable = ({
-  title,
-  locale,
-  messages: overrides,
-  state,
-  initialDepth = 0,
-  initialSelection,
-  onChange
-}: TopologyTableOptions): StageSlotMount => {
+const mountTopology = (
+  {
+    title,
+    locale,
+    messages: overrides,
+    state,
+    initialDepth = 0,
+    initialSelection,
+    onChange
+  }: TopologyTableOptions,
+  graphPreview: boolean
+): StageSlotMount => {
   const graph =
     state.status === "ready"
       ? {
@@ -111,8 +114,13 @@ export const topologyTable = ({
     const { number } = language;
     let projection = initial;
     let identity = initialSelection;
+    let connected = true;
+    const markerId = topologyGraphMarker();
 
     const change = (next?: TopologySelectionIdentity) => {
+      if (!connected) {
+        return;
+      }
       identity = next;
       show();
       if (projection) {
@@ -124,7 +132,7 @@ export const topologyTable = ({
     };
 
     const depth = (step: number) => {
-      if (!graph || !projection) {
+      if (!connected || !graph || !projection) {
         return;
       }
       const next = projection.depth + step;
@@ -156,6 +164,27 @@ export const topologyTable = ({
         );
       const selection = selected(current, identity);
 
+      const evidence = html`
+        <section
+          class="stage-topology-evidence"
+          aria-label=${messages.selection}
+        >
+          <h3>${messages.selection}</h3>
+          ${
+            selection
+              ? html`
+                  <p>
+                    ${selection.type === "node" ? label(selection.node.id) : connection(selection.edge)}
+                  </p>
+                  <ul>
+                    ${evidenceIds(selection).map((id) => html`<li>${id}</li>`)}
+                  </ul>
+                `
+              : html`<p>${messages.noSelection}</p>`
+          }
+        </section>
+      `;
+
       return html`
         <div class="stage-topology-tools">
           <button
@@ -180,6 +209,14 @@ export const topologyTable = ({
             ${messages.more}
           </button>
         </div>
+        ${
+          graphPreview
+            ? html`<div class="stage-topology-visual">
+                ${topologyGraphPreview(current, { markerId, number, messages, label, identity, change })}
+                ${evidence}
+              </div>`
+            : nothing
+        }
         <div
           class="stage-topology-table"
           role="region"
@@ -277,24 +314,7 @@ export const topologyTable = ({
                 </div>
               `
         }
-        <section
-          class="stage-topology-evidence"
-          aria-label=${messages.selection}
-        >
-          <h3>${messages.selection}</h3>
-          ${
-            selection
-              ? html`
-                  <p>
-                    ${selection.type === "node" ? label(selection.node.id) : connection(selection.edge)}
-                  </p>
-                  <ul>
-                    ${evidenceIds(selection).map((id) => html`<li>${id}</li>`)}
-                  </ul>
-                `
-              : html`<p>${messages.noSelection}</p>`
-          }
-        </section>
+        ${graphPreview ? nothing : evidence}
       `;
     };
 
@@ -331,7 +351,14 @@ export const topologyTable = ({
     }
     show();
     return () => {
+      connected = false;
       render(nothing, container);
     };
   };
 };
+
+export const topologyTable = (options: TopologyTableOptions): StageSlotMount =>
+  mountTopology(options, false);
+
+export const topologyGraph = (options: TopologyTableOptions): StageSlotMount =>
+  mountTopology(options, true);

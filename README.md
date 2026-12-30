@@ -63,7 +63,7 @@ export function MatrixView({
 
 The component validates each replacement document. Invalid input displays an inert alert. Use `parseStageDocument(input)` in the host to reject a document before rendering. Keep authentication, authorization, transport, and opaque state in the host.
 
-To observe edits before submission or clear a single field, use a [controlled draft](packages/react/README.md#control-a-draft) with version 0.5.0 or later of the original packages.
+To observe edits before submission or clear a single field, use a [controlled draft](packages/react/README.md#control-a-draft).
 
 Read the [document and event reference](docs/contract.md) for supported nodes, field rules, and replacement semantics.
 
@@ -73,15 +73,15 @@ Use **Open file** in the viewer to try an example or inspect its JSON below.
 
 - [Controls](examples/controls.json) shows scalar field types.
 - [Calendar filters](examples/choices.json) shows how to submit multiple choices from a checkbox group.
-- [Schedule](examples/schedule.json) compares local and UTC date-time editing and includes a disabled field and a reset button (0.3.0 or later).
-- [Notes](examples/notes.json) combines multiline text and a required confirmation (0.4.0 or later).
+- [Schedule](examples/schedule.json) compares local and UTC date-time editing and includes a disabled field and a reset button.
+- [Notes](examples/notes.json) combines multiline text and a required confirmation.
 - [Steps](examples/steps.json) distinguishes the current step from the selected one.
 - [Timeline](examples/timeline.json) shows a measured zero, a missing sample and a pause on a [shared time axis](docs/contract.md#timelines).
 - [Compact](examples/compact.json) compares four [sparklines](docs/contract.md#compact-timelines) and a rainfall value at the same instant.
 
-Timelines require 0.9.0 or later. Use 0.10.0 or later for the current weather examples, which use pinned previews. For host-approved navigation and announcements, see [links and status updates](docs/contract.md#links-and-status-updates).
+For host-approved navigation and announcements, see [links and status updates](docs/contract.md#links-and-status-updates).
 
-See [schema discovery](docs/contract.md#schema-discovery) for the two Draft 2020-12 schemas, available since 0.2.0. After building the checkout, save the field and document schemas with the local CLI.
+See [schema discovery](docs/contract.md#schema-discovery) for the two Draft 2020-12 schemas. After building the checkout, save the field and document schemas with the local CLI.
 
 ```sh
 node apps/cli/dist/index.js schema meta > fields.schema.json
@@ -100,7 +100,7 @@ Success is silent. If a check fails, use the input number to locate the file wit
 
 ## Build and try the examples locally
 
-Use Node.js 24.15 or later in the 24.x line, or Node.js 26 or later. Build from the repository root with the pnpm version in [`package.json`](package.json).
+Use the Node.js and pnpm versions declared in [`package.json`](package.json), and build from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile

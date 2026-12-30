@@ -12,7 +12,7 @@ pnpm exec playwright install chromium
 pnpm check
 ```
 
-Review the highest requested bump for the [fixed release group](../.changeset/config.json). Check that the changelogs account for every consumed note. Keep the workspace root, demo and viewer private and unversioned. Workspace dependencies use `workspace:*` so pnpm packs the exact release version. Commit the version changes, changelogs and note deletions in one PR.
+Review the highest requested bump for the [fixed release group](../.changeset/config.json). Check that the changelogs account for every consumed note. Review the actual packed release set and its resolved dependency versions. Commit the version changes, changelogs and note deletions in one PR.
 
 ## Review the release commit
 
@@ -20,7 +20,7 @@ After merge, confirm that `main` contains the reviewed release and has no pendin
 
 ## Confirm the publishing configuration
 
-Before creating a tag, check all release packages.
+The version PR runs the read-only registry preflight against the packed candidates before merge. An ordinary PR without a release version change skips this registry request. Before creating a tag, confirm the account-side publishing configuration for all release packages.
 
 - Confirm that each [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) allows direct publication from [`publish.yaml`](../.github/workflows/publish.yaml) in `ririnto/schema-stage`.
 - Check that [`latest`](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/) is the only distribution tag and points to the same previous stable version for all release packages.
@@ -28,9 +28,9 @@ Before creating a tag, check all release packages.
 
 ### First publication of the native packages
 
-The direct release workflow requires existing public packages with a stable `latest` and a configured trusted publisher. Verify the public package metadata and confirm account-side settings with a maintainer. An absent package or npm's `0.0.0-stage` placeholder blocks the direct release. A successful public registry lookup alone gives no information about the account's trusted-publisher settings.
+The direct release workflow requires existing public packages with a stable `latest` and a configured trusted publisher. Verify the public package metadata and confirm account-side settings with a maintainer. An absent package or an active npm staging placeholder blocks the direct release. A coherent inactive staging record may remain in both packuments after the stable bootstrap; it is not a published candidate or an active distribution tag. A successful public registry lookup alone gives no information about the account's trusted-publisher settings.
 
-[npm's staged publishing guide](https://docs.npmjs.com/staged-publishing/) documents first publication via a stage request followed by maintainer approval with 2FA. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) is configured in package settings. Before using either path for `@schema-stage/web` and `@schema-stage/vue`, coordinate the initial artifacts, the prior `latest` versions the direct workflow will see, and the workflow's allowed direct-publish action. Record this decision in [#134](https://github.com/ririnto/schema-stage/issues/134) before tagging.
+[npm's staged publishing guide](https://docs.npmjs.com/staged-publishing/) documents first publication via a stage request followed by maintainer approval with 2FA. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) is configured in package settings. Before introducing another public package, coordinate the initial artifacts, prior `latest` evidence and trusted-publisher settings. A manual bootstrap does not demonstrate OIDC publication by the workflow.
 
 Workflow concurrency only serializes workflow runs. Only the publish job can request an OIDC token. Do not supply an npm token, set tags manually on npm, or run `changeset publish` or `changeset git-tag`.
 
@@ -42,7 +42,7 @@ A maintainer pushes a new stable Git tag such as `v1.2.3` at the current `main` 
 
 The read-only check verifies the tag and commit, builds the workspace, tests the archives in a clean consumer and runs Chromium tests. The publisher [matches the artifact](../.github/scripts/artifact.ts) to the successful check and [verifies the archives](../.github/scripts/archive.ts) without repacking them. Missing, expired, conflicting or ambiguous evidence blocks publication.
 
-The publisher checks all package registry entries before writing. It publishes `@schema-stage/core`, then `@schema-stage/web`, `@schema-stage/react`, `@schema-stage/vue`, and `schema-stage`. Each publication updates `latest` immediately, so users can see different versions during the run.
+The publisher checks all package registry entries before writing. Each publish job has a separate read-only check job, and downstream packages wait for the preceding verified artifacts. Each publication updates `latest` immediately, so users can see different versions during the run; the CLI publishes only after both framework adapters verify. React and Vue may complete in either order.
 
 After each write, the publisher waits for the [registry views](../.github/scripts/registry.ts) to agree and compares the bytes and SHA-512 digest with the tested archive. It installs the exact version with lifecycle scripts disabled and runs `npm audit signatures`. The [signature and provenance checks](../.github/scripts/provenance.ts) must tie that archive to the release workflow, commit, tag and run before publication continues.
 
@@ -54,4 +54,4 @@ Stop and investigate if packages appeared out of order, a version or tag conflic
 
 For a transient failure or lost response, wait for the version endpoint, full metadata, install metadata and distribution tags to agree. Allow time for tarballs and attestations to appear. Use [Re-run failed jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) on the original run with `main` and the tag unchanged.
 
-A publisher-only retry reuses the successful check's artifact. A rebuilt check must supply its own upload. The publisher skips a version only after matching its bytes and provenance to an earlier attempt of the same run. If all versions verify, the retry makes no writes.
+Rerun the failed jobs, not the whole release. A publisher-only retry reuses the successful build check's artifact. A rebuilt check must supply its own upload. A publish retry skips a version only after matching its bytes and provenance to an earlier attempt of the same run. A check retry never writes to the registry.

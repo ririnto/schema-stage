@@ -50,6 +50,10 @@ it("keeps the original upload when a publisher retry repeats the successful job 
   ).toThrow(AssertionError);
 });
 
+it("reuses the successful build when failed-job retry lists only the original check", () => {
+  expect(selectArtifact({ ...retry, output: "81" }, [job], [upload])).toBe(81);
+});
+
 it("requires a fresh upload from a rebuilt check even if older uploads remain", () => {
   const jobs = [{ ...job, conclusion: "failure" }, rebuilt];
   const replacement = {

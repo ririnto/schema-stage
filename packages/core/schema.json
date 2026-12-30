@@ -546,6 +546,238 @@
             },
             "type": {
               "type": "string",
+              "const": "heatmap"
+            },
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "event": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "unit": {
+              "$ref": "#/$defs/Label"
+            },
+            "range": {
+              "type": "object",
+              "properties": {
+                "minimum": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                }
+              },
+              "required": ["minimum", "maximum"],
+              "additionalProperties": false
+            },
+            "columns": {
+              "minItems": 1,
+              "maxItems": 64,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Identifier"
+                  },
+                  "label": {
+                    "$ref": "#/$defs/Label"
+                  }
+                },
+                "required": ["id", "label"],
+                "additionalProperties": false
+              }
+            },
+            "rows": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Identifier"
+                  },
+                  "label": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "cells": {
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "column": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "disabled": {
+                              "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["measured", "stale"]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["id", "column", "state", "value"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "column": {
+                              "$ref": "#/$defs/Identifier"
+                            },
+                            "selected": {
+                              "type": "boolean"
+                            },
+                            "disabled": {
+                              "type": "boolean"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": ["missing", "paused", "error"]
+                            }
+                          },
+                          "required": ["id", "column", "state"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": ["id", "label", "cells"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "title",
+            "unit",
+            "range",
+            "columns",
+            "rows"
+          ],
+          "additionalProperties": false,
+          "description": "Show explicitly supplied measurements and unavailable states on a rectangular matrix."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
+              "const": "scatter"
+            },
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "event": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "xAxis": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "unit": {
+                  "$ref": "#/$defs/Label"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                }
+              },
+              "required": ["label", "minimum", "maximum"],
+              "additionalProperties": false
+            },
+            "yAxis": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "unit": {
+                  "$ref": "#/$defs/Label"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                }
+              },
+              "required": ["label", "minimum", "maximum"],
+              "additionalProperties": false
+            },
+            "points": {
+              "maxItems": 256,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Identifier"
+                  },
+                  "label": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["id", "label", "x", "y"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["id", "type", "title", "xAxis", "yAxis", "points"],
+          "additionalProperties": false,
+          "description": "Plot explicit observations on two finite quantitative axes."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
               "const": "text"
             },
             "value": {

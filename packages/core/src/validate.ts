@@ -113,6 +113,89 @@ const checkRowHierarchy = ({
   }
 };
 
+const checkScatter = ({
+  xAxis,
+  yAxis,
+  points
+}: Extract<StageNode, { type: "scatter" }>) => {
+  for (const axis of [xAxis, yAxis]) {
+    requireValid(
+      axis.maximum > axis.minimum &&
+        Number.isFinite(axis.maximum - axis.minimum),
+      "Invalid scatter domain."
+    );
+  }
+  unique(
+    points.map(({ id }) => id),
+    "scatter point id"
+  );
+  requireValid(
+    points.filter(({ selected }) => selected === true).length <= 1,
+    "Only one scatter point can be selected."
+  );
+  for (const { id, x, y } of points) {
+    requireValid(
+      x >= xAxis.minimum &&
+        x <= xAxis.maximum &&
+        y >= yAxis.minimum &&
+        y <= yAxis.maximum,
+      `Scatter point ${id} is outside its domain.`
+    );
+  }
+};
+
+const checkHeatmap = ({
+  range,
+  columns,
+  rows
+}: Extract<StageNode, { type: "heatmap" }>) => {
+  requireValid(
+    range.maximum > range.minimum &&
+      Number.isFinite(range.maximum - range.minimum),
+    "Invalid heatmap range."
+  );
+  const columnIds = new Set(columns.map(({ id }) => id));
+  requireValid(
+    columnIds.size === columns.length,
+    "Duplicate heatmap column id."
+  );
+  unique(
+    rows.map(({ id }) => id),
+    "heatmap row id"
+  );
+  unique(
+    rows.flatMap(({ cells }) => cells.map(({ id }) => id)),
+    "heatmap cell id"
+  );
+  let selected = 0;
+  for (const { id, cells } of rows) {
+    requireValid(
+      cells.length === columns.length,
+      `Incomplete heatmap row ${id}.`
+    );
+    unique(
+      cells.map(({ column }) => column),
+      "heatmap cell column"
+    );
+    for (const cell of cells) {
+      requireValid(
+        columnIds.has(cell.column),
+        `Unknown heatmap column ${cell.column}.`
+      );
+      if ("value" in cell) {
+        requireValid(
+          cell.value >= range.minimum && cell.value <= range.maximum,
+          `Heatmap cell ${cell.id} is outside the declared range.`
+        );
+      }
+      if (cell.selected === true) {
+        selected += 1;
+      }
+    }
+  }
+  requireValid(selected <= 1, "Only one heatmap cell can be selected.");
+};
+
 const checkTimeline = ({
   compact,
   points,
@@ -351,17 +434,21 @@ const checkLayout = (document: StageDocument) => {
     return true;
   };
 
-  const visit = (
-    node: StageNode,
-    conditional: boolean,
-    withinDialog: boolean
-  ) => {
+  const registerNode = (node: StageNode) => {
     requireValid(!ids.has(node.id), `Duplicate node id ${node.id}.`);
     ids.add(node.id);
     if ("event" in node && node.event !== undefined) {
       checkEvent(node.event);
     }
     checkCondition(node.when);
+  };
+
+  const visit = (
+    node: StageNode,
+    conditional: boolean,
+    withinDialog: boolean
+  ) => {
+    registerNode(node);
     switch (node.type) {
       case "group": {
         const modal = checkGroup(node, withinDialog);
@@ -395,6 +482,14 @@ const checkLayout = (document: StageDocument) => {
           node.points.map((point) => point.id),
           "point id"
         );
+        break;
+      }
+      case "scatter": {
+        checkScatter(node);
+        break;
+      }
+      case "heatmap": {
+        checkHeatmap(node);
         break;
       }
       case "timeline": {

@@ -1,8 +1,8 @@
 import { createDraft, parseStageDocument } from "@schema-stage/core";
-import type { StageEvent } from "@schema-stage/core";
+import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
-import { defineSchemaStage, topologyTable } from "@schema-stage/web";
+import { defineSchemaStage, topologyGraph } from "@schema-stage/web";
 import type {
   GridBlockSource,
   GridViewChange,
@@ -126,6 +126,111 @@ const timeRange = (
   }
 });
 
+const heatmapDocument = parseStageDocument({
+  ...stageDocument,
+  id: "measurement-matrix",
+  events: ["inspect-reading"],
+  layout: [
+    {
+      type: "heatmap",
+      id: "availability",
+      title: "Availability",
+      event: "inspect-reading",
+      unit: "%",
+      range: { minimum: 0, maximum: 100 },
+      columns: [
+        { id: "first", label: "First" },
+        { id: "second", label: "Second" }
+      ],
+      rows: [
+        {
+          id: "north",
+          label: "North",
+          cells: [
+            {
+              id: "zero",
+              column: "first",
+              state: "measured",
+              value: 0,
+              selected: true
+            },
+            { id: "missing", column: "second", state: "missing" }
+          ]
+        }
+      ]
+    }
+  ]
+});
+const acceptHeatmap = (document: StageDocument, event: StageEvent) => {
+  if (
+    document.id !== heatmapDocument.id ||
+    event.type !== "select" ||
+    event.event !== "inspect-reading"
+  ) {
+    return document;
+  }
+  return {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "heatmap" && node.id === event.source
+        ? {
+            ...node,
+            rows: node.rows.map((row) => ({
+              ...row,
+              cells: row.cells.map((cell) => ({
+                ...cell,
+                selected: cell.id === event.cell
+              }))
+            }))
+          }
+        : node
+    )
+  };
+};
+
+const scatterDocument = parseStageDocument({
+  ...stageDocument,
+  id: "scatter-records",
+  events: ["inspect-point"],
+  layout: [
+    {
+      type: "scatter",
+      id: "readings",
+      title: "Deviation",
+      event: "inspect-point",
+      xAxis: { label: "X", minimum: -10, maximum: 10 },
+      yAxis: { label: "Y", minimum: -10, maximum: 10 },
+      points: [
+        { id: "origin", label: "Origin", x: 0, y: 0, selected: true },
+        { id: "negative", label: "Negative", x: -4, y: -5 }
+      ]
+    }
+  ]
+});
+const acceptScatter = (document: StageDocument, event: StageEvent) => {
+  if (
+    document.id !== scatterDocument.id ||
+    event.type !== "point" ||
+    event.event !== "inspect-point"
+  ) {
+    return document;
+  }
+  return {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "scatter" && node.id === event.source
+        ? {
+            ...node,
+            points: node.points.map((point) => ({
+              ...point,
+              selected: point.id === event.point
+            }))
+          }
+        : node
+    )
+  };
+};
+
 const topologyDocument = parseStageDocument({
   ...stageDocument,
   id: "topology-records",
@@ -134,7 +239,7 @@ const topologyDocument = parseStageDocument({
 });
 
 const topologyMount = (output: HTMLOutputElement) =>
-  topologyTable({
+  topologyGraph({
     title: "Stock relationships",
     locale: "en",
     state: {
@@ -190,8 +295,21 @@ const element = document.createElement("schema-stage");
 element.options = { document: stageDocument, locale: "ko" };
 element.addEventListener("stage-event", (event) => {
   report(dom.output, event.detail);
+  if (event.detail.type === "point" && event.detail.event === "inspect-point") {
+    dom.output.value = JSON.stringify(event.detail);
+    element.options = {
+      ...element.options,
+      document: acceptScatter(
+        parseStageDocument(element.options.document),
+        event.detail
+      )
+    };
+  }
 });
 dom.target.append(element);
+document.querySelector("#dom-scatter")?.addEventListener("click", () => {
+  element.options = { document: scatterDocument, locale: "en" };
+});
 document.querySelector("#dom-topology")?.addEventListener("click", () => {
   element.options = {
     document: topologyDocument,
@@ -339,6 +457,26 @@ const ReactConsumer = () => {
       },
       "Select React source blocks"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(heatmapDocument);
+        }
+      },
+      "Select React heatmap"
+    ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(scatterDocument);
+        }
+      },
+      "Select React scatter"
+    ),
     createElement(ReactStage, {
       gridBlocks: stockBlocks,
       timelineRange: timeRange(interval, setInterval, react.output),
@@ -361,6 +499,14 @@ const ReactConsumer = () => {
       onDraftChange: setDraft,
       onEvent: (event: StageEvent) => {
         report(react.output, event);
+        if (event.type === "point" && event.event === "inspect-point") {
+          react.output.value = JSON.stringify(event);
+          setDocument((previous) => acceptScatter(previous, event));
+        }
+        if (event.type === "select" && event.event === "inspect-reading") {
+          react.output.value = JSON.stringify(event);
+          setDocument((previous) => acceptHeatmap(previous, event));
+        }
       }
     })
   );
@@ -463,6 +609,20 @@ const app = createApp({
         },
         onStageEvent: (event) => {
           report(vue.output, event.detail);
+          if (
+            event.detail.type === "point" &&
+            event.detail.event === "inspect-point"
+          ) {
+            vue.output.value = JSON.stringify(event.detail);
+            vueDocument.value = acceptScatter(vueDocument.value, event.detail);
+          }
+          if (
+            event.detail.type === "select" &&
+            event.detail.event === "inspect-reading"
+          ) {
+            vue.output.value = JSON.stringify(event.detail);
+            vueDocument.value = acceptHeatmap(vueDocument.value, event.detail);
+          }
         },
         slotDocumentId:
           vueDocument.value.id === topologyDocument.id
@@ -475,6 +635,12 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-scatter")?.addEventListener("click", () => {
+  vueDocument.value = scatterDocument;
+});
+document.querySelector("#vue-heatmap")?.addEventListener("click", () => {
+  vueDocument.value = heatmapDocument;
+});
 document.querySelector("#vue-blocks")?.addEventListener("click", () => {
   vueDocument.value = blocksDocument;
 });

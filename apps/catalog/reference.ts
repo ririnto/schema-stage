@@ -86,6 +86,20 @@ const en = {
     "Keyboard and pointer selection; controls for sorting, filtering, paging, hierarchy and column layout.",
     "Own source data and remote queries, editing, permission-scoped clipboard and workbook export, saved views, and layout policies; handle row actions."
   ],
+  scatter: [
+    "scatter",
+    "Plot explicit quantitative observations against two declared axes.",
+    "Signed observations, overlapping counts, selected and disabled points, empty and read-only views.",
+    "Pointer markers and native coordinate table; overlap exposes members without selecting one.",
+    "Provide domains, units and stable observation IDs; accept selection by returning the document."
+  ],
+  heatmap: [
+    "heatmap",
+    "Compare a rectangular matrix of explicitly supplied numeric readings.",
+    "Measured zero, stale last value, missing, paused, error, empty matrix, selection and disabled cells, declared numerical range.",
+    "Native semantic table or keyboard-navigable selectable grid, local scrolling and stable row and column headers.",
+    "Supply complete authorized cells and units; authorize selection, aggregate measurements and supply accepted state."
+  ],
   chart: [
     "chart",
     "Compare selectable quantitative columns.",
@@ -103,8 +117,8 @@ const en = {
   form: [
     "form",
     "Collect schema-directed values before submission.",
-    "Scalar text, numeric and boolean fields, choices, multiline notes, date-time, disabled and required fields, validation and changed-document review.",
-    "Native labeled inputs, reset and keyboard submission; errors and review remain visible.",
+    "Scalar text, numeric and boolean fields, single and multiple choices, multiline notes, date-time, conditional visibility, disabled and required fields, validation and changed-document review. The state gallery shows independent component specimens and a live composed form.",
+    "Native labeled inputs, real focus and reset, keyboard submission and validation feedback; disabled values are excluded from submission (not a read-only value contract).",
     "Supply schema and business rules; persist only validated authorized submissions."
   ],
   slot: [
@@ -115,10 +129,10 @@ const en = {
     "Register trusted content by document and slot IDs; release resources on unmount."
   ],
   topology: [
-    "host slot · topologyTable",
+    "host slot · topologyGraph / topologyTable",
     "Inspect directed relationships at explicit semantic hierarchy levels.",
-    "Overview to detailed nodes, separate configured and observed connections, original member IDs, loading, error and empty states.",
-    "Native keyboard depth controls and selection evidence; no accelerated planar renderer selected.",
+    "Overview to detailed nodes, directed native graph, configured and observed connections, internal loops, original member IDs, table-only and dense fallback, loading, error and empty states.",
+    "Shared pointer graph selection and native keyboard depth and evidence tables. Bounded SVG baseline; no accelerated planar renderer selected.",
     "Supply authorized nodes, hierarchy and edges; interpret selection, measurements and actions."
   ],
   spatial: [
@@ -208,6 +222,20 @@ const ko: Record<keyof typeof en, Reference> = {
     "키보드와 포인터 선택, 정렬·검색·페이지·계층·열 구성 조작.",
     "원본 데이터와 원격 질의, 편집, 권한 기반 클립보드와 통합 문서 내보내기, 저장된 보기 및 레이아웃 정책을 관리하고 행 동작을 처리합니다."
   ],
+  scatter: [
+    "scatter",
+    "두 수치 축에 명시적인 관측값을 표시합니다.",
+    "부호 있는 관측값, 겹침 수, 선택 및 비활성화, 빈 상태와 읽기 전용 보기.",
+    "표시점과 좌표 표를 사용하며 겹친 관측값을 임의로 선택하지 않습니다.",
+    "축 범위와 단위 및 안정적인 ID를 제공하고 문서를 반환하여 선택을 승인합니다."
+  ],
+  heatmap: [
+    "heatmap",
+    "명시적으로 제공된 수치의 직사각형 행렬을 비교합니다.",
+    "측정된 0, 오래된 값, 누락, 일시 중단, 오류, 빈 행렬, 선택 및 비활성 셀, 지정된 수치 범위.",
+    "기본 의미 표 또는 키보드로 탐색 가능한 선택 그리드, 내부 스크롤, 안정적인 행·열 제목.",
+    "권한이 있는 모든 셀과 단위를 제공하고 선택을 승인하며 측정값을 집계합니다."
+  ],
   chart: [
     "chart",
     "선택 가능한 수치 막대그래프를 비교합니다.",
@@ -225,8 +253,8 @@ const ko: Record<keyof typeof en, Reference> = {
   form: [
     "form",
     "제출 전 스키마에 따라 값을 입력합니다.",
-    "문자열, 숫자, 불리언, 선택, 여러 줄 텍스트, 날짜·시간, 비활성화, 필수, 검증 및 문서 변경 검토.",
-    "레이블이 연결된 기본 입력, 초기화, 키보드 제출, 오류와 변경 검토.",
+    "문자열, 숫자, 불리언, 단일·다중 선택, 여러 줄 텍스트, 날짜·시간, 조건부 표시, 비활성화, 필수, 검증 및 문서 변경 검토. 상태 갤러리는 독립적인 컴포넌트와 실제 조작 가능한 구성 예제를 보여 줍니다.",
+    "레이블이 연결된 기본 입력, 실제 초점과 초기화, 키보드 제출, 검증 결과를 확인합니다. 비활성 값은 제출에서 제외되며 읽기 전용 값 규약과 다릅니다.",
     "스키마와 업무 규칙을 제공하고 권한 및 검증을 확인한 제출만 저장합니다."
   ],
   slot: [
@@ -237,10 +265,10 @@ const ko: Record<keyof typeof en, Reference> = {
     "문서 및 슬롯 ID로 콘텐츠를 등록하고 언마운트 시 자원을 해제합니다."
   ],
   topology: [
-    "host slot · topologyTable",
+    "host slot · topologyGraph / topologyTable",
     "의미 계층별 방향 관계를 확인합니다.",
-    "전체 개요부터 상세 노드, 설정·관측 연결 구분, 원본 ID, 로딩·오류·빈 상태.",
-    "키보드 상세 수준 조작과 선택 증거 확인. 가속 평면 렌더러는 선정하지 않았습니다.",
+    "전체 개요부터 상세 노드, 방향 그래프, 설정·관측 연결 구분, 내부 루프, 원본 ID, 표 전용 및 밀집 범위 대체 보기, 로딩·오류·빈 상태.",
+    "그래프 포인터 선택과 기본 키보드 상세 조작 및 증거 표를 공유합니다. 제한된 SVG 기준 구현이며 가속 평면 렌더러는 선정하지 않았습니다.",
     "권한이 있는 노드, 계층, 연결을 제공하고 선택, 측정 및 동작을 해석합니다."
   ],
   spatial: [

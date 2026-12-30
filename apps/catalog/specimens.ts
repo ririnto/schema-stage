@@ -8,14 +8,21 @@ import filtered from "../../examples/filtered.json" with { type: "json" };
 import matrix from "../../examples/matrix.json" with { type: "json" };
 import notes from "../../examples/notes.json" with { type: "json" };
 import schedule from "../../examples/schedule.json" with { type: "json" };
-import {
-  shipmentDocument,
-  shipmentHierarchyDocument,
-  shipmentPivotDocument
-} from "../../examples/shipments.ts";
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
-import { locale, messages } from "./locale.ts";
+import { formGallery, formMessages } from "./form-specimens.ts";
+import {
+  heatmapDocument,
+  staticHeatmapDocument,
+  emptyHeatmapDocument
+} from "./heatmap.ts";
+import { messages } from "./locale.ts";
+import {
+  scatterDocument,
+  staticScatterDocument,
+  emptyScatterDocument
+} from "./scatter.ts";
+import { shipmentVariants } from "./shipments.ts";
 import { spatialDocument } from "./spatial.ts";
 import { topologyVariants } from "./topology.ts";
 
@@ -74,52 +81,6 @@ const link = view("navigation", [], {
 });
 const table = example(records, "table", "with-rows");
 
-const shipments = shipmentDocument(locale);
-const shipmentRange = shipmentDocument(locale, { cellRange: true });
-const shipmentHierarchy = shipmentHierarchyDocument(locale);
-const paginatedShipments: StageDocument = {
-  ...shipmentRange,
-  id: "shipments-page",
-  layout: shipmentRange.layout.map((node) =>
-    node.type === "table"
-      ? { ...node, dataGrid: { pageSize: 20, cellRange: true } }
-      : node
-  )
-};
-export const blockShipments: StageDocument = {
-  ...paginatedShipments,
-  id: "shipments-blocks",
-  layout: paginatedShipments.layout.map((node) =>
-    node.type === "table" ? { ...node, rows: [] } : node
-  )
-};
-export const savedViewShipments: StageDocument = {
-  ...paginatedShipments,
-  id: "shipments-view"
-};
-export const clipboardSpecimens = new Set([
-  shipmentRange,
-  shipmentHierarchy,
-  paginatedShipments
-]);
-export const prioritizedShipments: StageDocument = {
-  ...shipments,
-  layout: shipments.layout.map((node) =>
-    node.type === "table"
-      ? {
-          ...node,
-          dataGrid: {
-            columns: [
-              { id: "shipment" },
-              { id: "destination", minWidth: 228 },
-              { id: "cartons", minWidth: 96 }
-            ]
-          }
-        }
-      : node
-  )
-};
-
 export const controlledTimeline = {
   ...parseStageDocument(timeline),
   id: "controlled-timeline"
@@ -135,7 +96,10 @@ const slot = view("host-slot", [], {
   fallback: messages.slotFallback
 });
 
+export type ComponentFamily = keyof typeof messages.families;
+
 interface CatalogSpecimen {
+  family: ComponentFamily;
   id: string;
   label: string;
   variants: [[string, StageDocument], ...[string, StageDocument][]];
@@ -144,6 +108,7 @@ interface CatalogSpecimen {
 export const specimens: CatalogSpecimen[] = [
   {
     id: "text",
+    family: "layout",
     label: messages.text,
     variants: [
       [messages.heading, example(atlas, "text", "heading")],
@@ -160,6 +125,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "group",
+    family: "layout",
     label: messages.group,
     variants: [
       [messages.columns, example(atlas, "group", "columns")],
@@ -248,11 +214,13 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "metric",
+    family: "feedback",
     label: messages.metric,
     variants: [[messages.bound, example(atlas, "metric", "metric")]]
   },
   {
     id: "status",
+    family: "feedback",
     label: messages.status,
     variants: [
       [
@@ -279,6 +247,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "progress",
+    family: "feedback",
     label: messages.progress,
     variants: [
       [
@@ -324,6 +293,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "link",
+    family: "actions",
     label: messages.link,
     variants: [
       [messages.approved, link],
@@ -332,11 +302,13 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "theme",
+    family: "layout",
     label: messages.theme,
     variants: [[messages.themeModes, example(atlas, "theme", "theme")]]
   },
   {
     id: "button",
+    family: "actions",
     label: messages.button,
     variants: [
       [messages.action, example(atlas, "button", "action")],
@@ -355,6 +327,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "grid",
+    family: "data",
     label: messages.grid,
     variants: [
       [messages.matrix, example(atlas, "grid", "matrix-grid")],
@@ -363,6 +336,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "table",
+    family: "data",
     label: messages.table,
     variants: [
       [messages.rows, table],
@@ -380,27 +354,39 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "data-grid",
+    family: "data",
     label: messages.dataGrid,
+    variants: shipmentVariants
+  },
+  {
+    id: "scatter",
+    family: "visualization",
+    label: messages.scatter,
     variants: [
-      [messages.shipments, shipments],
-      [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
-      [messages.shipmentHierarchy, shipmentHierarchy],
-      [messages.shipmentRange, shipmentRange],
-      [messages.paginatedShipments, paginatedShipments],
-      [messages.blockShipments, blockShipments],
-      [messages.savedViewShipments, savedViewShipments],
-      [messages.pivotedShipments, shipmentPivotDocument(locale)],
-      [messages.priorityColumns, prioritizedShipments],
-      [messages.empty, shipmentDocument(locale, { rows: [] })]
+      [messages.scatterSelectable, scatterDocument],
+      [messages.scatterStatic, staticScatterDocument],
+      [messages.empty, emptyScatterDocument]
+    ]
+  },
+  {
+    id: "heatmap",
+    family: "visualization",
+    label: messages.heatmap,
+    variants: [
+      [messages.heatmapReadings, heatmapDocument],
+      [messages.heatmapStatic, staticHeatmapDocument],
+      [messages.empty, emptyHeatmapDocument]
     ]
   },
   {
     id: "chart",
+    family: "visualization",
     label: messages.chart,
     variants: [[messages.selectable, example(atlas, "chart", "columns-chart")]]
   },
   {
     id: "timeline",
+    family: "visualization",
     label: messages.timeline,
     variants: [
       [messages.full, parseStageDocument(timeline)],
@@ -411,18 +397,31 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "form",
+    family: "actions",
     label: messages.form,
     variants: [
+      [formMessages.gallery, formGallery],
       [messages.scalar, parseStageDocument(controls)],
       [messages.choices, parseStageDocument(choices)],
       [messages.notes, parseStageDocument(notes)],
       [messages.localTime, parseStageDocument(schedule)]
     ]
   },
-  { id: "slot", label: messages.slot, variants: [[messages.fallback, slot]] },
-  { id: "topology", label: messages.topology, variants: topologyVariants },
+  {
+    id: "slot",
+    family: "integration",
+    label: messages.slot,
+    variants: [[messages.fallback, slot]]
+  },
+  {
+    id: "topology",
+    family: "visualization",
+    label: messages.topology,
+    variants: topologyVariants
+  },
   {
     id: "spatial",
+    family: "visualization",
     label: messages.spatial,
     variants: [[messages.terrain, spatialDocument]]
   }

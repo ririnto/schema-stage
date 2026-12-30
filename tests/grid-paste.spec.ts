@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { parseStageDocument } from "@schema-stage/core";
 
 const paste = async (page: Page, text: string) => {
   await page.evaluate(async (value) => {
@@ -44,6 +45,18 @@ test("previews sorted and filtered carton updates and applies them atomically", 
   await expect(grid.locator("td[data-range-column=cartons]")).toHaveText("91");
   await page.getByRole("searchbox", { name: "Filter rows" }).fill(second ?? "");
   await expect(grid.locator("td[data-range-column=cartons]")).toHaveText("92");
+  await page.getByText("Stage document", { exact: true }).click();
+  const source = parseStageDocument(
+    JSON.parse((await page.locator("#source").textContent()) ?? "null")
+  );
+  const table = source.layout.find((node) => node.type === "table");
+  const column = table?.columns.findIndex(({ id }) => id === "cartons") ?? -1;
+  expect(
+    table?.rows.find(({ id }) => id === first)?.cells[column]
+  ).toMatchObject({ value: 91 });
+  expect(
+    table?.rows.find(({ id }) => id === second)?.cells[column]
+  ).toMatchObject({ value: 92 });
 });
 
 test("rejects unauthorized columns, invalid batches, stale projections, and cancellation", async ({

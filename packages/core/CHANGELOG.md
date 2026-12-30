@@ -1,5 +1,28 @@
 # @schema-stage/core
 
+## 0.17.1
+
+### Patch Changes
+
+- 150b56b: Publish the previously reviewed 0.17.0 functionality for the first time after correcting the read-only release preflight for inactive npm staging history. The 0.17.0 tag did not publish any packages.
+
+## 0.17.0
+
+### Minor Changes
+
+- cab45f0: Add a native heatmap with explicit measured, stale, missing, paused and error cells, bounded ranges and optional host-controlled selection.
+- fc6e9cb: Add a host-controlled modal group variant using native dialog focus and dismissal semantics, with explicit close requests and an accessible title.
+- 2de4ce5: Support host-controlled contextual nonmodal popover groups with native top-layer behavior, requested dismissal and accessible inline fallback.
+- 36a5683: Add a native accessible progress component with a determinate percentage or indeterminate state and optional annotation.
+- 07516b9: Provide renderer-neutral semantic topology projection and a keyboard-accessible trusted slot for directed connection evidence at explicit hierarchy levels.
+- 12f279d: Add opt-in contiguous cell range selection to source data grids, with keyboard and pointer interaction across the displayed rows and columns.
+- db82674: Support single-column grouping with typed row counts and numeric sums over filtered data-grid rows.
+- f2b204e: Add a declarative row hierarchy to operational data grids with virtualized treegrid navigation, sibling sorting, and filtered ancestor paths.
+- 9c5af6b: Allow a data-grid document to prioritize columns by ID and provide minimum widths without reordering row cells in the document.
+- 3cf05ac: Add an opt-in data grid mode for declarative tables with a virtual row window, case-insensitive filtering, column visibility, and typed sorting. Row actions and display bindings use the existing Schema Stage contract.
+- 3057681: Support optional flat source-grid row pagination with stable row identities, current-page range interaction, and absolute accessible row positions.
+- 7d8c9a2: Add a read-only data grid pivot for typed row and column dimensions, filtered counts or sums, and totals.
+
 ## 0.16.0
 
 No changes in this release.

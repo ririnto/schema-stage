@@ -1,5 +1,50 @@
 # @schema-stage/react
 
+## 0.17.1
+
+### Patch Changes
+
+- 150b56b: Publish the previously reviewed 0.17.0 functionality for the first time after correcting the read-only release preflight for inactive npm staging history. The 0.17.0 tag did not publish any packages.
+- Updated dependencies [150b56b]
+  - @schema-stage/core@0.17.1
+  - @schema-stage/web@0.17.1
+
+## 0.17.0
+
+### Minor Changes
+
+- bb2b4c0: Support host-loaded paginated source blocks with exact version and request ownership, cancellation, validated complete rows, and explicit loading and retry states.
+- 89b88fa: Allow consumers to control flat source-grid search, sort, and column visibility using accepted view state and typed change requests.
+- 1c13a9a: Add permission-scoped local flat-grid XLSX export of the full filtered and sorted view, preserving spreadsheet primitive types and literal text without exporting hidden columns or partial remote rows.
+- a896be1: Allow hosts to accept a timeline sample interval with native keyboard endpoint controls and elapsed-time range highlighting independent of the reading cursor.
+
+### Patch Changes
+
+- Updated dependencies [bb2b4c0]
+- Updated dependencies [f822d44]
+- Updated dependencies [3dafa94]
+- Updated dependencies [daad51d]
+- Updated dependencies [f1d75bb]
+- Updated dependencies [6f7d77a]
+- Updated dependencies [cab45f0]
+- Updated dependencies [89b88fa]
+- Updated dependencies [fc6e9cb]
+- Updated dependencies [2de4ce5]
+- Updated dependencies [1c13a9a]
+- Updated dependencies [36a5683]
+- Updated dependencies [07516b9]
+- Updated dependencies [12f279d]
+- Updated dependencies [db82674]
+- Updated dependencies [f2b204e]
+- Updated dependencies [9c5af6b]
+- Updated dependencies [3cf05ac]
+- Updated dependencies [3057681]
+- Updated dependencies [a896be1]
+- Updated dependencies [9c66fd7]
+- Updated dependencies [7d8c9a2]
+  - @schema-stage/web@0.17.0
+  - @schema-stage/core@0.17.0
+
 ## 0.16.0
 
 ### Minor Changes

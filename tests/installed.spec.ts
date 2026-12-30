@@ -129,7 +129,10 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="dom-topology">Select DOM topology</button>
       <button type="button" id="vue-topology">Select Vue topology</button>
       <button type="button" id="vue-timeline">Select Vue timeline interval</button>
-      <button type="button" id="vue-blocks">Select Vue source blocks</button>`);
+      <button type="button" id="vue-blocks">Select Vue source blocks</button>
+      <button type="button" id="dom-scatter">Select DOM scatter</button>
+      <button type="button" id="vue-scatter">Select Vue scatter</button>
+      <button type="button" id="vue-heatmap">Select Vue heatmap</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -144,6 +147,12 @@ test("submits installed DOM, React and Vue forms and releases slots during navig
     const section = page.getByRole("region", { name: host });
     const subject = section.getByRole("textbox", { name: /Subject/u });
     await expect(subject).toHaveValue("Initial record");
+    const subjectBounds = await subject.boundingBox();
+    const submitBounds = await section
+      .getByRole("button", { name: "Save" })
+      .boundingBox();
+    expect(subjectBounds?.height).toBeGreaterThanOrEqual(44);
+    expect(submitBounds?.height).toBeGreaterThanOrEqual(44);
     await subject.fill(host);
     await subject.press("Enter");
     await expect(section.getByRole("status")).toHaveText(
@@ -487,12 +496,18 @@ for (const consumer of ["DOM", "React", "Vue"]) {
       .click();
     const host = page.getByRole("region", { name: `${consumer} consumer` });
     const nodes = host.getByRole("table", { name: "Topology nodes" });
+    const graph = host.getByRole("region", { name: "Directed graph" });
+    await expect(graph.locator('[data-graph-node="stock"]')).toHaveAttribute(
+      "data-selected",
+      "true"
+    );
     await expect(nodes.getByRole("button", { name: "Stock" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
     await host.getByRole("button", { name: "Less detail" }).press("Enter");
     await expect(nodes.getByRole("button", { name: "Stock" })).toHaveCount(0);
+    await expect(graph.locator('[data-graph-node="stock"]')).toHaveCount(0);
     await expect(host.locator("output")).toHaveText(
       '{"depth":0,"selection":null}'
     );
@@ -502,6 +517,12 @@ for (const consumer of ["DOM", "React", "Vue"]) {
     await route.press("Space");
     await expect(route).toBeFocused();
     await expect(route).toHaveAttribute("aria-pressed", "true");
+    const edge = JSON.stringify(["warehouse", "delivery", "configured"]);
+    await expect(
+      graph
+        .locator(`path[data-graph-edge=${JSON.stringify(edge)}]`)
+        .locator("..")
+    ).toHaveAttribute("data-selected", "true");
     await expect(
       host.getByRole("region", { name: "Selection evidence" })
     ).toContainText("route");
@@ -565,5 +586,58 @@ for (const consumer of ["React", "Vue"]) {
     await expect(
       host.getByRole("searchbox", { name: "Filter rows" })
     ).toHaveCount(0);
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`accepts heatmap cell identity through installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} heatmap` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Availability" });
+    const zero = grid.getByRole("button", {
+      name: "North, First, 0 %, Measured"
+    });
+    const missing = grid.getByRole("button", {
+      name: "North, Second, Missing"
+    });
+    await expect(zero.locator("..")).toHaveAttribute("aria-selected", "true");
+    await zero.focus();
+    await zero.press("ArrowRight");
+    await expect(missing).toBeFocused();
+    await missing.press("Enter");
+    await expect(host.locator("output")).toHaveText(
+      '{"type":"select","event":"inspect-reading","cell":"missing","source":"availability"}'
+    );
+    await expect(missing.locator("..")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(zero.locator("..")).toHaveAttribute("aria-selected", "false");
+    await expect(grid.locator('button[tabindex="0"]')).toHaveCount(1);
+  });
+}
+
+for (const consumer of ["DOM", "React", "Vue"]) {
+  test(`accepts scatter point identity through installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} scatter` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const table = host.getByRole("table", { name: "Exact coordinates" });
+    const origin = table.getByRole("button", { name: /Select Origin,/u });
+    const negative = table.getByRole("button", { name: /Select Negative,/u });
+    await expect(origin).toHaveAttribute("aria-pressed", "true");
+    await negative.press("Enter");
+    await expect(host.locator("output")).toHaveText(
+      '{"type":"point","event":"inspect-point","source":"readings","point":"negative"}'
+    );
+    await expect(negative).toHaveAttribute("aria-pressed", "true");
+    await expect(origin).toHaveAttribute("aria-pressed", "false");
   });
 }

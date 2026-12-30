@@ -1,5 +1,5 @@
 import type { StageDocument, TopologyData } from "@schema-stage/core";
-import { topologyTable } from "@schema-stage/web";
+import { topologyGraph, topologyTable } from "@schema-stage/web";
 import type {
   SchemaStageOptions,
   TopologyTableOptions,
@@ -52,19 +52,68 @@ const graph: TopologyData = {
   ]
 };
 
-const states: readonly [string, TopologyTableOptions["state"]][] = [
-  [messages.relationships, { status: "ready", data: graph }],
-  [messages.empty, { status: "ready", data: { nodes: [], edges: [] } }],
-  [messages.loading, { status: "loading" }],
-  [messages.failed, { status: "error" }]
+const states: readonly [string, TopologyTableOptions["state"], boolean][] = [
+  [messages.relationships, { status: "ready", data: graph }, true],
+  [messages.topologyTableOnly, { status: "ready", data: graph }, false],
+  [
+    messages.topologyLayered,
+    {
+      status: "ready",
+      data: {
+        nodes: [
+          { id: "root", label: messages.northSite },
+          { id: "group", label: messages.sensors, parent: "root" },
+          { id: "sensor", label: messages.sensorA, parent: "group" }
+        ],
+        edges: [
+          {
+            id: "root-group",
+            source: "root",
+            target: "group",
+            kind: "configured"
+          },
+          {
+            id: "root-sensor",
+            source: "root",
+            target: "sensor",
+            kind: "configured"
+          },
+          {
+            id: "group-sensor",
+            source: "group",
+            target: "sensor",
+            kind: "configured"
+          }
+        ]
+      }
+    },
+    true
+  ],
+  [
+    messages.topologyDense,
+    {
+      status: "ready",
+      data: {
+        nodes: Array.from({ length: 25 }, (_, index) => ({
+          id: `sensor-${index + 1}`,
+          label: `${messages.sensors} ${index + 1}`
+        })),
+        edges: []
+      }
+    },
+    true
+  ],
+  [messages.empty, { status: "ready", data: { nodes: [], edges: [] } }, true],
+  [messages.loading, { status: "loading" }, true],
+  [messages.failed, { status: "error" }, true]
 ];
 
 const slot = "relationships";
 const documents = states.map(
   (
-    [label, state],
+    [label, state, preview],
     index
-  ): [string, StageDocument, TopologyTableOptions["state"]] => [
+  ): [string, StageDocument, TopologyTableOptions["state"], boolean] => [
     label,
     {
       id: `topology-${index}`,
@@ -79,7 +128,8 @@ const documents = states.map(
       data: {},
       layout: [{ type: "slot", id: slot, fallback: messages.relationships }]
     },
-    state
+    state,
+    preview
   ]
 );
 
@@ -101,12 +151,13 @@ export const topologySlots = (
   if (!specimen) {
     return undefined;
   }
+  const mount = specimen[3] ? topologyGraph : topologyTable;
   return {
     documentId: document.id,
     content: new Map([
       [
         slot,
-        topologyTable({
+        mount({
           title: messages.relationships,
           locale,
           state: specimen[2],

@@ -49,6 +49,7 @@ const checkUpload = (upload: Upload, run: Run, checks: Map<string, Job>) => {
 
 export const selectArtifact = (run: Run, jobs: Job[], uploads: Upload[]) => {
   const checks = new Map<string, Job>();
+  let latest: Job | undefined;
   for (const job of jobs.filter(({ name }) => name === "check")) {
     strictEqual(String(job.run_id), run.id);
     strictEqual(job.head_sha, run.sha);
@@ -61,8 +62,10 @@ export const selectArtifact = (run: Run, jobs: Job[], uploads: Upload[]) => {
     const name = `packages-${job.run_attempt}`;
     ok(!checks.has(name), "Duplicate check job");
     checks.set(name, job);
+    if (latest === undefined || job.run_attempt > latest.run_attempt) {
+      latest = job;
+    }
   }
-  const latest = checks.get(`packages-${run.attempt}`);
   ok(latest?.conclusion === "success", "Missing successful check");
   strictEqual(new Set(uploads.map(({ id }) => id)).size, uploads.length);
   strictEqual(new Set(uploads.map(({ name }) => name)).size, uploads.length);
