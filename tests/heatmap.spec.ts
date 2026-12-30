@@ -67,7 +67,7 @@ test("shows explicit data states and moves a single focus without selecting unti
     name: "Sensor availability by interval"
   });
   await expect(
-    table.getByRole("cell", { name: /0 % Measured/u })
+    table.getByRole("cell", { name: "0 % Measured", exact: true })
   ).toBeVisible();
   await expect(table.getByRole("button")).toHaveCount(0);
   await variants.selectOption({ label: "Empty" });
