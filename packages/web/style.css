@@ -1765,19 +1765,27 @@ schema-stage[hidden] {
   gap: var(--stage-space-3);
 }
 
-.stage-topology :is(.stage-topology-tools, table) button {
+.schema-stage .stage-topology :is(.stage-topology-tools, table) button {
+  inline-size: max-content;
+  min-inline-size: var(--stage-target);
+  max-inline-size: none;
+  min-block-size: var(--stage-target);
   padding-inline: var(--stage-space-4);
   border: 1px solid var(--stage-control-line);
+  background: var(--stage-surface);
   color: var(--stage-ink);
+  white-space: nowrap;
 }
 
-.stage-topology button[aria-pressed="true"] {
+.schema-stage .stage-topology table button[aria-pressed="true"] {
   border-color: var(--stage-accent);
   background: var(--stage-fill);
   color: var(--stage-ink);
+  font-weight: 700;
 }
 
 .stage-topology-table {
+  min-inline-size: 0;
   overflow-x: auto;
 }
 
@@ -2079,5 +2087,180 @@ schema-stage[hidden] {
 @media (forced-colors: active) {
   .stage-heatmap td[data-selected] {
     border: 2px solid Highlight;
+  }
+}
+
+.stage-topology-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--stage-space-4);
+}
+
+@container (min-width: 48rem) {
+  .stage-topology-visual {
+    grid-template-columns: minmax(0, 3fr) minmax(10rem, 1fr);
+    align-items: start;
+  }
+}
+
+.stage-topology-graph {
+  display: grid;
+  gap: var(--stage-space-3);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.stage-topology-graph figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stage-space-3);
+  font-weight: 650;
+}
+
+.stage-topology-graph figcaption small {
+  inline-size: 100%;
+  color: var(--stage-muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.stage-topology-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stage-space-3);
+  font-size: 0.8rem;
+  color: var(--stage-muted);
+}
+
+.stage-topology-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stage-space-2);
+}
+
+.stage-topology-legend > span::before {
+  content: "";
+  inline-size: 1.5rem;
+  border-block-start: 2px solid var(--stage-accent);
+}
+
+.stage-topology-legend > span[data-kind="configured"]::before {
+  border-block-start: 2px dashed var(--stage-muted);
+}
+
+.stage-topology-graph-scroll {
+  max-block-size: min(72dvh, 42rem);
+  overflow: auto;
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+  background: var(--stage-page);
+}
+
+.stage-topology-graph-scroll:focus-visible {
+  outline: 3px solid var(--stage-accent);
+  outline-offset: 2px;
+}
+
+.stage-topology-graph-scroll svg {
+  display: block;
+  max-inline-size: none;
+  margin-inline: auto;
+  font: inherit;
+}
+
+.stage-topology-graph-node {
+  cursor: pointer;
+}
+
+.stage-topology-graph-node rect {
+  fill: var(--stage-surface);
+  stroke: var(--stage-control-line);
+  stroke-width: 1.5;
+}
+
+.stage-topology-graph-node text {
+  fill: var(--stage-ink);
+  font-weight: 650;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.stage-topology-graph-node .stage-topology-node-members {
+  font-size: 11px;
+  font-weight: 400;
+  fill: var(--stage-muted);
+}
+
+.stage-topology-graph-node[data-selected] rect,
+.stage-topology-graph-node:hover rect {
+  stroke: var(--stage-accent);
+  stroke-width: 3;
+}
+
+.stage-topology-graph-node[data-selected] rect {
+  fill: var(--stage-fill);
+}
+
+.stage-topology-edge-line {
+  fill: none;
+  stroke: var(--stage-accent);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.stage-topology-edge[data-kind="configured"] .stage-topology-edge-line {
+  stroke: var(--stage-muted);
+  stroke-dasharray: 5 4;
+}
+
+.stage-topology-edge[data-selected] .stage-topology-edge-line,
+.stage-topology-edge:hover .stage-topology-edge-line {
+  stroke: var(--stage-accent);
+  stroke-width: 4;
+}
+
+.stage-topology-arrow {
+  fill: var(--stage-accent);
+}
+
+.stage-topology-arrow[data-kind="configured"] {
+  fill: var(--stage-muted);
+}
+
+.stage-topology-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .schema-stage .stage-topology table button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+
+  .stage-topology-graph-node rect {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .stage-topology-graph-node[data-selected] rect,
+  .stage-topology-edge[data-selected] .stage-topology-edge-line {
+    stroke: Highlight;
+  }
+
+  .stage-topology-graph-node text {
+    fill: CanvasText;
+  }
+
+  .stage-topology-edge-line {
+    stroke: CanvasText;
+  }
+
+  .stage-topology-arrow {
+    fill: CanvasText;
   }
 }

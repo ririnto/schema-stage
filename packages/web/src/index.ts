@@ -783,7 +783,7 @@ export const defineSchemaStage = (): void => {
   );
 };
 
-export { topologyTable } from "./topology-table.js";
+export { topologyGraph, topologyTable } from "./topology-table.js";
 export type {
   TopologySelection,
   TopologySelectionIdentity,

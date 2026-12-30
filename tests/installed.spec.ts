@@ -494,12 +494,18 @@ for (const consumer of ["DOM", "React", "Vue"]) {
       .click();
     const host = page.getByRole("region", { name: `${consumer} consumer` });
     const nodes = host.getByRole("table", { name: "Topology nodes" });
+    const graph = host.getByRole("region", { name: "Directed graph" });
+    await expect(graph.locator('[data-graph-node="stock"]')).toHaveAttribute(
+      "data-selected",
+      "true"
+    );
     await expect(nodes.getByRole("button", { name: "Stock" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
     await host.getByRole("button", { name: "Less detail" }).press("Enter");
     await expect(nodes.getByRole("button", { name: "Stock" })).toHaveCount(0);
+    await expect(graph.locator('[data-graph-node="stock"]')).toHaveCount(0);
     await expect(host.locator("output")).toHaveText(
       '{"depth":0,"selection":null}'
     );
@@ -509,6 +515,12 @@ for (const consumer of ["DOM", "React", "Vue"]) {
     await route.press("Space");
     await expect(route).toBeFocused();
     await expect(route).toHaveAttribute("aria-pressed", "true");
+    const edge = JSON.stringify(["warehouse", "delivery", "configured"]);
+    await expect(
+      graph
+        .locator(`path[data-graph-edge=${JSON.stringify(edge)}]`)
+        .locator("..")
+    ).toHaveAttribute("data-selected", "true");
     await expect(
       host.getByRole("region", { name: "Selection evidence" })
     ).toContainText("route");
