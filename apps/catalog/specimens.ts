@@ -8,11 +8,6 @@ import filtered from "../../examples/filtered.json" with { type: "json" };
 import matrix from "../../examples/matrix.json" with { type: "json" };
 import notes from "../../examples/notes.json" with { type: "json" };
 import schedule from "../../examples/schedule.json" with { type: "json" };
-import {
-  shipmentDocument,
-  shipmentHierarchyDocument,
-  shipmentPivotDocument
-} from "../../examples/shipments.ts";
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
 import { formGallery, formMessages } from "./form-specimens.ts";
@@ -21,7 +16,8 @@ import {
   staticHeatmapDocument,
   emptyHeatmapDocument
 } from "./heatmap.ts";
-import { locale, messages } from "./locale.ts";
+import { messages } from "./locale.ts";
+import { shipmentVariants } from "./shipments.ts";
 import { spatialDocument } from "./spatial.ts";
 import { topologyVariants } from "./topology.ts";
 
@@ -79,52 +75,6 @@ const link = view("navigation", [], {
   destination: "guide"
 });
 const table = example(records, "table", "with-rows");
-
-const shipments = shipmentDocument(locale);
-const shipmentRange = shipmentDocument(locale, { cellRange: true });
-const shipmentHierarchy = shipmentHierarchyDocument(locale);
-const paginatedShipments: StageDocument = {
-  ...shipmentRange,
-  id: "shipments-page",
-  layout: shipmentRange.layout.map((node) =>
-    node.type === "table"
-      ? { ...node, dataGrid: { pageSize: 20, cellRange: true } }
-      : node
-  )
-};
-export const blockShipments: StageDocument = {
-  ...paginatedShipments,
-  id: "shipments-blocks",
-  layout: paginatedShipments.layout.map((node) =>
-    node.type === "table" ? { ...node, rows: [] } : node
-  )
-};
-export const savedViewShipments: StageDocument = {
-  ...paginatedShipments,
-  id: "shipments-view"
-};
-export const clipboardSpecimens = new Set([
-  shipmentRange,
-  shipmentHierarchy,
-  paginatedShipments
-]);
-export const prioritizedShipments: StageDocument = {
-  ...shipments,
-  layout: shipments.layout.map((node) =>
-    node.type === "table"
-      ? {
-          ...node,
-          dataGrid: {
-            columns: [
-              { id: "shipment" },
-              { id: "destination", minWidth: 228 },
-              { id: "cartons", minWidth: 96 }
-            ]
-          }
-        }
-      : node
-  )
-};
 
 export const controlledTimeline = {
   ...parseStageDocument(timeline),
@@ -401,18 +351,7 @@ export const specimens: CatalogSpecimen[] = [
     id: "data-grid",
     family: "data",
     label: messages.dataGrid,
-    variants: [
-      [messages.shipments, shipments],
-      [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
-      [messages.shipmentHierarchy, shipmentHierarchy],
-      [messages.shipmentRange, shipmentRange],
-      [messages.paginatedShipments, paginatedShipments],
-      [messages.blockShipments, blockShipments],
-      [messages.savedViewShipments, savedViewShipments],
-      [messages.pivotedShipments, shipmentPivotDocument(locale)],
-      [messages.priorityColumns, prioritizedShipments],
-      [messages.empty, shipmentDocument(locale, { rows: [] })]
-    ]
+    variants: shipmentVariants
   },
   {
     id: "heatmap",

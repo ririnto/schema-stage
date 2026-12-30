@@ -32,6 +32,17 @@ test("restores a host-saved flat view after visiting another specimen", async ({
   await expect(
     grid.getByRole("columnheader", { name: "Distribution centre" })
   ).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Components" })
+    .getByRole("link", { name: "Host slot", exact: true })
+    .press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Host slot", exact: true })
+  ).toBeFocused();
+  await page.goBack();
+  await variant.selectOption({ label: "Saved shipment view" });
+  await expect(search).toHaveValue("SH-51001");
+  await expect(grid.locator('tr[data-row="SH-51001"]')).toBeVisible();
 });
 
 test("declines native changes without leaving accepted view, focus or page", async ({

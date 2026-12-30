@@ -2,8 +2,6 @@ import { parseStageDocument } from "@schema-stage/core";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type {
-  GridViewState,
-  GridBlockSource,
   SchemaStageOptions,
   TopologyViewChange,
   TimelineRange,
@@ -11,23 +9,15 @@ import type {
   TimelineRangePolicy
 } from "@schema-stage/web";
 
-import {
-  initialShipments,
-  shipmentDocument
-} from "../../examples/shipments.ts";
-import type { Shipment } from "../../examples/shipments.ts";
 import { composedForm, formGallery, formMessages } from "./form-specimens.ts";
 import { selectHeatmap } from "./heatmap.ts";
 import { locale, messages } from "./locale.ts";
 import { componentReference } from "./reference.ts";
+import { shipmentOptions, selectShipment } from "./shipments.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
-  blockShipments,
-  clipboardSpecimens,
   controlledTimeline,
   controlledCompactTimeline,
-  prioritizedShipments,
-  savedViewShipments,
   specimens
 } from "./specimens.ts";
 import type { ComponentFamily } from "./specimens.ts";
@@ -220,25 +210,6 @@ const showSpatial = async (options: SchemaStageOptions) => {
   }
 };
 
-let pasteShipments: Shipment[] = initialShipments;
-
-const shipmentWidths = new Map<string, number>();
-const shipmentRows = shipmentDocument(locale).layout.flatMap((node) =>
-  node.type === "table" ? node.rows : []
-);
-const shipmentBlocks: GridBlockSource = {
-  version: "catalog-1",
-  totalRows: shipmentRows.length,
-  load: async ({ version, offset, limit, signal }) => {
-    await Promise.resolve();
-    signal.throwIfAborted();
-    return {
-      version,
-      offset,
-      rows: shipmentRows.slice(offset, offset + limit)
-    };
-  }
-};
 const timelineRanges = new Map<StageDocument, TimelineRange>([
   [
     controlledTimeline,
@@ -249,14 +220,6 @@ const timelineRanges = new Map<StageDocument, TimelineRange>([
     { start: "2026-02-12T08:00:00Z", end: "2026-02-12T10:00:00Z" }
   ]
 ]);
-let shipmentView: GridViewState = {
-  query: "",
-  sort: { column: "cartons", direction: "descending" },
-  hidden: ["hub"]
-};
-const shipmentPins = new Map<StageDocument, Map<string, readonly string[]>>();
-const shipmentOrders = new Map<StageDocument, Map<string, readonly string[]>>();
-
 const showFormComposition = (active: boolean) => {
   inspector.querySelector("#form-composition")?.remove();
   specimen.toggleAttribute("data-form-gallery", active);
@@ -288,14 +251,20 @@ const showFormComposition = (active: boolean) => {
   inspector.prepend(section);
 };
 
+const updateStage = (patch: Partial<SchemaStageOptions>) => {
+  stage.options = { ...stage.options, ...patch };
+  if ("document" in patch) {
+    source.textContent = JSON.stringify(patch.document, null, 2);
+  }
+};
+
 const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
   showFormComposition(document === formGallery);
   if (selected.id === "data-grid") {
-    options.canExportGrid = (documentId, tableId) =>
-      documentId === document.id && tableId === "outbound";
+    Object.assign(options, shipmentOptions(document, updateStage));
   }
   const topology = topologySlots(document, report);
   if (topology) {
@@ -314,105 +283,11 @@ const show = (selected: (typeof specimens)[number]) => {
       ranges: new Map([[timelineId, timelineRanges.get(document) ?? null]]),
       onChange: (change) => {
         timelineRanges.set(document, change.range);
-        stage.options = { ...stage.options, timelineRange: policy() };
+        updateStage({ timelineRange: policy() });
         report(change);
       }
     });
     options.timelineRange = policy();
-  }
-  if (document === blockShipments) {
-    options.gridBlocks = {
-      documentId: document.id,
-      tables: new Map([["outbound", shipmentBlocks]])
-    };
-  }
-  if (document === savedViewShipments) {
-    const policy = () => ({
-      documentId: document.id,
-      tables: new Map([["outbound", shipmentView]]),
-      onChange: ({ view }: { view: GridViewState }) => {
-        shipmentView = view;
-        stage.options = { ...stage.options, gridView: policy() };
-      }
-    });
-    options.gridView = policy();
-  }
-  if (document === prioritizedShipments) {
-    options.columnSizing = {
-      documentId: document.id,
-      tables: new Map([["outbound", shipmentWidths]]),
-      onChange: ({ columnId, width }) => {
-        shipmentWidths.set(columnId, width);
-        stage.options = { ...stage.options };
-      }
-    };
-  }
-  if (clipboardSpecimens.has(document)) {
-    if (document.id === "shipments") {
-      options.document = shipmentDocument(locale, {
-        rows: pasteShipments,
-        cellRange: true
-      });
-      options.gridPaste = {
-        documentId: document.id,
-        tables: new Map([["outbound", new Set(["cartons"])]]),
-        onApply: ({ cells }) => {
-          const byId = new Map(pasteShipments.map((row) => [row.id, row]));
-          const updates = new Map<string, number>();
-          for (const { rowId, columnId, text } of cells) {
-            const value = Number(text);
-            if (
-              columnId !== "cartons" ||
-              !byId.has(rowId) ||
-              !/^\d+$/u.test(text) ||
-              !Number.isSafeInteger(value)
-            ) {
-              return false;
-            }
-            updates.set(rowId, value);
-          }
-          pasteShipments = pasteShipments.map((row) => ({
-            ...row,
-            cartons: updates.get(row.id) ?? row.cartons
-          }));
-          const next = shipmentDocument(locale, {
-            rows: pasteShipments,
-            cellRange: true
-          });
-          stage.options = { ...stage.options, document: next };
-          source.textContent = JSON.stringify(next, null, 2);
-          return true;
-        }
-      };
-    }
-    options.canCopyGridRange = (documentId, tableId) =>
-      documentId === document.id && tableId === "outbound";
-  }
-  if (document === prioritizedShipments || clipboardSpecimens.has(document)) {
-    const tables =
-      shipmentOrders.get(document) ??
-      new Map<string, readonly string[]>([["outbound", []]]);
-    shipmentOrders.set(document, tables);
-    const pins =
-      shipmentPins.get(document) ??
-      new Map<string, readonly string[]>([["outbound", []]]);
-    shipmentPins.set(document, pins);
-    options.columnPinning = {
-      documentId: document.id,
-      tables: pins,
-      onChange: ({ tableId, pinned }) => {
-        pins.set(tableId, pinned);
-        stage.options = { ...stage.options };
-      }
-    };
-    options.columnOrdering = {
-      documentId: document.id,
-      tables,
-      onChange: ({ tableId, order }) => {
-        tables.set(tableId, order);
-        stage.options = { ...stage.options };
-      }
-    };
   }
   if (document.id === "navigation") {
     options.links = new Map([
@@ -511,8 +386,7 @@ const handleModal = (detail: StageEvent) => {
         : node
     )
   };
-  stage.options = { ...stage.options, document: next };
-  source.textContent = JSON.stringify(next, null, 2);
+  updateStage({ document: next });
   return true;
 };
 const handlePopover = (detail: StageEvent) => {
@@ -537,8 +411,7 @@ const handlePopover = (detail: StageEvent) => {
         : node
     )
   };
-  stage.options = { ...stage.options, document: next };
-  source.textContent = JSON.stringify(next, null, 2);
+  updateStage({ document: next });
   return true;
 };
 
@@ -546,41 +419,17 @@ stage.addEventListener("stage-event", ({ detail }) => {
   report(detail);
   const heatmapUpdate = selectHeatmap(stage.options.document, detail);
   if (heatmapUpdate) {
-    stage.options = { ...stage.options, document: heatmapUpdate };
-    source.textContent = JSON.stringify(heatmapUpdate, null, 2);
+    updateStage({ document: heatmapUpdate });
     return;
   }
   if (handleModal(detail) || handlePopover(detail)) {
     return;
   }
-  if (detail.type !== "row" || detail.event !== "inspect-shipment") {
-    return;
+  if (currentSpecimen()) {
+    const shipmentUpdate = selectShipment(stage.options.document, detail);
+    if (shipmentUpdate) {
+      updateStage({ document: shipmentUpdate });
+    }
   }
-  if (!currentSpecimen()) {
-    return;
-  }
-  const document = parseStageDocument(stage.options.document);
-  if (document.id === blockShipments.id) {
-    return;
-  }
-  const next = {
-    ...document,
-    layout: document.layout.map((node) =>
-      node.type === "table" && node.id === detail.source
-        ? {
-            ...node,
-            rows: node.rows.map((row) => ({
-              ...row,
-              actions: row.actions?.map((action) => ({
-                ...action,
-                pressed: row.id === detail.row
-              }))
-            }))
-          }
-        : node
-    )
-  };
-  stage.options = { ...stage.options, document: next };
-  source.textContent = JSON.stringify(next, null, 2);
 });
 navigate();
