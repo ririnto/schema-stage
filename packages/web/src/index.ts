@@ -8,6 +8,7 @@ import type {
 import { nothing, render } from "lit-html";
 import type { RootPart } from "lit-html";
 
+import { trackPinnedCellFocus } from "./cell-range.js";
 import { DataGridState } from "./data-grid.js";
 import { FormState } from "./form.js";
 import type {
@@ -529,6 +530,7 @@ export const defineSchemaStage = (): void => {
           ".stage-field[data-kind=array]"
         );
         const focusedGrid = focusedDataGrid(this, active);
+        const revealPinnedFocus = trackPinnedCellFocus(active, root);
         const focusedSelector = [
           "td[data-range-column]",
           "tr[data-tree-row]"
@@ -604,6 +606,7 @@ export const defineSchemaStage = (): void => {
           focusedSelector,
           recoverAncestor
         );
+        revealPinnedFocus?.();
       }
 
       readonly #changeMode = (mode: ThemeMode) => {

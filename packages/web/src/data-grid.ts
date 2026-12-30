@@ -1044,7 +1044,18 @@ const dataGrid = (
       range,
       (selection?.hasTabStop ?? false) || treeTabStop !== undefined,
       tree ? { id: node.id, navigation: state.tree } : undefined,
-      width
+      width > 0
+        ? {
+            width,
+            layout: JSON.stringify(
+              visible.map(({ id: key }) => [
+                key,
+                starts.get(key),
+                sizing?.pixels(key)
+              ])
+            )
+          }
+        : undefined
     )}
     ${gridTreeHelp(tree, treeHelp, messages)}
     ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { shipmentDocument } from "../examples/shipments.ts";
+import type { SchemaStageElement } from "../packages/web/src/index.js";
 
 const gallery = async (page: Page, label: string) => {
   await page.goto("/apps/catalog/#data-grid");
@@ -83,6 +84,59 @@ test("retains range endpoints and copies in accepted pinned order", async ({
   expect(
     await page.evaluate(async () => await navigator.clipboard.readText())
   ).toBe("Dispatched\tSH-51001");
+});
+
+test("keeps a focused range cell visible when the host grows the pinned area", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 650, height: 844 });
+  await gallery(page, "Cell range");
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Pin Shipment" }).click();
+  await page.getByText("Columns", { exact: true }).click();
+  const grid = page.getByRole("grid", { name: "Outbound shipments" });
+  const cell = grid.locator(
+    'tr[data-row="SH-51001"] td[data-range-column="destination"]'
+  );
+  await cell.focus();
+  const viewport = page.getByRole("region", { name: "Outbound shipments" });
+  await viewport.evaluate((element) => {
+    element.scrollLeft = 120;
+  });
+  await grid.evaluate((element) => {
+    const host = element.closest<SchemaStageElement>("schema-stage");
+    const policy = host?.options.columnPinning;
+    if (!host || !policy) {
+      throw new Error("Expected a host pin policy");
+    }
+    host.options = {
+      ...host.options,
+      columnPinning: {
+        ...policy,
+        tables: new Map([["outbound", ["shipment", "status"]]])
+      }
+    };
+  });
+  await expect(grid.locator("th[data-grid-pinned]")).toHaveCount(2);
+  await expect(cell).toBeFocused();
+  await expect
+    .poll(
+      async () =>
+        await cell.evaluate((element) => {
+          const area = element.closest(".stage-data-viewport");
+          const pin = area?.querySelector(
+            'tr[data-row="SH-51001"] td[data-grid-pin-edge]'
+          );
+          if (!pin) {
+            return false;
+          }
+          return (
+            element.getBoundingClientRect().left >=
+            pin.getBoundingClientRect().right - 1
+          );
+        })
+    )
+    .toBe(true);
 });
 
 test("restores pins from the hosted viewer and preserves its fixed hierarchy column", async ({

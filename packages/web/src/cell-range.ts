@@ -93,6 +93,30 @@ const revealRangeCell = (viewport: HTMLElement, element: HTMLElement) => {
   }
 };
 
+export const trackPinnedCellFocus = (active: Element | null, root: Node) => {
+  const cell = active?.closest<HTMLElement>(
+    "th[scope=col], td[data-range-column]"
+  );
+  const viewport = cell?.closest<HTMLElement>(".stage-data-viewport");
+  if (!cell || !viewport) {
+    return undefined;
+  }
+  const layout = viewport.dataset.gridPinLayout;
+  return () => {
+    const current =
+      root instanceof ShadowRoot
+        ? root.activeElement
+        : cell.ownerDocument.activeElement;
+    if (
+      active === current &&
+      viewport.contains(cell) &&
+      layout !== viewport.dataset.gridPinLayout
+    ) {
+      revealRangeCell(viewport, cell);
+    }
+  };
+};
+
 export class CellRange {
   #current: Range | null = null;
   #projection?: Projection;
