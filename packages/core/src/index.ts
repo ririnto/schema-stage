@@ -27,3 +27,12 @@ export { parseStageDocument } from "./validate.js";
 export { groupTableRows } from "./table-groups.js";
 export { pivotTableRows } from "./table-pivot.js";
 export { tableRowChildren } from "./table-tree.js";
+export { projectTopology } from "./topology.js";
+export type {
+  TopologyData,
+  TopologyNode,
+  TopologyEdge,
+  ProjectedTopologyNode,
+  ProjectedTopologyEdge,
+  TopologyProjection
+} from "./topology.js";

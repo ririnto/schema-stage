@@ -710,3 +710,12 @@ export const defineSchemaStage = (): void => {
     }
   );
 };
+
+export { topologyTable } from "./topology-table.js";
+export type {
+  TopologySelection,
+  TopologySelectionIdentity,
+  TopologyTableOptions,
+  TopologyViewChange
+} from "./topology-table.js";
+export type { TopologyTableMessages } from "./topology-locale.js";
