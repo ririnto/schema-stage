@@ -28,6 +28,8 @@ import {
   SourcePages
 } from "./grid-page.js";
 import { GridPaste } from "./grid-paste.js";
+import { normalizeGridView } from "./grid-view.js";
+import type { GridViewPolicy, GridViewState } from "./grid-view.js";
 import { pivotView } from "./pivot-view.js";
 import { displayValue, rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
@@ -36,11 +38,8 @@ import { treeOf, treeRows } from "./tree-rows.js";
 import type { TreeRow } from "./tree-rows.js";
 
 type Grid = Extract<StageNode, { type: "table" }>;
-type Direction = "ascending" | "descending";
-interface Sort {
-  column: string;
-  direction: Direction;
-}
+type Direction = NonNullable<GridViewState["sort"]>["direction"];
+type Sort = NonNullable<GridViewState["sort"]>;
 
 const overscan = 4;
 
@@ -183,6 +182,11 @@ export class DataGridState {
   readonly columnOrder: ColumnOrder;
   readonly tree: TreeNavigation;
   expanded: ReadonlySet<string> = new Set();
+  #control?: {
+    node: Grid;
+    policy: GridViewPolicy;
+    saved: GridViewState;
+  };
   #viewport?: HTMLElement;
   #observer?: ResizeObserver;
   #resizeFrame?: number;
@@ -326,6 +330,92 @@ export class DataGridState {
       result
     };
     return result;
+  }
+
+  #applyView(next: GridViewState) {
+    const queryChanged = this.query !== next.query;
+    const sortChanged =
+      this.sort?.column !== next.sort?.column ||
+      this.sort?.direction !== next.sort?.direction;
+    const visibilityChanged =
+      this.hidden.size !== next.hidden.length ||
+      next.hidden.some((id) => !this.hidden.has(id));
+    if (!queryChanged && !sortChanged && !visibilityChanged) {
+      return;
+    }
+    this.query = next.query;
+    this.sort = next.sort;
+    this.hidden = new Set(next.hidden);
+    if (queryChanged || sortChanged) {
+      this.sourcePages.reset();
+    }
+    this.resetScroll();
+  }
+
+  syncView(node: Grid, policy?: GridViewPolicy) {
+    const saved =
+      !groupingOf(node) && !treeOf(node)
+        ? policy?.tables.get(node.id)
+        : undefined;
+    if (policy && saved) {
+      this.#control = { node, policy, saved };
+      this.#applyView(
+        normalizeGridView(
+          saved,
+          node.columns.map(({ id }) => id)
+        )
+      );
+    } else if (this.#control) {
+      this.#control = undefined;
+      this.#applyView({ query: "", hidden: [] });
+    }
+  }
+
+  #changeView(patch: Partial<GridViewState>) {
+    const next: GridViewState = {
+      query: this.query,
+      sort: this.sort,
+      hidden: [...this.hidden],
+      ...patch
+    };
+    const control = this.#control;
+    if (control) {
+      if (control.policy.tables.get(control.node.id) === control.saved) {
+        control.policy.onChange({
+          documentId: control.policy.documentId,
+          tableId: control.node.id,
+          view: normalizeGridView(
+            next,
+            control.node.columns.map(({ id }) => id)
+          )
+        });
+      }
+      // A declined request must restore the native input to the accepted value.
+      this.#refresh();
+      return;
+    }
+    this.#applyView(next);
+  }
+
+  changeQuery(query: string) {
+    this.#changeView({ query });
+  }
+
+  changeSort(sort?: Sort) {
+    this.#changeView({ sort });
+  }
+
+  changeVisibility(column: string, visible: boolean) {
+    const hidden = new Set(this.hidden);
+    if (visible) {
+      hidden.delete(column);
+    } else {
+      hidden.add(column);
+    }
+    this.#changeView({
+      hidden: [...hidden],
+      sort: !visible && this.sort?.column === column ? undefined : this.sort
+    });
   }
 
   resetScroll() {
@@ -549,9 +639,7 @@ const gridColumnsTool = (
     class="stage-data-tools"
     ?data-column-order-tools=${ordering !== undefined || pinning !== undefined}
   >
-    ${gridFilter(state, locale.messages.gridFilter, () => {
-      state.sourcePages.reset();
-    })}
+    ${gridFilter(state, locale.messages.gridFilter)}
     ${
       columns.length > 1
         ? html`<details
@@ -593,15 +681,10 @@ const gridColumnsTool = (
                             if (
                               event.currentTarget instanceof HTMLInputElement
                             ) {
-                              if (event.currentTarget.checked) {
-                                state.hidden.delete(column.id);
-                              } else {
-                                state.hidden.add(column.id);
-                                if (state.sort?.column === column.id) {
-                                  state.sort = undefined;
-                                }
-                              }
-                              state.resetScroll();
+                              state.changeVisibility(
+                                column.id,
+                                event.currentTarget.checked
+                              );
                             }
                           }}
                         />
@@ -869,6 +952,7 @@ const dataGrid = (
   state: DataGridState,
   view: TableView
 ) => {
+  state.syncView(node, view.gridView);
   const { locale, emit } = view;
   const { messages, number } = locale;
   const {
@@ -952,15 +1036,14 @@ const dataGrid = (
                     type="button"
                     aria-description=${messages.gridSortable}
                     @click=${() => {
-                      state.sort =
+                      state.changeSort(
                         direction === "descending"
                           ? undefined
                           : {
                               column: column.id,
                               direction: direction ? "descending" : "ascending"
-                            };
-                      state.sourcePages.reset();
-                      state.resetScroll();
+                            }
+                      );
                     }}
                   >
                     <span>${column.label}</span>
@@ -1110,6 +1193,7 @@ export const tableView = (
 ) => {
   if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
     const state = view.dataGridState?.(node.id);
+    state?.syncView(node);
     state?.sourcePages.reset();
     state?.cellRange.reset();
     state?.clipboard.reset();

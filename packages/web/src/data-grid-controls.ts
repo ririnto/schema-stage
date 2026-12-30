@@ -20,9 +20,8 @@ export const gridFilter = (
       .value=${live(state.query)}
       @input=${(event: InputEvent) => {
         if (event.currentTarget instanceof HTMLInputElement) {
-          state.query = event.currentTarget.value;
+          state.changeQuery(event.currentTarget.value);
           afterInput?.();
-          state.resetScroll();
         }
       }}
     />

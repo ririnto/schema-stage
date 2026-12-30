@@ -85,6 +85,10 @@ const paginatedShipments: StageDocument = {
       : node
   )
 };
+export const savedViewShipments: StageDocument = {
+  ...paginatedShipments,
+  id: "shipments-view"
+};
 export const clipboardSpecimens = new Set([
   shipmentRange,
   shipmentHierarchy,
@@ -326,6 +330,7 @@ export const specimens: CatalogSpecimen[] = [
       [messages.shipmentHierarchy, shipmentHierarchy],
       [messages.shipmentRange, shipmentRange],
       [messages.paginatedShipments, paginatedShipments],
+      [messages.savedViewShipments, savedViewShipments],
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]

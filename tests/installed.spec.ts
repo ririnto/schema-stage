@@ -403,3 +403,46 @@ for (const consumer of ["React", "Vue"]) {
     );
   });
 }
+
+for (const consumer of ["React", "Vue"]) {
+  test(`stores and restores accepted flat grid views through installed ${consumer}`, async ({
+    page
+  }) => {
+    const load = page.getByRole("button", {
+      name: `Select ${consumer} stock ranges`
+    });
+    await load.click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    const search = host.getByRole("searchbox", { name: "Filter rows" });
+    await search.fill("Held");
+    await expect(grid.getByRole("gridcell", { name: "Held" })).toBeVisible();
+    await expect(grid.getByRole("gridcell", { name: "Ready" })).toHaveCount(0);
+    await expect(host.locator("output")).toHaveText(
+      '{"documentId":"range-records","tableId":"counts","view":{"query":"Held","hidden":[]}}'
+    );
+    await grid.getByRole("button", { name: "Quantity" }).click();
+    await expect(
+      grid.getByRole("columnheader", { name: "Quantity" })
+    ).toHaveAttribute("aria-sort", "ascending");
+    await host.getByText("Columns", { exact: true }).click();
+    await host.getByRole("checkbox", { name: "Quantity" }).uncheck();
+    await expect(
+      grid.getByRole("columnheader", { name: "Quantity" })
+    ).toHaveCount(0);
+    await expect(host.locator("output")).toHaveText(
+      '{"documentId":"range-records","tableId":"counts","view":{"query":"Held","hidden":["qty"]}}'
+    );
+    await page
+      .getByRole("button", { name: `Show ${consumer} stock hierarchy` })
+      .click();
+    await expect(
+      host.getByRole("treegrid", { name: "Stock hierarchy" })
+    ).toBeVisible();
+    await load.click();
+    await expect(search).toHaveValue("Held");
+    await expect(
+      grid.getByRole("columnheader", { name: "Quantity" })
+    ).toHaveCount(0);
+  });
+}

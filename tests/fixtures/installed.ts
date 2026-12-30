@@ -3,6 +3,7 @@ import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
 import { defineSchemaStage } from "@schema-stage/web";
+import type { GridViewChange, GridViewState } from "@schema-stage/web";
 import { createElement, Fragment, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createApp, h, onUnmounted, shallowRef } from "vue";
@@ -90,6 +91,19 @@ const stockOrdering = (
   }
 });
 
+const stockView = (
+  view: GridViewState,
+  acknowledge: (next: GridViewState) => void,
+  output: HTMLOutputElement
+) => ({
+  documentId: "range-records",
+  tables: new Map([["counts", view]]),
+  onChange: (change: GridViewChange) => {
+    output.value = JSON.stringify(change);
+    acknowledge(change.view);
+  }
+});
+
 const stockPaste = (output: HTMLOutputElement) => ({
   documentId: "range-records",
   tables: new Map([["counts", new Set(["qty"])]]),
@@ -115,6 +129,7 @@ const stockPinning = (
 const react = mount("react");
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
+  const [view, setView] = useState<GridViewState>({ query: "", hidden: [] });
   const [pins, setPins] = useState<readonly string[]>([]);
   const [columnOrder, setColumnOrder] = useState<readonly string[]>([]);
   const [columnWidths, setColumnWidths] = useState<ReadonlyMap<string, number>>(
@@ -148,6 +163,7 @@ const ReactConsumer = () => {
       document,
       canCopyGridRange: copyStock,
       gridPaste: stockPaste(react.output),
+      gridView: stockView(view, setView, react.output),
       columnPinning: stockPinning(pins, setPins, react.output),
       columnSizing: stockSizing(columnWidths, setColumnWidths, react.output),
       columnOrdering: stockOrdering(columnOrder, setColumnOrder, react.output),
@@ -164,6 +180,7 @@ createRoot(react.target).render(createElement(ReactConsumer));
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
+const vueView = shallowRef<GridViewState>({ query: "", hidden: [] });
 const vuePins = shallowRef<readonly string[]>([]);
 const vueOrder = shallowRef<readonly string[]>([]);
 const vueWidths = shallowRef<ReadonlyMap<string, number>>(new Map());
@@ -196,6 +213,13 @@ const app = createApp({
         document: vueDocument.value,
         canCopyGridRange: copyStock,
         gridPaste: stockPaste(vue.output),
+        gridView: stockView(
+          vueView.value,
+          (next) => {
+            vueView.value = next;
+          },
+          vue.output
+        ),
         columnPinning: stockPinning(
           vuePins.value,
           (next) => {
