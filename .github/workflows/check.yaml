@@ -50,4 +50,5 @@ jobs:
           path: |
             test-results/**/form-gallery-*.png
             test-results/**/catalog-overview-*.png
+            test-results/**/heatmap-*.png
           if-no-files-found: error

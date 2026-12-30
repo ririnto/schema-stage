@@ -1444,3 +1444,127 @@ describe("host-controlled popover groups", () => {
     );
   });
 });
+
+describe("measurement heatmaps", () => {
+  const matrixNode = {
+    type: "heatmap",
+    id: "matrix",
+    title: "Availability",
+    unit: "%",
+    range: { minimum: 0, maximum: 100 },
+    event: "send",
+    columns: [
+      { id: "a", label: "A" },
+      { id: "b", label: "B" }
+    ],
+    rows: [
+      {
+        id: "north",
+        label: "North",
+        cells: [
+          { id: "b1", column: "b", state: "missing" },
+          { id: "a1", column: "a", state: "measured", value: 0, selected: true }
+        ]
+      }
+    ]
+  };
+
+  it("accepts an explicit rectangle and renders selected zero separately from missing data in declared column order", () => {
+    const document = { ...base, layout: [matrixNode] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    const markup = renderStageMarkup({ document }, "preview");
+    expect(markup).toContain('role="grid"');
+    expect(markup).toContain('aria-selected="true"');
+    expect(markup).toContain('scope="col"');
+    expect(markup).toContain('scope="row"');
+    expect(markup).toContain('aria-label="North, A, 0 %, Measured"');
+    expect(markup).toContain('aria-label="North, B, Missing"');
+    expect(markup.indexOf('data-heatmap-cell="a1"')).toBeLessThan(
+      markup.indexOf('data-heatmap-cell="b1"')
+    );
+    expect(markup.match(/tabindex="0"/gu)).toHaveLength(1);
+  });
+
+  it.each([
+    { state: "missing", value: 0 },
+    { state: "paused", value: 0 },
+    { state: "error", value: 0 },
+    { state: "stale" },
+    { state: "measured" }
+  ])("rejects invalid state/value pair %j", (reading) => {
+    const document = {
+      ...base,
+      layout: [
+        {
+          ...matrixNode,
+          rows: [
+            {
+              id: "north",
+              label: "North",
+              cells: [
+                { id: "a1", column: "a", ...reading },
+                { id: "b1", column: "b", state: "missing" }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+
+  it.each([
+    { minimum: 0, maximum: 0 },
+    { minimum: 1, maximum: 0 },
+    { minimum: -Number.MAX_VALUE, maximum: Number.MAX_VALUE }
+  ])("rejects invalid numerical range %j", (range) => {
+    expect(() =>
+      parseStageDocument({ ...base, layout: [{ ...matrixNode, range }] })
+    ).toThrow(TypeError);
+  });
+
+  it.each([
+    [{ id: "a1", column: "a", state: "measured", value: 0 }],
+    [
+      { id: "a1", column: "a", state: "error" },
+      { id: "b1", column: "a", state: "paused" }
+    ],
+    [
+      { id: "a1", column: "a", state: "error" },
+      { id: "a1", column: "b", state: "paused" }
+    ],
+    [
+      { id: "a1", column: "a", state: "stale", value: 101 },
+      { id: "b1", column: "b", state: "paused" }
+    ],
+    [
+      { id: "a1", column: "a", state: "error", selected: true },
+      { id: "b1", column: "b", state: "paused", selected: true }
+    ],
+    [
+      { id: "a1", column: "a", state: "error" },
+      { id: "b1", column: "unknown", state: "paused" }
+    ]
+  ])(
+    "rejects mismatched, duplicate, out-of-range or multiple selected cells %j",
+    (...cells) => {
+      const document = {
+        ...base,
+        layout: [{ ...matrixNode, rows: [{ id: "row", label: "Row", cells }] }]
+      };
+      expect(() => parseStageDocument(document)).toThrow(TypeError);
+    }
+  );
+
+  it("renders an empty read-only matrix separately from a missing cell", () => {
+    const { event: _event, ...node } = matrixNode;
+    const document = { ...base, events: [], layout: [{ ...node, rows: [] }] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    expect(renderStageMarkup({ document }, "preview")).toContain(
+      "No measurements."
+    );
+  });
+});

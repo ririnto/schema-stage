@@ -19,6 +19,7 @@ import type { GridColumnOrderingView } from "./grid-column-order.js";
 import type { GridColumnPinning } from "./grid-column-pin.js";
 import type { GridColumnSizingView } from "./grid-column-resize.js";
 import type { GridPasteView } from "./grid-paste.js";
+import { heatmapView } from "./heatmap.js";
 import type {
   SchemaStageOptions,
   StageLinks,
@@ -194,6 +195,9 @@ const viewNode = (
     }
     case "table": {
       return tableView(node, id, view);
+    }
+    case "heatmap": {
+      return heatmapView(node, id, view, emit);
     }
     case "chart": {
       return chart(node, id, locale, emit);

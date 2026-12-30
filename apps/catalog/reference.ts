@@ -86,6 +86,13 @@ const en = {
     "Keyboard and pointer selection; controls for sorting, filtering, paging, hierarchy and column layout.",
     "Own source data and remote queries, editing, permission-scoped clipboard and workbook export, saved views, and layout policies; handle row actions."
   ],
+  heatmap: [
+    "heatmap",
+    "Compare a rectangular matrix of explicitly supplied numeric readings.",
+    "Measured zero, stale last value, missing, paused, error, empty matrix, selection and disabled cells, declared numerical range.",
+    "Native semantic table or keyboard-navigable selectable grid, local scrolling and stable row and column headers.",
+    "Supply complete authorized cells and units; authorize selection, aggregate measurements and supply accepted state."
+  ],
   chart: [
     "chart",
     "Compare selectable quantitative columns.",
@@ -207,6 +214,13 @@ const ko: Record<keyof typeof en, Reference> = {
     "가상 스크롤, 일반 그리드의 선택적 페이지 구분, 호스트 버전 기반 블록, 정렬, 검색, 열 표시, 호스트 관리 보기, 그룹 및 합계, 피벗, 트리, 범위 선택, 복사 및 붙여넣기 미리보기, 로컬 XLSX 내보내기, 열 크기·순서·고정.",
     "키보드와 포인터 선택, 정렬·검색·페이지·계층·열 구성 조작.",
     "원본 데이터와 원격 질의, 편집, 권한 기반 클립보드와 통합 문서 내보내기, 저장된 보기 및 레이아웃 정책을 관리하고 행 동작을 처리합니다."
+  ],
+  heatmap: [
+    "heatmap",
+    "명시적으로 제공된 수치의 직사각형 행렬을 비교합니다.",
+    "측정된 0, 오래된 값, 누락, 일시 중단, 오류, 빈 행렬, 선택 및 비활성 셀, 지정된 수치 범위.",
+    "기본 의미 표 또는 키보드로 탐색 가능한 선택 그리드, 내부 스크롤, 안정적인 행·열 제목.",
+    "권한이 있는 모든 셀과 단위를 제공하고 선택을 승인하며 측정값을 집계합니다."
   ],
   chart: [
     "chart",

@@ -16,6 +16,11 @@ import {
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
 import { formGallery, formMessages } from "./form-specimens.ts";
+import {
+  heatmapDocument,
+  staticHeatmapDocument,
+  emptyHeatmapDocument
+} from "./heatmap.ts";
 import { locale, messages } from "./locale.ts";
 import { spatialDocument } from "./spatial.ts";
 import { topologyVariants } from "./topology.ts";
@@ -407,6 +412,16 @@ export const specimens: CatalogSpecimen[] = [
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]
+    ]
+  },
+  {
+    id: "heatmap",
+    family: "visualization",
+    label: messages.heatmap,
+    variants: [
+      [messages.heatmapReadings, heatmapDocument],
+      [messages.heatmapStatic, staticHeatmapDocument],
+      [messages.empty, emptyHeatmapDocument]
     ]
   },
   {

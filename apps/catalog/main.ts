@@ -17,6 +17,7 @@ import {
 } from "../../examples/shipments.ts";
 import type { Shipment } from "../../examples/shipments.ts";
 import { composedForm, formGallery, formMessages } from "./form-specimens.ts";
+import { selectHeatmap } from "./heatmap.ts";
 import { locale, messages } from "./locale.ts";
 import { componentReference } from "./reference.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
@@ -543,6 +544,12 @@ const handlePopover = (detail: StageEvent) => {
 
 stage.addEventListener("stage-event", ({ detail }) => {
   report(detail);
+  const heatmapUpdate = selectHeatmap(stage.options.document, detail);
+  if (heatmapUpdate) {
+    stage.options = { ...stage.options, document: heatmapUpdate };
+    source.textContent = JSON.stringify(heatmapUpdate, null, 2);
+    return;
+  }
   if (handleModal(detail) || handlePopover(detail)) {
     return;
   }

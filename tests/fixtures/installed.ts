@@ -1,5 +1,5 @@
 import { createDraft, parseStageDocument } from "@schema-stage/core";
-import type { StageEvent } from "@schema-stage/core";
+import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
 import { defineSchemaStage, topologyTable } from "@schema-stage/web";
@@ -125,6 +125,68 @@ const timeRange = (
     acknowledge(change.range);
   }
 });
+
+const heatmapDocument = parseStageDocument({
+  ...stageDocument,
+  id: "measurement-matrix",
+  events: ["inspect-reading"],
+  layout: [
+    {
+      type: "heatmap",
+      id: "availability",
+      title: "Availability",
+      event: "inspect-reading",
+      unit: "%",
+      range: { minimum: 0, maximum: 100 },
+      columns: [
+        { id: "first", label: "First" },
+        { id: "second", label: "Second" }
+      ],
+      rows: [
+        {
+          id: "north",
+          label: "North",
+          cells: [
+            {
+              id: "zero",
+              column: "first",
+              state: "measured",
+              value: 0,
+              selected: true
+            },
+            { id: "missing", column: "second", state: "missing" }
+          ]
+        }
+      ]
+    }
+  ]
+});
+const acceptHeatmap = (document: StageDocument, event: StageEvent) => {
+  if (
+    document.id !== heatmapDocument.id ||
+    event.type !== "select" ||
+    event.event !== "inspect-reading"
+  ) {
+    return document;
+  }
+  return {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "heatmap" && node.id === event.source
+        ? {
+            ...node,
+            rows: node.rows.map((row) => ({
+              ...row,
+              cells: row.cells.map((cell) => ({
+                ...cell,
+                selected: cell.id === event.cell
+              }))
+            }))
+          }
+        : node
+    )
+  };
+};
 
 const topologyDocument = parseStageDocument({
   ...stageDocument,
@@ -339,6 +401,16 @@ const ReactConsumer = () => {
       },
       "Select React source blocks"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(heatmapDocument);
+        }
+      },
+      "Select React heatmap"
+    ),
     createElement(ReactStage, {
       gridBlocks: stockBlocks,
       timelineRange: timeRange(interval, setInterval, react.output),
@@ -361,6 +433,10 @@ const ReactConsumer = () => {
       onDraftChange: setDraft,
       onEvent: (event: StageEvent) => {
         report(react.output, event);
+        if (event.type === "select" && event.event === "inspect-reading") {
+          react.output.value = JSON.stringify(event);
+          setDocument((previous) => acceptHeatmap(previous, event));
+        }
       }
     })
   );
@@ -463,6 +539,13 @@ const app = createApp({
         },
         onStageEvent: (event) => {
           report(vue.output, event.detail);
+          if (
+            event.detail.type === "select" &&
+            event.detail.event === "inspect-reading"
+          ) {
+            vue.output.value = JSON.stringify(event.detail);
+            vueDocument.value = acceptHeatmap(vueDocument.value, event.detail);
+          }
         },
         slotDocumentId:
           vueDocument.value.id === topologyDocument.id
@@ -475,6 +558,9 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-heatmap")?.addEventListener("click", () => {
+  vueDocument.value = heatmapDocument;
+});
 document.querySelector("#vue-blocks")?.addEventListener("click", () => {
   vueDocument.value = blocksDocument;
 });
