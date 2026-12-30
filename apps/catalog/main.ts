@@ -9,6 +9,7 @@ import {
 } from "../../examples/shipments.ts";
 import type { Shipment } from "../../examples/shipments.ts";
 import { locale, messages } from "./locale.ts";
+import { componentReference } from "./reference.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
   clipboardSpecimens,
@@ -39,7 +40,11 @@ const stage = document.querySelector("schema-stage");
 const output = document.querySelector("output");
 const source = element("source");
 const eventPlaceholder = element("event-placeholder");
-if (!variants || !stage || !output) {
+const componentQuery =
+  document.querySelector<HTMLInputElement>("#component-query");
+const componentResults = element("component-results");
+const reference = element("component-reference");
+if (!variants || !stage || !output || !componentQuery) {
   throw new Error("The catalog needs its specimen controls.");
 }
 
@@ -48,6 +53,8 @@ document.title = `Schema Stage · ${messages.catalog}`;
 element("catalog-title").textContent = messages.catalog;
 element("introduction").textContent = messages.intro;
 element("variant-label").textContent = messages.variant;
+element("component-query-label").textContent = messages.componentQuery;
+element("reference-label").textContent = messages.reference;
 element("source-label").textContent = messages.document;
 element("event-label").textContent = messages.event;
 eventPlaceholder.textContent = messages.noEvent;
@@ -62,6 +69,7 @@ const createLink = (hash: string, label: string) => {
 };
 
 navigation.append(createLink("#overview", messages.overview));
+const searchItems: { item: HTMLLIElement; text: string }[] = [];
 for (const { id, label, variants: previews } of specimens) {
   navigation.append(createLink(`#${id}`, label));
   const item = document.createElement("li");
@@ -70,8 +78,53 @@ for (const { id, label, variants: previews } of specimens) {
   examples.textContent = previews.map(([name]) => name).join(" · ");
   link.append(examples);
   item.append(link);
+  const summary = document.createElement("span");
+  const details = componentReference(id);
+  const [, purpose] = details;
+  summary.textContent = purpose;
+  link.append(summary);
+  searchItems.push({
+    item,
+    text: [id, label, ...previews.map(([name]) => name), ...details]
+      .join(" ")
+      .toLocaleLowerCase(locale)
+  });
   gallery.append(item);
 }
+
+const search = () => {
+  const query = componentQuery.value.trim().toLocaleLowerCase(locale);
+  let count = 0;
+  for (const { item, text } of searchItems) {
+    item.hidden = !text.includes(query);
+    if (!item.hidden) {
+      count += 1;
+    }
+  }
+  componentResults.textContent = messages.componentResults(count);
+};
+componentQuery.addEventListener("input", search);
+search();
+
+const showReference = (id: string) => {
+  const headings = [
+    messages.contract,
+    messages.purpose,
+    messages.supported,
+    messages.interaction,
+    messages.host
+  ];
+  const details = componentReference(id);
+  reference.replaceChildren(
+    ...headings.flatMap((label, index) => {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const description = document.createElement("dd");
+      description.textContent = details[index];
+      return [term, description];
+    })
+  );
+};
 
 const report = (event: StageEvent) => {
   eventPlaceholder.hidden = true;
@@ -219,6 +272,7 @@ const navigate = () => {
     }
   }
   if (selected) {
+    showReference(selected.id);
     if (!stage.isConnected) {
       preview.append(stage);
     }
