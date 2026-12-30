@@ -21,6 +21,7 @@ import {
   defaultGridColumnWidth,
   gridColumnWidth
 } from "./grid-column-resize.js";
+import { GridPaste } from "./grid-paste.js";
 import { pivotView } from "./pivot-view.js";
 import { displayValue, rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
@@ -170,6 +171,7 @@ export class DataGridState {
   viewportWidth = 0;
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
+  readonly paste: GridPaste;
   readonly columnResize: ColumnResize;
   readonly columnOrder: ColumnOrder;
   readonly tree: TreeNavigation;
@@ -206,6 +208,7 @@ export class DataGridState {
     this.#refresh = refresh;
     this.cellRange = new CellRange(refresh, this.#revealRow);
     this.clipboard = new GridClipboard(refresh);
+    this.paste = new GridPaste(refresh);
     this.columnResize = new ColumnResize(refresh);
     this.columnOrder = new ColumnOrder(refresh);
     this.tree = new TreeNavigation(refresh, this.#revealRow);
@@ -707,7 +710,18 @@ const gridRange = (
     selection?.bounds !== undefined,
     view
   );
-  return { range, selection, copy };
+  const paste = state.paste.render(node.id, range, view, visible);
+  const shortcuts = [copy && "Control+C Meta+C", paste && "Control+V Meta+V"]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    range,
+    selection,
+    copy,
+    shortcuts: shortcuts || nothing,
+    pasteHandler: paste?.paste,
+    pasteControls: paste?.controls
+  };
 };
 
 const gridSizing = (
@@ -868,20 +882,18 @@ const dataGrid = (
   const grouping = groupingOf(node);
   const labels = new Map(columns.map((column) => [column.id, column.label]));
   const count = visible.length + Number(node.actionsLabel !== undefined);
-  const { range, selection, copy } = gridRange(
-    node,
-    state,
-    entries,
-    visible,
-    window,
-    view
-  );
+  const { range, selection, copy, shortcuts, pasteHandler, pasteControls } =
+    gridRange(node, state, entries, visible, window, view);
   const help = `${id}-cell-range-help`;
   const treeHelp = `${id}-tree-help`;
   const describedBy = [tree && treeHelp, range && help]
     .filter(Boolean)
     .join(" ");
-  return html`<section class="stage-data-grid" @keydown=${copy?.keyDown}>
+  return html`<section
+    class="stage-data-grid"
+    @keydown=${copy?.keyDown}
+    @paste=${pasteHandler}
+  >
     <h2 id=${id}>${node.title}</h2>
     ${gridColumnsTool(columns, visible, fixed, state, locale, ordering, `${id}-column-order-help`, pinning, limited)}
     ${gridViewport(
@@ -893,7 +905,7 @@ const dataGrid = (
           role=${gridRole(tree, range)}
           @focusin=${tree && state.tree.focusIn}
           aria-multiselectable=${range ? "true" : nothing}
-          aria-keyshortcuts=${copy ? "Control+C Meta+C" : nothing}
+          aria-keyshortcuts=${shortcuts}
           aria-describedby=${describedBy || nothing}
           aria-rowcount=${entries.length + 1}
           style=${styleMap(
@@ -1059,6 +1071,7 @@ const dataGrid = (
     )}
     ${gridTreeHelp(tree, treeHelp, messages)}
     ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}
+    ${pasteControls}
     <p class="stage-data-count" role="status">
       ${
         matched
@@ -1080,6 +1093,7 @@ export const tableView = (
     const state = view.dataGridState?.(node.id);
     state?.cellRange.reset();
     state?.clipboard.reset();
+    state?.paste.reset();
     state?.columnResize.reconcile();
     state?.columnOrder.update();
     state?.tree.update();

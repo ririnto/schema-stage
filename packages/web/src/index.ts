@@ -20,6 +20,7 @@ import type {
   GridColumnSizing,
   GridColumnSizingView
 } from "./grid-column-resize.js";
+import type { GridPastePolicy, GridPasteView } from "./grid-paste.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
 import type { StageSlotMount } from "./slot.js";
@@ -46,6 +47,11 @@ export type {
   GridColumnResize,
   GridColumnSizing
 } from "./grid-column-resize.js";
+export type {
+  GridPastePolicy,
+  GridPasteBatch,
+  GridPasteCell
+} from "./grid-paste.js";
 export type { StageSlotMount } from "./slot.js";
 export type { SchemaStageMessages } from "./locale.js";
 
@@ -69,6 +75,7 @@ export interface SchemaStageOptions {
   links?: StageLinks;
   /** Authorize copying a range from a specific document and source table. */
   canCopyGridRange?: (documentId: string, tableId: string) => boolean;
+  gridPaste?: GridPastePolicy;
   columnSizing?: GridColumnSizing;
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrdering;
@@ -507,6 +514,30 @@ export const defineSchemaStage = (): void => {
         };
       }
 
+      #gridPaste(
+        document: StageDocument,
+        draft: StageDraft
+      ): GridPasteView | undefined {
+        const options = this.#options;
+        const policy = options.gridPaste;
+        if (policy?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          document,
+          draft,
+          policy,
+          current: () =>
+            this.isConnected &&
+            !this.#queued &&
+            this.#options === options &&
+            options.gridPaste === policy &&
+            policy.documentId === document.id &&
+            this.#parsed === document &&
+            this.#draft === draft
+        };
+      }
+
       #renderDocument(
         parsed: StageDocument,
         lang: string | typeof nothing,
@@ -552,6 +583,7 @@ export const defineSchemaStage = (): void => {
           locale,
           links: this.#options.links,
           canCopyGridRange: this.#gridCopyPolicy(parsed, draft),
+          gridPaste: this.#gridPaste(parsed, draft),
           columnSizing: this.#gridColumnSizing(parsed),
           columnPinning: this.#gridColumnPinning(parsed),
           columnOrdering: this.#gridColumnOrdering(parsed),

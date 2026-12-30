@@ -375,3 +375,31 @@ for (const consumer of ["React", "Vue"]) {
     );
   });
 }
+
+for (const consumer of ["React", "Vue"]) {
+  test(`previews and dispatches literal paste through installed ${consumer}`, async ({
+    page,
+    context
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: "http://127.0.0.1:4173"
+    });
+    await page
+      .getByRole("button", { name: `Select ${consumer} stock ranges` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    await grid.locator('tr[data-row="a"] td[data-range-column="qty"]').click();
+    await page.evaluate(async () => {
+      await navigator.clipboard.writeText("19");
+    });
+    await page.keyboard.press("Control+V");
+    await expect(
+      host.getByRole("region", { name: "Paste preview" })
+    ).toContainText("19");
+    await host.getByRole("button", { name: "Apply paste" }).click();
+    await expect(host.locator("output")).toHaveText(
+      '{"documentId":"range-records","tableId":"counts","cells":[{"rowId":"a","columnId":"qty","text":"19"}]}'
+    );
+  });
+}

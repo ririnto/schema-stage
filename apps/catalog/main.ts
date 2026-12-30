@@ -2,6 +2,11 @@ import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type { SchemaStageOptions } from "@schema-stage/web";
 
+import {
+  initialShipments,
+  shipmentDocument
+} from "../../examples/shipments.ts";
+import type { Shipment } from "../../examples/shipments.ts";
 import { locale, messages } from "./locale.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
@@ -90,6 +95,8 @@ const showSpatial = async (options: SchemaStageOptions) => {
   }
 };
 
+let pasteShipments: Shipment[] = initialShipments;
+
 const shipmentWidths = new Map<string, number>();
 const shipmentPins = new Map<StageDocument, Map<string, readonly string[]>>();
 const shipmentOrders = new Map<StageDocument, Map<string, readonly string[]>>();
@@ -109,6 +116,43 @@ const show = (selected: (typeof specimens)[number]) => {
     };
   }
   if (clipboardSpecimens.has(document)) {
+    if (document.id === "shipments") {
+      options.document = shipmentDocument(locale, {
+        rows: pasteShipments,
+        cellRange: true
+      });
+      options.gridPaste = {
+        documentId: document.id,
+        tables: new Map([["outbound", new Set(["cartons"])]]),
+        onApply: ({ cells }) => {
+          const byId = new Map(pasteShipments.map((row) => [row.id, row]));
+          const updates = new Map<string, number>();
+          for (const { rowId, columnId, text } of cells) {
+            const value = Number(text);
+            if (
+              columnId !== "cartons" ||
+              !byId.has(rowId) ||
+              !/^\d+$/u.test(text) ||
+              !Number.isSafeInteger(value)
+            ) {
+              return false;
+            }
+            updates.set(rowId, value);
+          }
+          pasteShipments = pasteShipments.map((row) => ({
+            ...row,
+            cartons: updates.get(row.id) ?? row.cartons
+          }));
+          const next = shipmentDocument(locale, {
+            rows: pasteShipments,
+            cellRange: true
+          });
+          stage.options = { ...stage.options, document: next };
+          source.textContent = JSON.stringify(next, null, 2);
+          return true;
+        }
+      };
+    }
     options.canCopyGridRange = (documentId, tableId) =>
       documentId === document.id && tableId === "outbound";
   }
@@ -150,7 +194,7 @@ const show = (selected: (typeof specimens)[number]) => {
   }
   output.value = "";
   eventPlaceholder.hidden = false;
-  source.textContent = JSON.stringify(document, null, 2);
+  source.textContent = JSON.stringify(options.document, null, 2);
   stage.options = options;
   if (document === spatialDocument) {
     showSpatial(options).catch(reportError);
