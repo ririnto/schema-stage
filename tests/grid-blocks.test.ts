@@ -295,3 +295,81 @@ test("does not mutate page or retry state through a stale ownership token", asyn
   expect(grid.update(table, second)?.status).toBe("error");
   expect(requests).toHaveLength(2);
 });
+
+type Completion = "valid" | "invalid" | "rejected";
+
+const completions: Completion[] = ["valid", "invalid", "rejected"];
+const replayOrders = [false, true].flatMap((newFirst) =>
+  completions.flatMap((old) =>
+    completions.map((latest) => ({ newFirst, old, latest }))
+  )
+);
+
+test.each(replayOrders)(
+  "only owned completion updates the visible block: $newFirst/$old/$latest",
+  async ({ newFirst, old, latest }) => {
+    const { requests, load } = pending();
+    let refreshes = 0;
+    const grid = new GridBlocks(() => {
+      refreshes += 1;
+    });
+    const view = policy({ version: "v1", totalRows: 4, load });
+    const first = grid.update(table, view);
+    await settle();
+    grid.select(1, first?.identity);
+    await settle();
+    const complete = (
+      request: (typeof requests)[number],
+      outcome: Completion,
+      ids: string[]
+    ) => {
+      if (outcome === "rejected") {
+        request.reject(new Error("source failed"));
+      } else {
+        request.resolve({
+          ...response(request.request, ids),
+          version: outcome === "valid" ? request.request.version : "wrong"
+        });
+      }
+    };
+    const completeOld = async () => {
+      const before = refreshes;
+      complete(requests[0], old, ["old-a", "old-b"]);
+      await settle();
+      expect(refreshes).toBe(before);
+      expect(first?.current()).toBe(false);
+    };
+    const completeNew = async () => {
+      const before = refreshes;
+      complete(requests[1], latest, ["new-a", "new-b"]);
+      await settle();
+      expect(refreshes).toBe(before + 1);
+    };
+    const nextStatus = latest === "valid" ? "ready" : "error";
+    await (newFirst ? completeNew() : completeOld());
+    expect(grid.update(table, view)?.status).toBe(
+      newFirst ? nextStatus : "loading"
+    );
+    await (newFirst ? completeOld() : completeNew());
+    expect(grid.update(table, view)).toMatchObject({
+      status: latest === "valid" ? "ready" : "error",
+      rows: latest === "valid" ? rows(["new-a", "new-b"]) : [],
+      page: { index: 1, first: 3, last: 4 }
+    });
+    grid.dispose();
+  }
+);
+
+test("never starts a queued request cancelled before its microtask", async () => {
+  const { requests, load } = pending();
+  const grid = new GridBlocks(() => {
+    /* render */
+  });
+  const view = policy({ version: "v1", totalRows: 4, load });
+  const first = grid.update(table, view);
+  grid.select(1, first?.identity);
+  await settle();
+  expect(requests.map(({ request }) => request.offset)).toEqual([2]);
+  expect(first?.current()).toBe(false);
+  grid.dispose();
+});

@@ -260,6 +260,9 @@ importers:
       '@changesets/cli':
         specifier: 'catalog:'
         version: 3.2.0
+      '@lean-plugin/cli':
+        specifier: ^4.38.0-2026.12.21.1
+        version: 4.38.0-2026.12.21.1
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
@@ -275,6 +278,9 @@ importers:
       '@schema-stage/web':
         specifier: workspace:*
         version: link:packages/web
+      '@tlaplus-plugin/cli':
+        specifier: ^1.8.0-2026.12.21.1
+        version: 1.8.0-2026.12.21.1
       '@tsconfig/node-lts':
         specifier: 'catalog:'
         version: 24.0.1
@@ -683,6 +689,44 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@lean-plugin/cli@4.38.0-2026.12.21.1':
+    resolution: {integrity: sha512-7e4gNNBjPBbPUjMLNCOmPe8dz2s3cRZK9vMOzX5fNhqaAp8OSXbTkQpBK+6Na8ukQ/ZM02CN86RdFLP9SO5bZA==}
+    engines: {node: '>=24'}
+    hasBin: true
+
+  '@lean-plugin/runtime.darwin-arm64@4.38.0-rc2.1':
+    resolution: {integrity: sha512-LYMQmDdxvsrnDj4suIG+rGNaBxIi43IJsH4O/c0m2iGGHjxVuZoTpeqHaVEgUX5dhTHm720tbHCunbA1z52LPw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@lean-plugin/runtime.darwin-x64@4.38.0-rc2.1':
+    resolution: {integrity: sha512-RonbWMPJeN9ZsBSxExiVapBEw5xBzrVkEBlXKNg+CO1l2PZvRbZ8+D0/yRAMFJSWEXf13KLdDLwVCXya8qIKVA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@lean-plugin/runtime.linux-arm64-gnu@4.38.0-rc2.1':
+    resolution: {integrity: sha512-T4dmFgSJbc75HqQiCepCaRwI/zmjAiDWpi4aKR1QQXldwleXVvSM7Q5ihWp0i5IuQH1/YgrKyjqbVQCPH+3qgw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@lean-plugin/runtime.linux-x64-gnu@4.38.0-rc2.1':
+    resolution: {integrity: sha512-ZafQezDw9M/jiaiMk8u8RGwELLluYGZ/KwNQ3NHjewQiBY44vai+pudNGeWR8SMSdUah4Q4UsPPW71ISCOTNKg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@lean-plugin/runtime.part1@4.38.0-rc2.1':
+    resolution: {integrity: sha512-iwjOid2HlKcaPKPoSg5bejxvMW3YqKAYK2CT0Fm0d8D372SOzcCiOBqTMNsMocwFIHBl6DKmEujjGTiGAjal9w==}
+
+  '@lean-plugin/runtime.part2@4.38.0-rc2.1':
+    resolution: {integrity: sha512-GE3F5hgM0FA74H5oAsdJ8iWqKVowees4PE8UXWZ56D1xrtaRguf1E0zFynLazm+MkZQSqSRg032x9B8428nHKA==}
+
+  '@lean-plugin/runtime@4.38.0-rc2.1':
+    resolution: {integrity: sha512-ADSW14y0QZWVHtVu48r27BIuAMVaSJ2WgSMPKMyLwhoSgFroju7pbx4V2NBkENrR4TqbU6KTbF6tW0OU7B3MRw==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@lit-labs/ssr-client@1.1.8':
     resolution: {integrity: sha512-PjGh81oKsoI64m3IDjTqqjhC7dr2uC/o0jrllUb5gRAyp/RlAHxapgJrjq9kWz97faCHLQ8jUlTi6tGm+8fgyA==}
@@ -1220,6 +1264,62 @@ packages:
 
   '@stylexjs/stylex@0.19.2':
     resolution: {integrity: sha512-l0fRhOBZ4rFiZ0GntYSlp4lYO5dPT11F3mLb7O4ShK6eE1WOjHtv9GHGQZuzHJbQkjcEaRjPSpBn6itI7yXc3Q==}
+
+  '@tlaplus-plugin/cli@1.8.0-2026.12.21.1':
+    resolution: {integrity: sha512-q4YmbDeF9C570xIcZix2Vx/SEkDMRFhXuolWLDa6dDyBHFLjxI6tK7D103gBChVdwY01EmKtRFfhaaIiyqI2GQ==}
+    engines: {node: '>=24'}
+    hasBin: true
+
+  '@tlaplus-plugin/runtime.darwin-arm64@1.8.0':
+    resolution: {integrity: sha512-BOXJ1TcmEGM04zqQQSoJmW3KdVoJy6wKJfleV49xPaF8xcjWhXFmmtQdNDGDB+a6GKjEwZ1V8AYBX17oLEV1bA==}
+    engines: {node: '>=24'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@tlaplus-plugin/runtime.darwin-x64@1.8.0':
+    resolution: {integrity: sha512-4hDuYM5qUn5b0DvY5zLDgRWEnCPyMhpMOM0FvAl0OGlEVVrvaUyjaDO+zCdo8mt7n8ta3siYelUmpxPemaRANA==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tlaplus-plugin/runtime.linux-arm64-gnu@1.8.0':
+    resolution: {integrity: sha512-+nIs5aFSrbgjXjDg/ZC2FmNv5yubLS9GuZZJ/NwNoIGVHzxd/AKkgeUDtsuV6l+LR2QgUXynkgVgYmL4id50YA==}
+    engines: {node: '>=24'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tlaplus-plugin/runtime.linux-arm64-musl@1.8.0':
+    resolution: {integrity: sha512-wGNgncuhB55r2eHT7l6kq3rNzBy6B6HZo2cBjM9hdpfISk0/89tj6XFJjuQuxY7tYvQdgp60lzb1uhsfwy31Rw==}
+    engines: {node: '>=24'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@tlaplus-plugin/runtime.linux-x64-gnu@1.8.0':
+    resolution: {integrity: sha512-gmxHQFHUtPVycEpLiQAnBnaWVpcYmLSh1ZebRwj958GU3a+AEfnXWWq6mf8dpJtAGUj/fTf6jHph++HCmoT3zQ==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tlaplus-plugin/runtime.linux-x64-musl@1.8.0':
+    resolution: {integrity: sha512-4bI//eJ2NEHtieV5LMUBhg7rgqP5IW7MA0NdLKc+jtqdZ43sPQaNIlNdWE6CH4XHAZHWXYKBZ+Q2YssR4tOHew==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@tlaplus-plugin/runtime.win32-x64@1.8.0':
+    resolution: {integrity: sha512-565Z410o+fyVKTP56bc4NaBlaTBWoqeh6EWgQVAEny2Rvhw0uXHdQv1LWCqlXk2yNdTiQlFNT5TrFNQHo1rhQA==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [win32]
+
+  '@tlaplus-plugin/runtime@1.8.0':
+    resolution: {integrity: sha512-J+t0LpE+1odSlAU/4w8Q0JZHcR/TqPXdY4R5kpy9s60+zydfx3C98B5nzelPrebRyyjEEiONAZcIbn1yT3+NUQ==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@tsconfig/node-lts@24.0.1':
     resolution: {integrity: sha512-xo+1KtV5zVb90fyyeglG1n5cqg3cQXLlCkEpLptYlZUNk28xmwhuD5GmxoXwmrVtUTvaMyclun9kAd0TK7H+Pg==}
@@ -2881,6 +2981,37 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@lean-plugin/cli@4.38.0-2026.12.21.1':
+    dependencies:
+      lean-plugin-runtime: '@lean-plugin/runtime@4.38.0-rc2.1'
+      zod: 4.6.7
+
+  '@lean-plugin/runtime.darwin-arm64@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.darwin-x64@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.linux-arm64-gnu@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.linux-x64-gnu@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.part1@4.38.0-rc2.1': {}
+
+  '@lean-plugin/runtime.part2@4.38.0-rc2.1': {}
+
+  '@lean-plugin/runtime@4.38.0-rc2.1':
+    dependencies:
+      '@lean-plugin/runtime.part1': 4.38.0-rc2.1
+      '@lean-plugin/runtime.part2': 4.38.0-rc2.1
+    optionalDependencies:
+      '@lean-plugin/runtime.darwin-arm64': 4.38.0-rc2.1
+      '@lean-plugin/runtime.darwin-x64': 4.38.0-rc2.1
+      '@lean-plugin/runtime.linux-arm64-gnu': 4.38.0-rc2.1
+      '@lean-plugin/runtime.linux-x64-gnu': 4.38.0-rc2.1
+
   '@lit-labs/ssr-client@1.1.8':
     dependencies:
       '@lit/reactive-element': 2.1.2
@@ -3177,6 +3308,41 @@ snapshots:
   '@stylexjs/stylex@0.19.2':
     dependencies:
       styleq: 0.2.1
+
+  '@tlaplus-plugin/cli@1.8.0-2026.12.21.1':
+    dependencies:
+      '@tlaplus-plugin/runtime': 1.8.0
+
+  '@tlaplus-plugin/runtime.darwin-arm64@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.darwin-x64@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-arm64-gnu@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-arm64-musl@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-x64-gnu@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-x64-musl@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.win32-x64@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime@1.8.0':
+    optionalDependencies:
+      '@tlaplus-plugin/runtime.darwin-arm64': 1.8.0
+      '@tlaplus-plugin/runtime.darwin-x64': 1.8.0
+      '@tlaplus-plugin/runtime.linux-arm64-gnu': 1.8.0
+      '@tlaplus-plugin/runtime.linux-arm64-musl': 1.8.0
+      '@tlaplus-plugin/runtime.linux-x64-gnu': 1.8.0
+      '@tlaplus-plugin/runtime.linux-x64-musl': 1.8.0
+      '@tlaplus-plugin/runtime.win32-x64': 1.8.0
 
   '@tsconfig/node-lts@24.0.1': {}
 
