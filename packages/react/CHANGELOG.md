@@ -1,5 +1,14 @@
 # @schema-stage/react
 
+## 0.17.1
+
+### Patch Changes
+
+- 150b56b: Publish the previously reviewed 0.17.0 functionality for the first time after correcting the read-only release preflight for inactive npm staging history. The 0.17.0 tag did not publish any packages.
+- Updated dependencies [150b56b]
+  - @schema-stage/core@0.17.1
+  - @schema-stage/web@0.17.1
+
 ## 0.17.0
 
 ### Minor Changes
