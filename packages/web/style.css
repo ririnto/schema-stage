@@ -1765,19 +1765,27 @@ schema-stage[hidden] {
   gap: var(--stage-space-3);
 }
 
-.stage-topology :is(.stage-topology-tools, table) button {
+.schema-stage .stage-topology :is(.stage-topology-tools, table) button {
+  inline-size: max-content;
+  min-inline-size: var(--stage-target);
+  max-inline-size: none;
+  min-block-size: var(--stage-target);
   padding-inline: var(--stage-space-4);
   border: 1px solid var(--stage-control-line);
+  background: var(--stage-surface);
   color: var(--stage-ink);
+  white-space: nowrap;
 }
 
-.stage-topology button[aria-pressed="true"] {
+.schema-stage .stage-topology table button[aria-pressed="true"] {
   border-color: var(--stage-accent);
   background: var(--stage-fill);
   color: var(--stage-ink);
+  font-weight: 700;
 }
 
 .stage-topology-table {
+  min-inline-size: 0;
   overflow-x: auto;
 }
 
@@ -2150,6 +2158,11 @@ schema-stage[hidden] {
   background: var(--stage-page);
 }
 
+.stage-topology-graph-scroll:focus-visible {
+  outline: 3px solid var(--stage-accent);
+  outline-offset: 2px;
+}
+
 .stage-topology-graph-scroll svg {
   display: block;
   max-inline-size: none;
@@ -2225,6 +2238,10 @@ schema-stage[hidden] {
 }
 
 @media (forced-colors: active) {
+  .schema-stage .stage-topology table button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+
   .stage-topology-graph-node rect {
     fill: Canvas;
     stroke: CanvasText;

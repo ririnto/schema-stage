@@ -60,12 +60,13 @@ export const topologyGraphPreview = (
         <span data-kind="configured">${messages.configured}</span>
         <span data-kind="observed">${messages.observed}</span>
       </span>
-      <small>${messages.graphHelp}</small>
+      <small id=${`${markerId}-help`}>${messages.graphHelp}</small>
     </figcaption>
     <div
       class="stage-topology-graph-scroll"
       role="region"
       aria-label=${messages.graph}
+      aria-describedby=${`${markerId}-help`}
       tabindex="0"
     >
       <svg

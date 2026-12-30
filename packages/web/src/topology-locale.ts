@@ -1,7 +1,7 @@
 const english = {
   graph: "Directed graph",
   graphHelp:
-    "Select a node or arrow, or use the equivalent tables below. Counts are represented IDs, not traffic.",
+    "Select a node or arrow, or use the equivalent tables below. Scroll the graph to see all nodes. Counts are represented IDs, not traffic.",
   graphLimit:
     "This scope is too dense for the bounded graph preview. Use the complete tables or reduce the detail level.",
   nodes: "Topology nodes",
@@ -34,7 +34,7 @@ export type TopologyTableMessages = typeof english;
 const korean: TopologyTableMessages = {
   graph: "방향 그래프",
   graphHelp:
-    "노드나 화살표를 선택하거나 아래 표를 이용하세요. 표시 숫자는 포함된 ID 수이며 트래픽이 아닙니다.",
+    "노드나 화살표를 선택하거나 아래 표를 이용하세요. 그래프를 스크롤하면 모든 노드를 볼 수 있습니다. 표시 숫자는 포함된 ID 수이며 트래픽이 아닙니다.",
   graphLimit:
     "이 범위는 그래프 미리 보기 한계를 초과합니다. 전체 표를 사용하거나 상세 수준을 낮추세요.",
   nodes: "토폴로지 노드",

@@ -224,6 +224,17 @@ test.describe("Compact Korean graph", () => {
       visible: element.clientWidth
     }));
     expect(dimensions.scroll).toBeGreaterThan(dimensions.visible);
+    await expect(page.getByText(/그래프를 스크롤하면/u)).toBeVisible();
+    await expect(graph).toHaveAccessibleDescription(/그래프를 스크롤하면/u);
+    await graph.press("ArrowRight");
+    await expect(graph).toBeFocused();
+    await expect
+      .poll(async () => await graph.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(0);
+    await graph.press("ArrowLeft");
+    await expect
+      .poll(async () => await graph.evaluate((element) => element.scrollLeft))
+      .toBe(0);
     const north = page
       .getByRole("table", { name: "토폴로지 노드" })
       .getByRole("button", { name: "북쪽 현장" });
@@ -246,6 +257,103 @@ test.describe("Compact Korean graph", () => {
     });
   });
 });
+
+const luminance = (channels: number[]) => {
+  const [red, green, blue] = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+};
+
+for (const { theme, locale, width, tableName, edgeName } of [
+  {
+    theme: "light",
+    locale: "en-US",
+    width: 1536,
+    tableName: "Directed connections",
+    edgeName: "North site → South site · Observed"
+  },
+  {
+    theme: "dark",
+    locale: "ko-KR",
+    width: 390,
+    tableName: "방향 연결",
+    edgeName: "북쪽 현장 → 남쪽 현장 · 관측됨"
+  }
+] as const) {
+  test.describe(`Topology button contrast and fit in ${theme} mode`, () => {
+    test.use({ locale, colorScheme: theme, viewport: { width, height: 1024 } });
+
+    test("keeps actual selected and unselected actions readable on a single line", async ({
+      page
+    }) => {
+      await page.goto("/apps/catalog/#topology");
+      const selected = page
+        .getByRole("table", { name: tableName })
+        .getByRole("button", { name: edgeName });
+      await selected.press("Enter");
+      await expect(selected).toHaveAttribute("aria-pressed", "true");
+      const controls = await page
+        .locator(".stage-topology-table table button")
+        .evaluateAll((buttons) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1;
+          canvas.height = 1;
+          const context = canvas.getContext("2d");
+          if (!context) {
+            throw new Error("Missing color conversion canvas");
+          }
+          const color = (value: string) => {
+            context.clearRect(0, 0, 1, 1);
+            context.fillStyle = value;
+            context.fillRect(0, 0, 1, 1);
+            return [...context.getImageData(0, 0, 1, 1).data];
+          };
+          return buttons.map((button) => {
+            const style = getComputedStyle(button);
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const bounds = button.getBoundingClientRect();
+            return {
+              pressed: button.getAttribute("aria-pressed"),
+              background: color(style.backgroundColor),
+              ink: color(style.color),
+              lines: new Set([...range.getClientRects()].map(({ top }) => top))
+                .size,
+              height: bounds.height,
+              width: bounds.width
+            };
+          });
+        });
+      expect(controls.some(({ pressed }) => pressed === "true")).toBe(true);
+      expect(controls.some(({ pressed }) => pressed === "false")).toBe(true);
+      expect(
+        new Set(controls.map(({ background }) => background.join(","))).size
+      ).toBeGreaterThan(1);
+      for (const {
+        background,
+        ink,
+        lines,
+        height,
+        width: targetWidth
+      } of controls) {
+        expect(background[3]).toBe(255);
+        const bg = luminance(background);
+        const fg = luminance(ink);
+        expect(
+          (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(lines).toBe(1);
+        expect(height).toBeGreaterThanOrEqual(44);
+        expect(targetWidth).toBeGreaterThanOrEqual(44);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(width);
+    });
+  });
+}
 
 test("makes overlapping hierarchy spans separately pointer-selectable", async ({
   page
