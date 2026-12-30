@@ -2,7 +2,7 @@ import { createDraft, parseStageDocument } from "@schema-stage/core";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
-import { defineSchemaStage, topologyTable } from "@schema-stage/web";
+import { defineSchemaStage, topologyGraph } from "@schema-stage/web";
 import type {
   GridBlockSource,
   GridViewChange,
@@ -196,7 +196,7 @@ const topologyDocument = parseStageDocument({
 });
 
 const topologyMount = (output: HTMLOutputElement) =>
-  topologyTable({
+  topologyGraph({
     title: "Stock relationships",
     locale: "en",
     state: {

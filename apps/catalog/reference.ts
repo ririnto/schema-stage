@@ -122,10 +122,10 @@ const en = {
     "Register trusted content by document and slot IDs; release resources on unmount."
   ],
   topology: [
-    "host slot · topologyTable",
+    "host slot · topologyGraph / topologyTable",
     "Inspect directed relationships at explicit semantic hierarchy levels.",
-    "Overview to detailed nodes, separate configured and observed connections, original member IDs, loading, error and empty states.",
-    "Native keyboard depth controls and selection evidence; no accelerated planar renderer selected.",
+    "Overview to detailed nodes, directed native graph, configured and observed connections, internal loops, original member IDs, table-only and dense fallback, loading, error and empty states.",
+    "Shared pointer graph selection and native keyboard depth and evidence tables. Bounded SVG baseline; no accelerated planar renderer selected.",
     "Supply authorized nodes, hierarchy and edges; interpret selection, measurements and actions."
   ],
   spatial: [
@@ -251,10 +251,10 @@ const ko: Record<keyof typeof en, Reference> = {
     "문서 및 슬롯 ID로 콘텐츠를 등록하고 언마운트 시 자원을 해제합니다."
   ],
   topology: [
-    "host slot · topologyTable",
+    "host slot · topologyGraph / topologyTable",
     "의미 계층별 방향 관계를 확인합니다.",
-    "전체 개요부터 상세 노드, 설정·관측 연결 구분, 원본 ID, 로딩·오류·빈 상태.",
-    "키보드 상세 수준 조작과 선택 증거 확인. 가속 평면 렌더러는 선정하지 않았습니다.",
+    "전체 개요부터 상세 노드, 방향 그래프, 설정·관측 연결 구분, 내부 루프, 원본 ID, 표 전용 및 밀집 범위 대체 보기, 로딩·오류·빈 상태.",
+    "그래프 포인터 선택과 기본 키보드 상세 조작 및 증거 표를 공유합니다. 제한된 SVG 기준 구현이며 가속 평면 렌더러는 선정하지 않았습니다.",
     "권한이 있는 노드, 계층, 연결을 제공하고 선택, 측정 및 동작을 해석합니다."
   ],
   spatial: [

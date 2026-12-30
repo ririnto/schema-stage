@@ -51,4 +51,5 @@ jobs:
             test-results/**/form-gallery-*.png
             test-results/**/catalog-overview-*.png
             test-results/**/heatmap-*.png
+            test-results/**/topology-graph-*.png
           if-no-files-found: error
