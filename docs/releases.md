@@ -20,9 +20,7 @@ After merge, confirm that `main` contains the reviewed release and has no pendin
 
 ## Confirm the publishing configuration
 
-The version PR runs the read-only registry preflight against the packed candidates before merge.
-An ordinary PR without a release version change skips this registry request.
-Before creating a tag, confirm the account-side publishing configuration for all release packages.
+The version PR runs the read-only registry preflight against the packed candidates before merge. An ordinary PR without a release version change skips this registry request. Before creating a tag, confirm the account-side publishing configuration for all release packages.
 
 - Confirm that each [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) allows direct publication from [`publish.yaml`](../.github/workflows/publish.yaml) in `ririnto/schema-stage`.
 - Check that [`latest`](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/) is the only distribution tag and points to the same previous stable version for all release packages.
