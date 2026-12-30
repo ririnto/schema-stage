@@ -70,6 +70,55 @@ const move = (
   return projection.step(row + dy, column + inline, dy, inline);
 };
 
+const revealRangeCell = (
+  viewport: HTMLElement,
+  element: HTMLElement,
+  target = element
+) => {
+  const cell = target.getBoundingClientRect();
+  const region = viewport.getBoundingClientRect();
+  const style = getComputedStyle(viewport);
+  const rtl = style.direction === "rtl";
+  const pinned = Object.hasOwn(element.dataset, "gridPinned")
+    ? 0
+    : Number(style.scrollPaddingInlineStart.replace(/px$/u, "")) || 0;
+  const left = region.left + viewport.clientLeft + (rtl ? 0 : pinned);
+  const right =
+    region.left +
+    viewport.clientLeft +
+    viewport.clientWidth -
+    (rtl ? pinned : 0);
+  if (cell.width > right - left) {
+    viewport.scrollLeft += rtl ? cell.right - right : cell.left - left;
+  } else if (cell.left < left) {
+    viewport.scrollLeft += cell.left - left;
+  } else if (cell.right > right) {
+    viewport.scrollLeft += cell.right - right;
+  }
+};
+
+export const trackPinnedCellFocus = (active: Element | null, root: Node) => {
+  const cell = active?.closest<HTMLElement>("th[scope=col], td");
+  const viewport = cell?.closest<HTMLElement>(".stage-data-viewport");
+  if (!(active instanceof HTMLElement) || !cell || !viewport) {
+    return undefined;
+  }
+  const layout = viewport.dataset.gridPinLayout;
+  return () => {
+    const current =
+      root instanceof ShadowRoot
+        ? root.activeElement
+        : cell.ownerDocument.activeElement;
+    if (
+      active === current &&
+      viewport.contains(cell) &&
+      layout !== viewport.dataset.gridPinLayout
+    ) {
+      revealRangeCell(viewport, cell, active);
+    }
+  };
+};
+
 export class CellRange {
   #current: Range | null = null;
   #projection?: Projection;
@@ -178,15 +227,7 @@ export class CellRange {
         return;
       }
       element.focus({ preventScroll: true });
-      const cellRect = element.getBoundingClientRect();
-      const region = viewport.getBoundingClientRect();
-      const left = region.left + viewport.clientLeft;
-      const right = left + viewport.clientWidth;
-      if (cellRect.width > viewport.clientWidth || cellRect.left < left) {
-        viewport.scrollLeft += cellRect.left - left;
-      } else if (cellRect.right > right) {
-        viewport.scrollLeft += cellRect.right - right;
-      }
+      revealRangeCell(viewport, element);
     });
   }
 

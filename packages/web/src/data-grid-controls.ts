@@ -45,10 +45,13 @@ export const gridViewport = (
   grouped = false,
   range?: CellRange,
   hasTabStop = false,
-  tree?: { id: string; navigation: TreeNavigation }
+  tree?: { id: string; navigation: TreeNavigation },
+  pins?: { width: number; layout: string }
 ) =>
   html`<div
     class="stage-data-viewport"
+    data-grid-pin-layout=${pins?.layout ?? nothing}
+    style=${styleMap({ scrollPaddingInlineStart: pins ? `${pins.width}px` : undefined })}
     ?data-grouped=${grouped}
     data-tree-id=${tree?.id ?? nothing}
     role="region"

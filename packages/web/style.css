@@ -1580,3 +1580,54 @@ schema-stage[hidden] {
   padding-inline: var(--stage-space-2);
   border: 1px solid var(--stage-control-line);
 }
+
+.stage-column-controls {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.schema-stage .stage-column-pin {
+  min-inline-size: var(--stage-target);
+}
+
+.schema-stage .stage-column-pin[aria-pressed="true"] {
+  color: var(--stage-accent);
+  background: var(--stage-fill);
+}
+
+.stage-data-grid th[data-grid-pinned],
+.stage-data-grid td[data-grid-pinned] {
+  position: sticky;
+  z-index: 1;
+}
+
+.stage-data-grid th[data-grid-pinned] {
+  background: var(--stage-soft);
+}
+
+.stage-data-grid td[data-grid-pinned] {
+  background: var(--stage-surface);
+}
+
+.stage-data-grid tr:has(button[aria-pressed="true"]) td[data-grid-pinned] {
+  background: var(--stage-fill);
+}
+
+.stage-data-grid [data-grid-pin-edge]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 1px;
+  background: var(--stage-control-line);
+  pointer-events: none;
+}
+
+.stage-data-viewport:has([data-grid-pinned]) {
+  isolation: isolate;
+}
+
+.stage-data-grid table:has([data-grid-pinned]) thead {
+  z-index: 2;
+}
