@@ -1,5 +1,48 @@
 # @schema-stage/web
 
+## 0.17.0
+
+### Minor Changes
+
+- bb2b4c0: Support host-loaded paginated source blocks with exact version and request ownership, cancellation, validated complete rows, and explicit loading and retry states.
+- f822d44: Let hosts authorize source grid column reordering by drag, keyboard, or the Columns controls and persist the accepted order by column ID.
+- 3dafa94: Add host-controlled leading column pinning to source grids with keyboard and pointer controls.
+- daad51d: Add mouse, touch, and keyboard column resizing to source data grids with host-controlled widths.
+- f1d75bb: Allow hosts to authorize copying selected source grid ranges with localized clipboard feedback.
+- 6f7d77a: Preview bounded host-authorized grid paste batches without changing source data before explicit application.
+- cab45f0: Add a native heatmap with explicit measured, stale, missing, paused and error cells, bounded ranges and optional host-controlled selection.
+- 89b88fa: Allow consumers to control flat source-grid search, sort, and column visibility using accepted view state and typed change requests.
+- fc6e9cb: Add a host-controlled modal group variant using native dialog focus and dismissal semantics, with explicit close requests and an accessible title.
+- 2de4ce5: Support host-controlled contextual nonmodal popover groups with native top-layer behavior, requested dismissal and accessible inline fallback.
+- 1c13a9a: Add permission-scoped local flat-grid XLSX export of the full filtered and sorted view, preserving spreadsheet primitive types and literal text without exporting hidden columns or partial remote rows.
+- 36a5683: Add a native accessible progress component with a determinate percentage or indeterminate state and optional annotation.
+- 07516b9: Provide renderer-neutral semantic topology projection and a keyboard-accessible trusted slot for directed connection evidence at explicit hierarchy levels.
+- 12f279d: Add opt-in contiguous cell range selection to source data grids, with keyboard and pointer interaction across the displayed rows and columns.
+- db82674: Support single-column grouping with typed row counts and numeric sums over filtered data-grid rows.
+- f2b204e: Add a declarative row hierarchy to operational data grids with virtualized treegrid navigation, sibling sorting, and filtered ancestor paths.
+- 9c5af6b: Allow a data-grid document to prioritize columns by ID and provide minimum widths without reordering row cells in the document.
+- 3cf05ac: Add an opt-in data grid mode for declarative tables with a virtual row window, case-insensitive filtering, column visibility, and typed sorting. Row actions and display bindings use the existing Schema Stage contract.
+- 3057681: Support optional flat source-grid row pagination with stable row identities, current-page range interaction, and absolute accessible row positions.
+- a896be1: Allow hosts to accept a timeline sample interval with native keyboard endpoint controls and elapsed-time range highlighting independent of the reading cursor.
+- 9c66fd7: Add a bounded native directed topology graph with synchronized accessible evidence tables and shared hierarchy depth and connection selection.
+- 7d8c9a2: Add a read-only data grid pivot for typed row and column dimensions, filtered counts or sums, and totals.
+
+### Patch Changes
+
+- Updated dependencies [cab45f0]
+- Updated dependencies [fc6e9cb]
+- Updated dependencies [2de4ce5]
+- Updated dependencies [36a5683]
+- Updated dependencies [07516b9]
+- Updated dependencies [12f279d]
+- Updated dependencies [db82674]
+- Updated dependencies [f2b204e]
+- Updated dependencies [9c5af6b]
+- Updated dependencies [3cf05ac]
+- Updated dependencies [3057681]
+- Updated dependencies [7d8c9a2]
+  - @schema-stage/core@0.17.0
+
 ## 0.16.0
 
 ### Minor Changes
