@@ -1,6 +1,14 @@
 const en = {
   catalog: "Component catalog",
   components: "Components",
+  families: {
+    layout: "Layout and content",
+    actions: "Forms and actions",
+    feedback: "Status and feedback",
+    data: "Data and selection",
+    visualization: "Visualization",
+    integration: "Integration"
+  },
   variant: "Variant",
   event: "Last stage event",
   text: "Text",
@@ -126,6 +134,14 @@ const en = {
 const ko: typeof en = {
   catalog: "컴포넌트 카탈로그",
   components: "컴포넌트",
+  families: {
+    layout: "레이아웃 및 콘텐츠",
+    actions: "폼 및 동작",
+    feedback: "상태 및 피드백",
+    data: "데이터 및 선택",
+    visualization: "시각화",
+    integration: "통합"
+  },
   variant: "변형",
   event: "최근 Stage 이벤트",
   text: "텍스트",

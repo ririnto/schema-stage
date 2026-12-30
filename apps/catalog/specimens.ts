@@ -136,7 +136,10 @@ const slot = view("host-slot", [], {
   fallback: messages.slotFallback
 });
 
+export type ComponentFamily = keyof typeof messages.families;
+
 interface CatalogSpecimen {
+  family: ComponentFamily;
   id: string;
   label: string;
   variants: [[string, StageDocument], ...[string, StageDocument][]];
@@ -145,6 +148,7 @@ interface CatalogSpecimen {
 export const specimens: CatalogSpecimen[] = [
   {
     id: "text",
+    family: "layout",
     label: messages.text,
     variants: [
       [messages.heading, example(atlas, "text", "heading")],
@@ -161,6 +165,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "group",
+    family: "layout",
     label: messages.group,
     variants: [
       [messages.columns, example(atlas, "group", "columns")],
@@ -249,11 +254,13 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "metric",
+    family: "feedback",
     label: messages.metric,
     variants: [[messages.bound, example(atlas, "metric", "metric")]]
   },
   {
     id: "status",
+    family: "feedback",
     label: messages.status,
     variants: [
       [
@@ -280,6 +287,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "progress",
+    family: "feedback",
     label: messages.progress,
     variants: [
       [
@@ -325,6 +333,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "link",
+    family: "actions",
     label: messages.link,
     variants: [
       [messages.approved, link],
@@ -333,11 +342,13 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "theme",
+    family: "layout",
     label: messages.theme,
     variants: [[messages.themeModes, example(atlas, "theme", "theme")]]
   },
   {
     id: "button",
+    family: "actions",
     label: messages.button,
     variants: [
       [messages.action, example(atlas, "button", "action")],
@@ -356,6 +367,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "grid",
+    family: "data",
     label: messages.grid,
     variants: [
       [messages.matrix, example(atlas, "grid", "matrix-grid")],
@@ -364,6 +376,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "table",
+    family: "data",
     label: messages.table,
     variants: [
       [messages.rows, table],
@@ -381,6 +394,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "data-grid",
+    family: "data",
     label: messages.dataGrid,
     variants: [
       [messages.shipments, shipments],
@@ -397,11 +411,13 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "chart",
+    family: "visualization",
     label: messages.chart,
     variants: [[messages.selectable, example(atlas, "chart", "columns-chart")]]
   },
   {
     id: "timeline",
+    family: "visualization",
     label: messages.timeline,
     variants: [
       [messages.full, parseStageDocument(timeline)],
@@ -412,6 +428,7 @@ export const specimens: CatalogSpecimen[] = [
   },
   {
     id: "form",
+    family: "actions",
     label: messages.form,
     variants: [
       [formMessages.gallery, formGallery],
@@ -421,10 +438,21 @@ export const specimens: CatalogSpecimen[] = [
       [messages.localTime, parseStageDocument(schedule)]
     ]
   },
-  { id: "slot", label: messages.slot, variants: [[messages.fallback, slot]] },
-  { id: "topology", label: messages.topology, variants: topologyVariants },
+  {
+    id: "slot",
+    family: "integration",
+    label: messages.slot,
+    variants: [[messages.fallback, slot]]
+  },
+  {
+    id: "topology",
+    family: "visualization",
+    label: messages.topology,
+    variants: topologyVariants
+  },
   {
     id: "spatial",
+    family: "visualization",
     label: messages.spatial,
     variants: [[messages.terrain, spatialDocument]]
   }

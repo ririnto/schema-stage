@@ -29,6 +29,7 @@ import {
   savedViewShipments,
   specimens
 } from "./specimens.ts";
+import type { ComponentFamily } from "./specimens.ts";
 import { topologySlots } from "./topology.ts";
 
 import "@schema-stage/web/style.css";
@@ -84,27 +85,74 @@ const createLink = (hash: string, label: string) => {
 };
 
 navigation.append(createLink("#overview", messages.overview));
+const compactNavigation = window.matchMedia("(max-width: 42rem)");
+const familyGroups = new Map<
+  ComponentFamily,
+  {
+    disclosure: HTMLDetailsElement;
+    section: HTMLElement;
+  }
+>();
 const searchItems: { item: HTMLLIElement; text: string }[] = [];
-for (const { id, label, variants: previews } of specimens) {
-  navigation.append(createLink(`#${id}`, label));
-  const item = document.createElement("li");
-  const link = createLink(`#${id}`, label);
-  const examples = document.createElement("span");
-  examples.textContent = previews.map(([name]) => name).join(" · ");
-  link.append(examples);
-  item.append(link);
-  const summary = document.createElement("span");
-  const details = componentReference(id);
-  const [, purpose] = details;
-  summary.textContent = purpose;
-  link.append(summary);
-  searchItems.push({
-    item,
-    text: [id, label, ...previews.map(([name]) => name), ...details]
-      .join(" ")
-      .toLocaleLowerCase(locale)
-  });
-  gallery.append(item);
+const componentFamilies: readonly ComponentFamily[] = [
+  "layout",
+  "actions",
+  "feedback",
+  "data",
+  "visualization",
+  "integration"
+];
+for (const family of componentFamilies) {
+  const name = messages.families[family];
+  const disclosure = document.createElement("details");
+  disclosure.open = !compactNavigation.matches;
+  const heading = document.createElement("summary");
+  heading.textContent = name;
+  const links = document.createElement("ul");
+  disclosure.append(heading, links);
+  navigation.append(disclosure);
+
+  const section = document.createElement("section");
+  section.className = "catalog-family";
+  const sectionHeading = document.createElement("h2");
+  sectionHeading.id = `family-${family}`;
+  sectionHeading.textContent = name;
+  section.setAttribute("aria-labelledby", sectionHeading.id);
+  const cards = document.createElement("ul");
+  section.append(sectionHeading, cards);
+  gallery.append(section);
+  familyGroups.set(family, { disclosure, section });
+
+  for (const { id, label, variants: previews } of specimens.filter(
+    (item) => item.family === family
+  )) {
+    const navItem = document.createElement("li");
+    navItem.append(createLink(`#${id}`, label));
+    links.append(navItem);
+    const item = document.createElement("li");
+    const link = createLink(`#${id}`, label);
+    const examples = document.createElement("span");
+    examples.textContent = previews.map(([variant]) => variant).join(" · ");
+    const summary = document.createElement("span");
+    const details = componentReference(id);
+    const [, purpose] = details;
+    summary.textContent = purpose;
+    link.append(summary, examples);
+    item.append(link);
+    searchItems.push({
+      item,
+      text: [
+        id,
+        label,
+        name,
+        ...previews.map(([variant]) => variant),
+        ...details
+      ]
+        .join(" ")
+        .toLocaleLowerCase(locale)
+    });
+    cards.append(item);
+  }
 }
 
 const search = () => {
@@ -115,6 +163,9 @@ const search = () => {
     if (!item.hidden) {
       count += 1;
     }
+  }
+  for (const { section } of familyGroups.values()) {
+    section.hidden = !section.querySelector("li:not([hidden])");
   }
   componentResults.textContent = messages.componentResults(count);
 };
@@ -397,6 +448,13 @@ const navigate = () => {
       link.removeAttribute("aria-current");
     }
   }
+  for (const [family, { disclosure }] of familyGroups) {
+    if (compactNavigation.matches) {
+      disclosure.open = selected?.family === family;
+    } else if (selected?.family === family) {
+      disclosure.open = true;
+    }
+  }
   if (selected) {
     showReference(selected.id);
     if (!stage.isConnected) {
@@ -411,6 +469,14 @@ const navigate = () => {
     stage.remove();
   }
 };
+
+compactNavigation.addEventListener("change", ({ matches }) => {
+  const activeFamily = currentSpecimen()?.family;
+  for (const [family, { disclosure }] of familyGroups) {
+    const focused = disclosure.contains(document.activeElement);
+    disclosure.open = !matches || family === activeFamily || focused;
+  }
+});
 
 variants.addEventListener("change", () => {
   const selected = currentSpecimen();

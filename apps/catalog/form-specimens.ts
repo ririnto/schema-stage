@@ -26,7 +26,7 @@ const labels = {
     empty: "Empty",
     filled: "Filled",
     disabled: "Disabled",
-    code: "Project code (required)",
+    code: "Project code",
     codeHint: "Use 3–24 letters, digits, underscores or hyphens.",
     placeholder: "Enter a value",
     lockedText: "Not editable",
@@ -36,7 +36,7 @@ const labels = {
     descriptionText: "A reusable interactive form.",
     numberHint: "0–1,000 inclusive.",
     updates: "Receive updates",
-    accepted: "Accept terms (required)",
+    accepted: "Accept terms",
     disabledOption: "Unavailable option",
     standard: "Standard",
     advanced: "Advanced",
@@ -66,7 +66,7 @@ const labels = {
     region: "Region",
     seoul: "Asia (Seoul)",
     global: "Global",
-    start: "Start date (UTC)",
+    start: "Start date",
     submit: "Submit request",
     composedHint:
       "A separate, interactive form using the same controls and event contract."
@@ -88,7 +88,7 @@ const labels = {
     empty: "빈 값",
     filled: "입력된 값",
     disabled: "비활성",
-    code: "프로젝트 코드 (필수)",
+    code: "프로젝트 코드",
     codeHint: "영문, 숫자, 밑줄 또는 하이픈 3–24자를 사용하세요.",
     placeholder: "값 입력",
     lockedText: "편집할 수 없음",
@@ -98,7 +98,7 @@ const labels = {
     descriptionText: "재사용 가능한 대화형 폼입니다.",
     numberHint: "0–1,000 범위.",
     updates: "소식 받기",
-    accepted: "약관 동의 (필수)",
+    accepted: "약관 동의",
     disabledOption: "선택할 수 없는 옵션",
     standard: "표준",
     advanced: "고급",
@@ -128,7 +128,7 @@ const labels = {
     region: "지역",
     seoul: "아시아 (서울)",
     global: "글로벌",
-    start: "시작 날짜 (UTC)",
+    start: "시작 날짜",
     submit: "요청 제출",
     composedHint: "같은 입력과 이벤트 규약을 사용하는 별도의 대화형 폼입니다."
   }
