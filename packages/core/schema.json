@@ -1650,6 +1650,44 @@
               "required": ["open", "close"],
               "additionalProperties": false
             },
+            "popover": {
+              "description": "Present the group as a host-controlled contextual nonmodal popover.",
+              "type": "object",
+              "properties": {
+                "open": {
+                  "type": "boolean",
+                  "description": "Host-owned nonmodal open state."
+                },
+                "trigger": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "event": {
+                      "$ref": "#/$defs/Identifier"
+                    }
+                  },
+                  "required": ["label", "event"],
+                  "additionalProperties": false
+                },
+                "close": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "event": {
+                      "$ref": "#/$defs/Identifier"
+                    }
+                  },
+                  "required": ["label", "event"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["open", "trigger", "close"],
+              "additionalProperties": false
+            },
             "children": {
               "minItems": 1,
               "type": "array",
@@ -1685,6 +1723,37 @@
                   "disclosure": {}
                 },
                 "required": ["dialog", "disclosure"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "popover": {},
+                  "title": {}
+                },
+                "required": ["popover"],
+                "not": {
+                  "type": "object",
+                  "properties": {
+                    "title": {}
+                  },
+                  "required": ["title"]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "popover": {},
+                  "disclosure": {}
+                },
+                "required": ["popover", "disclosure"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "popover": {},
+                  "dialog": {}
+                },
+                "required": ["popover", "dialog"]
               }
             ]
           }

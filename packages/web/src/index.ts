@@ -651,8 +651,14 @@ export const defineSchemaStage = (): void => {
         const forms = new Map<string, FormState>();
         const timelines = new Map<string, TimelineState>();
         const draft = this.#reconcileDraft(parsed);
+        const sourceDraft = this.#options.draft;
         const view: View = {
           active,
+          current: () =>
+            this.isConnected &&
+            this.#parsed === parsed &&
+            this.#draft === draft &&
+            this.#options.draft === sourceDraft,
           draft,
           locale,
           links: this.#options.links,

@@ -1365,3 +1365,82 @@ describe("host-controlled modal groups", () => {
     expect(() => parseStageDocument(withModal([modal, closed]))).not.toThrow();
   });
 });
+
+const withPopover = (layout: unknown[]) => ({
+  ...base,
+  events: ["open", "close"],
+  layout
+});
+
+describe("host-controlled popover groups", () => {
+  const popover = {
+    type: "group",
+    id: "details",
+    title: "Details",
+    description: "Additional evidence",
+    popover: {
+      open: true,
+      trigger: { label: "Show details", event: "open" },
+      close: { label: "Close", event: "close" }
+    },
+    children: [{ type: "text", id: "reading", value: "18 °C" }]
+  };
+  it("accepts a named nonmodal popover and prerenders it closed", () => {
+    const document = withPopover([popover]);
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    const markup = renderStageMarkup({ document }, "popover");
+    expect(markup).toContain('popover="manual"');
+    expect(markup).toContain('aria-controls="popover-details:popover"');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).not.toContain("data-inline-open");
+  });
+  it.each([
+    { ...popover, title: undefined },
+    { ...popover, disclosure: { label: "Details" } },
+    {
+      ...popover,
+      dialog: { open: false, close: { label: "Close", event: "close" } }
+    }
+  ])("rejects structurally incompatible popover %j", (node) => {
+    const document = withPopover([node]);
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+  it("rejects undeclared events, nested overlays and multiple accepted open overlays", () => {
+    expect(() =>
+      parseStageDocument({ ...withPopover([popover]), events: ["close"] })
+    ).toThrow("Undeclared event open.");
+    const other = {
+      ...popover,
+      id: "other",
+      children: [{ type: "text", id: "other-reading", value: "20 °C" }]
+    };
+    expect(() => parseStageDocument(withPopover([popover, other]))).toThrow(
+      "Only one overlay group can be open."
+    );
+    expect(() =>
+      parseStageDocument(
+        withPopover([
+          {
+            ...popover,
+            children: [{ ...other, popover: { ...other.popover, open: false } }]
+          }
+        ])
+      )
+    ).toThrow("Nested popover groups are not supported.");
+    const modal = {
+      type: "group",
+      id: "modal",
+      title: "Modal",
+      dialog: { open: true, close: { label: "Close", event: "close" } },
+      children: [{ type: "text", id: "modal-reading", value: "20 °C" }]
+    };
+    expect(() => parseStageDocument(withPopover([popover, modal]))).toThrow(
+      "Only one overlay group can be open."
+    );
+    expect(() => parseStageDocument(withPopover([modal, popover]))).toThrow(
+      "Only one overlay group can be open."
+    );
+  });
+});

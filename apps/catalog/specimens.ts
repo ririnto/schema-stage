@@ -179,6 +179,46 @@ export const specimens: CatalogSpecimen[] = [
         })
       ],
       [
+        messages.popover,
+        view(
+          "popover-group",
+          ["open-popover", "close-popover", "inspect-evidence", "other-action"],
+          {
+            type: "group",
+            id: "popover-details",
+            title: messages.popoverTitle,
+            description: messages.popoverDescription,
+            popover: {
+              open: false,
+              trigger: {
+                label: messages.popoverTrigger,
+                event: "open-popover"
+              },
+              close: { label: messages.popoverClose, event: "close-popover" }
+            },
+            children: [
+              {
+                type: "text",
+                id: "popover-reading",
+                value: messages.modalContent
+              },
+              {
+                type: "button",
+                id: "inspect-evidence",
+                label: messages.popoverInspect,
+                event: "inspect-evidence"
+              }
+            ]
+          },
+          {
+            type: "button",
+            id: "other-action",
+            label: messages.popoverOutside,
+            event: "other-action"
+          }
+        )
+      ],
+      [
         messages.modal,
         view(
           "modal-group",
