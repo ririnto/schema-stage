@@ -277,6 +277,12 @@ Open **Columns** and drag a move button to another row. You can also activate a 
 
 The callback receives one `{ documentId, tableId, order }` request with each declared column ID. The host applies or declines it and can persist the order. Hidden columns remain in this list, the hierarchy column stays first, and the separate actions column stays last. Resolved widths and selection endpoints stay bound to column IDs. Copy uses the accepted display order.
 
+##### Pin source columns
+
+Set `columnPinning` on the Web Component or the React and Vue adapters with `documentId`, a map from authorized table IDs to lists of pinned column IDs, and `onChange`. An empty list enables **Pin** controls in **Columns**. Each toggle requests `{ documentId, tableId, pinned }`; the host applies or declines it.
+
+Pinned columns move to the leading side in their existing relative order. The underlying column order stays intact for unpinning. The hierarchy column stays first, hidden pins are restored when shown, and row actions stay last. When a narrow viewport cannot fit every pinned column and leave at least 96 CSS pixels for scrolling, the pins that fit stay fixed and the rest scroll.
+
 ##### Select a cell range
 
 Set `dataGrid` to `{ "cellRange": true }` to enable one range in the browser. This option also works with `columns` and `groupBy`. The server renders the regular semantic table.

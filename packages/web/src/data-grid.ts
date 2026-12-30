@@ -15,6 +15,7 @@ import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
 import { GridClipboard } from "./grid-clipboard.js";
 import { ColumnOrder } from "./grid-column-order.js";
+import { columnPins } from "./grid-column-pin.js";
 import {
   ColumnResize,
   defaultGridColumnWidth,
@@ -166,6 +167,7 @@ export class DataGridState {
   sort?: Sort;
   hidden = new Set<string>();
   pivotPage = 0;
+  viewportWidth = 0;
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
   readonly columnResize: ColumnResize;
@@ -267,11 +269,14 @@ export class DataGridState {
     }
     const first = Math.floor(viewport.scrollTop / rowSize);
     const visible = Math.ceil(viewport.clientHeight / rowSize);
+    const width = viewport.clientWidth;
     if (
       this.#first !== first ||
       this.#visible !== visible ||
-      this.#rowSize !== rowSize
+      this.#rowSize !== rowSize ||
+      this.viewportWidth !== width
     ) {
+      this.viewportWidth = width;
       this.#first = first;
       this.#visible = visible;
       this.#rowSize = rowSize;
@@ -525,12 +530,14 @@ const gridColumnsTool = (
   fixedColumn: string | undefined,
   state: DataGridState,
   locale: TableView["locale"],
-  ordering?: ColumnOrder,
-  help = ""
+  ordering: ColumnOrder | undefined,
+  help: string,
+  pinning: ReturnType<typeof columnPins>,
+  limited: boolean
 ) =>
   html`<div
     class="stage-data-tools"
-    ?data-column-order-tools=${ordering !== undefined}
+    ?data-column-order-tools=${ordering !== undefined || pinning !== undefined}
   >
     ${gridFilter(state, locale.messages.gridFilter)}
     ${
@@ -548,7 +555,7 @@ const gridColumnsTool = (
             <summary>${locale.messages.gridColumns}</summary>
             <div
               class="stage-data-columns"
-              ?data-column-order=${ordering !== undefined}
+              ?data-column-order=${ordering !== undefined || pinning !== undefined}
               @keydown=${ordering?.keyDown}
               @pointermove=${ordering?.pointerMove}
               @pointerup=${ordering?.pointerUp}
@@ -588,12 +595,16 @@ const gridColumnsTool = (
                         />
                         ${column.label}
                       </label>
-                      ${ordering?.item(column, locale, help) ?? nothing}
+                      <div class="stage-column-controls">
+                        ${pinning?.button(column) ?? nothing}
+                        ${ordering?.item(column, locale, help) ?? nothing}
+                      </div>
                     </li>`;
                   }
                 )}
               </ul>
               ${ordering?.controls(locale, help) ?? nothing}
+              ${limited ? html`<p class="stage-column-order-help" role="status">${locale.messages.gridPinLimited}</p>` : nothing}
             </div>
           </details>`
         : nothing
@@ -703,17 +714,18 @@ const gridSizing = (
   node: Grid,
   visible: ReturnType<typeof layoutColumns>,
   controller: ColumnResize,
-  { columnSizing, locale }: TableView
+  { columnSizing, locale }: TableView,
+  fixedWidths: boolean
 ) => {
   const source = columnSizing?.tables.get(node.id);
-  if (!source || !columnSizing) {
+  if (!source && !fixedWidths) {
     controller.reconcile();
     return undefined;
   }
   const widths = new Map(
     visible.map(({ id, minWidth }) => [
       id,
-      gridColumnWidth(source.get(id), minWidth ?? defaultGridColumnWidth)
+      gridColumnWidth(source?.get(id), minWidth ?? defaultGridColumnWidth)
     ])
   );
   controller.reconcile(widths, columnSizing);
@@ -727,16 +739,20 @@ const gridSizing = (
   }
   return {
     total: `${total}px`,
+    pixels: width,
     width: (id: string) => `${width(id)}px`,
     handle: (column: (typeof visible)[number]) =>
-      controller.handle(column, widths.get(column.id), locale, (size) => {
-        columnSizing.onChange({
-          documentId: columnSizing.documentId,
-          tableId: node.id,
-          columnId: column.id,
-          width: size
-        });
-      })
+      source && columnSizing
+        ? controller.handle(column, widths.get(column.id), locale, (size) => {
+            columnSizing.onChange({
+              documentId: columnSizing.documentId,
+              tableId: node.id,
+              columnId: column.id,
+              width: size
+            });
+          })
+        : nothing,
+    resizable: source !== undefined
   };
 };
 
@@ -767,6 +783,63 @@ const gridColgroup = (
     }
   </colgroup>`;
 
+const gridDisplay = (node: Grid, state: DataGridState, view: TableView) => {
+  const { columns, fixed, ordering } = gridOrder(node, state.columnOrder, view);
+  const pinning = columnPins(node.id, columns, view.locale, view.columnPinning);
+  const shown = columns.filter(
+    ({ id }) => id === fixed || !state.hidden.has(id)
+  );
+  const candidates = shown.length ? shown : columns.slice(0, 1);
+  const pins = candidates.filter(({ id }) => pinning?.pinned.has(id) === true);
+  const visible =
+    pins.length > 0
+      ? [
+          ...candidates.filter(({ id }) => id === fixed),
+          ...pins.filter(({ id }) => id !== fixed),
+          ...candidates.filter(
+            ({ id }) => id !== fixed && pinning?.pinned.has(id) !== true
+          )
+        ]
+      : candidates;
+  const sizing = gridSizing(
+    node,
+    visible,
+    state.columnResize,
+    view,
+    pins.length > 0
+  );
+  const starts = new Map<string, number>();
+  let width = 0;
+  const budget = Math.max(0, state.viewportWidth - 96);
+  if (sizing) {
+    for (const { id } of pins) {
+      const pixels = sizing.pixels(id);
+      if (width + pixels > budget) {
+        break;
+      }
+      starts.set(id, width);
+      width += pixels;
+    }
+  }
+  const edge = [...starts.keys()].at(-1);
+  return {
+    columns,
+    fixed,
+    ordering,
+    pinning,
+    visible,
+    sizing,
+    starts,
+    edge,
+    width,
+    limited: state.viewportWidth > 0 && starts.size < pins.length
+  };
+};
+
+const pinStyle = (start: number | undefined) => ({
+  insetInlineStart: start === undefined ? undefined : `${start}px`
+});
+
 const dataGrid = (
   node: Grid,
   id: string,
@@ -775,12 +848,18 @@ const dataGrid = (
 ) => {
   const { locale, emit } = view;
   const { messages, number } = locale;
-  const { columns, fixed, ordering } = gridOrder(node, state.columnOrder, view);
-  const shown = columns.filter(
-    ({ id: column }) => column === fixed || !state.hidden.has(column)
-  );
-  const visible = shown.length ? shown : columns.slice(0, 1);
-  const sizing = gridSizing(node, visible, state.columnResize, view);
+  const {
+    columns,
+    fixed,
+    ordering,
+    pinning,
+    visible,
+    sizing,
+    starts,
+    edge,
+    width,
+    limited
+  } = gridDisplay(node, state, view);
   const { count: matched, entries, tree } = state.rows(node, view);
   const window = state.window(entries.length);
   const { start, end, rowSize } = window;
@@ -804,7 +883,7 @@ const dataGrid = (
     .join(" ");
   return html`<section class="stage-data-grid" @keydown=${copy?.keyDown}>
     <h2 id=${id}>${node.title}</h2>
-    ${gridColumnsTool(columns, visible, fixed, state, locale, ordering, `${id}-column-order-help`)}
+    ${gridColumnsTool(columns, visible, fixed, state, locale, ordering, `${id}-column-order-help`, pinning, limited)}
     ${gridViewport(
       id,
       state,
@@ -858,8 +937,14 @@ const dataGrid = (
                       >${direction ? sortMarks[direction] : "↕"}</span
                     >
                   </button>`;
-                  return html`<th scope="col" aria-sort=${direction ?? nothing}>
-                    ${sizing ? html`<div class="stage-data-resizable-header">${sortButton}${sizing.handle(column)}</div>` : sortButton}
+                  return html`<th
+                    scope="col"
+                    aria-sort=${direction ?? nothing}
+                    ?data-grid-pinned=${starts.has(column.id)}
+                    ?data-grid-pin-edge=${edge === column.id}
+                    style=${styleMap(pinStyle(starts.get(column.id)))}
+                  >
+                    ${sizing?.resizable === true ? html`<div class="stage-data-resizable-header">${sortButton}${sizing.handle(column)}</div>` : sortButton}
                   </th>`;
                 }
               )}
@@ -905,6 +990,9 @@ const dataGrid = (
                         : undefined;
                       return html`<td
                         data-tone=${cell.tone ?? nothing}
+                        ?data-grid-pinned=${starts.has(column)}
+                        ?data-grid-pin-edge=${edge === column}
+                        style=${styleMap(pinStyle(starts.get(column)))}
                         data-range-column=${selectable ? column : nothing}
                         tabindex=${selectable?.tabIndex(row.id, column) ?? nothing}
                         aria-selected=${selectable?.selected(row.id, column) ?? nothing}
@@ -955,7 +1043,8 @@ const dataGrid = (
       grouping !== undefined,
       range,
       (selection?.hasTabStop ?? false) || treeTabStop !== undefined,
-      tree ? { id: node.id, navigation: state.tree } : undefined
+      tree ? { id: node.id, navigation: state.tree } : undefined,
+      width
     )}
     ${gridTreeHelp(tree, treeHelp, messages)}
     ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}

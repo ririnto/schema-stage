@@ -91,6 +91,7 @@ const showSpatial = async (options: SchemaStageOptions) => {
 };
 
 const shipmentWidths = new Map<string, number>();
+const shipmentPins = new Map<StageDocument, Map<string, readonly string[]>>();
 const shipmentOrders = new Map<StageDocument, Map<string, readonly string[]>>();
 
 const show = (selected: (typeof specimens)[number]) => {
@@ -116,6 +117,18 @@ const show = (selected: (typeof specimens)[number]) => {
       shipmentOrders.get(document) ??
       new Map<string, readonly string[]>([["outbound", []]]);
     shipmentOrders.set(document, tables);
+    const pins =
+      shipmentPins.get(document) ??
+      new Map<string, readonly string[]>([["outbound", []]]);
+    shipmentPins.set(document, pins);
+    options.columnPinning = {
+      documentId: document.id,
+      tables: pins,
+      onChange: ({ tableId, pinned }) => {
+        pins.set(tableId, pinned);
+        stage.options = { ...stage.options };
+      }
+    };
     options.columnOrdering = {
       documentId: document.id,
       tables,

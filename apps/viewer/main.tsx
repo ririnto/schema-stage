@@ -324,15 +324,13 @@ const useColumnSizing = (
   };
 };
 
-const orderKey = (documentId: string, tableId: string) =>
-  JSON.stringify([
-    "schema-stage-column-order",
-    location.pathname,
-    documentId,
-    tableId
-  ]);
+const columnListKey = (
+  namespace: string,
+  documentId: string,
+  tableId: string
+) => JSON.stringify([namespace, location.pathname, documentId, tableId]);
 
-const readOrder = (key: string): string[] => {
+const readColumnList = (key: string): string[] => {
   try {
     const stored = sessionStorage.getItem(key);
     const value: unknown = stored === null ? undefined : JSON.parse(stored);
@@ -347,37 +345,39 @@ const readOrder = (key: string): string[] => {
   return [];
 };
 
-const useColumnOrdering = (
+const useColumnList = (
   stage: StageView,
-  disabled: boolean
-): SchemaStageProps["columnOrdering"] => {
+  disabled: boolean,
+  authorized: readonly string[] | undefined,
+  namespace: string
+) => {
   const [saved, setSaved] = useState<ReadonlyMap<string, readonly string[]>>(
     () => new Map()
   );
-  if (disabled || hasExpired(stage.expiresAt) || !stage.reorderableTables) {
+  if (disabled || hasExpired(stage.expiresAt) || !authorized) {
     return undefined;
   }
   const documentId = stage.document.id;
   const tables = new Map(
-    stage.reorderableTables.map((id) => {
-      const key = orderKey(documentId, id);
-      return [id, saved.get(key) ?? readOrder(key)] as const;
+    authorized.map((id) => {
+      const key = columnListKey(namespace, documentId, id);
+      return [id, saved.get(key) ?? readColumnList(key)] as const;
     })
   );
   return {
     documentId,
     tables,
-    onChange: ({ tableId, order }) => {
+    save: (tableId: string, columns: readonly string[]) => {
       if (hasExpired(stage.expiresAt)) {
         return;
       }
-      const key = orderKey(documentId, tableId);
+      const key = columnListKey(namespace, documentId, tableId);
       try {
-        sessionStorage.setItem(key, JSON.stringify(order));
+        sessionStorage.setItem(key, JSON.stringify(columns));
       } catch {
         // The current document still uses the accepted order.
       }
-      setSaved((previous) => new Map(previous).set(key, order));
+      setSaved((previous) => new Map(previous).set(key, columns));
     }
   };
 };
@@ -396,12 +396,38 @@ const StageContent = ({
   onEvent: SchemaStageProps["onEvent"];
 }) => {
   const columnSizing = useColumnSizing(stage, disabled);
-  const columnOrdering = useColumnOrdering(stage, disabled);
+  const order = useColumnList(
+    stage,
+    disabled,
+    stage.reorderableTables,
+    "schema-stage-column-order"
+  );
+  const pins = useColumnList(
+    stage,
+    disabled,
+    stage.pinnableTables,
+    "schema-stage-column-pins"
+  );
+  const columnOrdering: SchemaStageProps["columnOrdering"] = order && {
+    documentId: order.documentId,
+    tables: order.tables,
+    onChange: ({ tableId, order: next }) => {
+      order.save(tableId, next);
+    }
+  };
+  const columnPinning: SchemaStageProps["columnPinning"] = pins && {
+    documentId: pins.documentId,
+    tables: pins.tables,
+    onChange: ({ tableId, pinned }) => {
+      pins.save(tableId, pinned);
+    }
+  };
   return (
     <SchemaStage
       document={stage.document}
       columnSizing={columnSizing}
       columnOrdering={columnOrdering}
+      columnPinning={columnPinning}
       locale={locale}
       slots={hostOnly ? fileSlots(stage, disabled, sendFile) : undefined}
       links={disabled ? undefined : stage.links}

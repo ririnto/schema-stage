@@ -90,9 +90,23 @@ const stockOrdering = (
   }
 });
 
+const stockPinning = (
+  pinned: readonly string[],
+  acknowledge: (next: readonly string[]) => void,
+  output: HTMLOutputElement
+) => ({
+  documentId: "range-records",
+  tables: new Map([["counts", pinned]]),
+  onChange: (change: { pinned: readonly string[] }) => {
+    output.value = JSON.stringify(change.pinned);
+    acknowledge(change.pinned);
+  }
+});
+
 const react = mount("react");
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
+  const [pins, setPins] = useState<readonly string[]>([]);
   const [columnOrder, setColumnOrder] = useState<readonly string[]>([]);
   const [columnWidths, setColumnWidths] = useState<ReadonlyMap<string, number>>(
     () => new Map()
@@ -124,6 +138,7 @@ const ReactConsumer = () => {
     createElement(ReactStage, {
       document,
       canCopyGridRange: copyStock,
+      columnPinning: stockPinning(pins, setPins, react.output),
       columnSizing: stockSizing(columnWidths, setColumnWidths, react.output),
       columnOrdering: stockOrdering(columnOrder, setColumnOrder, react.output),
       draft,
@@ -139,6 +154,7 @@ createRoot(react.target).render(createElement(ReactConsumer));
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
+const vuePins = shallowRef<readonly string[]>([]);
 const vueOrder = shallowRef<readonly string[]>([]);
 const vueWidths = shallowRef<ReadonlyMap<string, number>>(new Map());
 let widgetReleases = 0;
@@ -169,6 +185,13 @@ const app = createApp({
       {
         document: vueDocument.value,
         canCopyGridRange: copyStock,
+        columnPinning: stockPinning(
+          vuePins.value,
+          (next) => {
+            vuePins.value = next;
+          },
+          vue.output
+        ),
         columnOrdering: stockOrdering(
           vueOrder.value,
           (next) => {

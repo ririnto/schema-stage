@@ -136,6 +136,10 @@ Add `"resizableTables": ["outbound"]` to a hosted response envelope to enable co
 
 Add `"reorderableTables": ["outbound"]` to a hosted response envelope to enable reordering in the Columns disclosure on the listed source tables. The viewer applies accepted column IDs in order and retains the preference for the current tab when session storage is available.
 
+## Enable grid column pinning
+
+Add `"pinnableTables": ["outbound"]` to a hosted response envelope to enable pin toggles on those source tables. The viewer retains accepted pins for the current tab when session storage is available.
+
 ### Restore focus on return
 
 On a host-only page, map fragment names to approved destination IDs in the optional `returnFocus` field of the host response. For example, `"returnFocus": { "book": "detail" }` records `#book` on the current history entry when the user follows the `detail` link in the same tab. On return, the viewer focuses the matching link and removes the fragment. The detail page can also link directly to the list URL with `#book`.

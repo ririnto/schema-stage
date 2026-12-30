@@ -11,6 +11,7 @@ export interface StageView {
   clipboardTables?: readonly string[];
   resizableTables?: readonly string[];
   reorderableTables?: readonly string[];
+  pinnableTables?: readonly string[];
   files?: Record<string, FileBinding>;
   returnFocus?: Record<string, string>;
   links?: ReadonlyMap<string, { href: string }>;
@@ -70,6 +71,7 @@ const hostResponse = z.strictObject({
   clipboardTables: z.array(destination).optional(),
   resizableTables: z.array(destination).optional(),
   reorderableTables: z.array(destination).optional(),
+  pinnableTables: z.array(destination).optional(),
   files: z.record(destination, fileBinding).optional(),
   returnFocus: z.record(destination, destination).optional(),
   links: z
@@ -137,6 +139,7 @@ const parseHostResponse = (text: string): StageView => {
       clipboardTables: response.clipboardTables,
       resizableTables: response.resizableTables,
       reorderableTables: response.reorderableTables,
+      pinnableTables: response.pinnableTables,
       files: response.files,
       returnFocus: response.returnFocus
     };

@@ -45,6 +45,9 @@ const english = {
   columnOrderLater: "Move later",
   columnOrderApply: "Apply order",
   columnOrderCancel: "Cancel",
+  pinColumn: (label: string) => `Pin ${label}`,
+  gridPinLimited:
+    "Some pinned columns scroll to leave room for the other columns.",
   resizeColumn: (label: string) => `Resize ${label}`,
   columnPixels: (pixels: string) => `${pixels} pixels`,
   gridSortable: "Sortable",
@@ -131,6 +134,8 @@ const korean: SchemaStageMessages = {
   columnOrderLater: "뒤로 이동",
   columnOrderApply: "순서 적용",
   columnOrderCancel: "취소",
+  pinColumn: (label) => `${label} 고정`,
+  gridPinLimited: "다른 열을 볼 수 있도록 일부 고정 열은 함께 스크롤됩니다.",
   resizeColumn: (label) => `${label} 너비 조정`,
   columnPixels: (pixels) => `${pixels}픽셀`,
   gridSortable: "정렬 가능",

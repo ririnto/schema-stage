@@ -14,6 +14,7 @@ import type {
   GridColumnOrdering,
   GridColumnOrderingView
 } from "./grid-column-order.js";
+import type { GridColumnPinning } from "./grid-column-pin.js";
 import type {
   GridColumnSizing,
   GridColumnSizingView
@@ -32,6 +33,10 @@ import {
 } from "./view.js";
 import type { View } from "./view.js";
 
+export type {
+  GridColumnPinChange,
+  GridColumnPinning
+} from "./grid-column-pin.js";
 export type {
   GridColumnOrdering,
   GridColumnOrderChange
@@ -64,6 +69,7 @@ export interface SchemaStageOptions {
   /** Authorize copying a range from a specific document and source table. */
   canCopyGridRange?: (documentId: string, tableId: string) => boolean;
   columnSizing?: GridColumnSizing;
+  columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrdering;
   draft?: StageDraft;
   timeline?: {
@@ -409,6 +415,28 @@ export const defineSchemaStage = (): void => {
         return this.#draft;
       }
 
+      #gridColumnPinning(
+        document: StageDocument
+      ): GridColumnPinning | undefined {
+        const policy = this.#options.columnPinning;
+        if (policy?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          ...policy,
+          onChange: (change) => {
+            if (
+              this.isConnected &&
+              this.#parsed === document &&
+              this.#options.columnPinning === policy &&
+              policy.tables.has(change.tableId)
+            ) {
+              policy.onChange(change);
+            }
+          }
+        };
+      }
+
       #gridColumnOrdering(
         document: StageDocument
       ): GridColumnOrderingView | undefined {
@@ -523,6 +551,7 @@ export const defineSchemaStage = (): void => {
           links: this.#options.links,
           canCopyGridRange: this.#gridCopyPolicy(parsed, draft),
           columnSizing: this.#gridColumnSizing(parsed),
+          columnPinning: this.#gridColumnPinning(parsed),
           columnOrdering: this.#gridColumnOrdering(parsed),
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,

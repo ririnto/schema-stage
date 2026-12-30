@@ -349,3 +349,29 @@ for (const consumer of ["React", "Vue"]) {
     );
   });
 }
+
+for (const consumer of ["React", "Vue"]) {
+  test(`acknowledges source column pins through installed ${consumer}`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} stock ranges` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Stock range" });
+    await host.getByText("Columns", { exact: true }).click();
+    const pin = host.getByRole("button", { name: "Pin Quantity" });
+    await pin.press("Space");
+    await expect(pin).toBeFocused();
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await expect(host.locator("output")).toHaveText('["qty"]');
+    await expect(grid.getByRole("columnheader").first()).toContainText(
+      "Quantity"
+    );
+    await pin.press("Enter");
+    await expect(host.locator("output")).toHaveText("[]");
+    await expect(grid.getByRole("columnheader").first()).toContainText(
+      "Status"
+    );
+  });
+}
