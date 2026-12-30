@@ -207,6 +207,10 @@ const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
+  if (selected.id === "data-grid") {
+    options.canExportGrid = (documentId, tableId) =>
+      documentId === document.id && tableId === "outbound";
+  }
   const topology = topologySlots(document, report);
   if (topology) {
     options.slots = topology;

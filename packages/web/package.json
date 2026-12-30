@@ -38,6 +38,7 @@
     "@lit-labs/ssr": "^4.1.0",
     "@schema-stage/core": "workspace:*",
     "lit-html": "^3.3.3",
-    "parse5": "^7.3.0"
+    "parse5": "^7.3.0",
+    "write-excel-file": "^4.1.24"
   }
 }

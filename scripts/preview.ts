@@ -13,7 +13,10 @@ const result = await build({
   build: {
     write: false,
     modulePreload: false,
-    rolldownOptions: { input: fileURLToPath(new URL("main.tsx", root)) }
+    rolldownOptions: {
+      input: fileURLToPath(new URL("main.tsx", root)),
+      output: { codeSplitting: false }
+    }
   }
 });
 ok(

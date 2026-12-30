@@ -60,6 +60,7 @@ export interface View {
   emit: (event: StageEvent) => Promise<void>;
   dataGridState?: (id: string) => DataGridState;
   canCopyGridRange?: (tableId: string) => boolean;
+  canExportGrid?: (tableId: string) => boolean;
   gridPaste?: GridPasteView;
   columnSizing?: GridColumnSizingView;
   columnPinning?: GridColumnPinning;

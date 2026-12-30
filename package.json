@@ -36,6 +36,7 @@
     "@vitejs/plugin-react": "catalog:",
     "ajv": "catalog:",
     "eslint-plugin-playwright": "catalog:",
+    "fflate": "^0.8.4",
     "npm-run-all2": "catalog:",
     "oxc-transform-react": "catalog:",
     "oxfmt": "catalog:",
