@@ -126,7 +126,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="range-grid">Select Vue stock ranges</button>
       <button type="button" id="tree-grid">Show Vue stock hierarchy</button>
       <button type="button" id="dom-topology">Select DOM topology</button>
-      <button type="button" id="vue-topology">Select Vue topology</button>`);
+      <button type="button" id="vue-topology">Select Vue topology</button>
+      <button type="button" id="vue-timeline">Select Vue timeline interval</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -477,5 +478,38 @@ for (const consumer of ["DOM", "React", "Vue"]) {
       host.getByRole("region", { name: "Selection evidence" })
     ).toContainText("route");
     await expect(host.locator("output")).toContainText('"members":["route"]');
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`accepts timeline intervals through the installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} timeline interval` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const start = host.getByRole("slider", { name: "Range start" });
+    await expect(start).toHaveValue("0");
+    await start.press("ArrowRight");
+    await expect(start).toHaveValue("1");
+    await expect(start).toHaveAttribute(
+      "aria-valuetext",
+      "2026-02-12 · 09:00:00 UTC"
+    );
+    await expect(host.locator("output")).toContainText(
+      '"start":"2026-02-12T09:00:00Z"'
+    );
+    await expect(host.locator("[data-timeline-range]")).toHaveAttribute(
+      "x",
+      "50%"
+    );
+    const clear = host.getByRole("button", { name: "Clear interval" });
+    await clear.press("Enter");
+    await expect(clear).toBeFocused();
+    await expect(host.locator("[data-timeline-range]")).toHaveCount(0);
+    await expect(host.locator("output")).toHaveText(
+      '{"documentId":"controlled-time","timelineId":"observations","range":null}'
+    );
   });
 }

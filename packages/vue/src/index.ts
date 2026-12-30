@@ -51,6 +51,7 @@ export const SchemaStage = defineComponent({
     columnOrdering: Object as PropType<SchemaStageOptions["columnOrdering"]>,
     gridView: Object as PropType<SchemaStageOptions["gridView"]>,
     timeline: Object as PropType<SchemaStageOptions["timeline"]>,
+    timelineRange: Object as PropType<SchemaStageOptions["timelineRange"]>,
     slotDocumentId: String
   },
   emits: {
@@ -82,6 +83,7 @@ export const SchemaStage = defineComponent({
         gridView,
         draft,
         timeline,
+        timelineRange,
         slotDocumentId
       } = props;
       const next = new Map<string, StageSlotMount>();
@@ -124,6 +126,7 @@ export const SchemaStage = defineComponent({
         gridView,
         draft,
         timeline,
+        timelineRange,
         slots:
           slotDocumentId === undefined
             ? undefined

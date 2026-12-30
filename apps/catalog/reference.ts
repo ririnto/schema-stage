@@ -96,8 +96,8 @@ const en = {
   timeline: [
     "timeline",
     "Read observations on a shared time axis.",
-    "Full and compact displays, measured zero, missing sample, pause, cursor and pinned preview.",
-    "Navigate timeline readings and pin the selected time.",
+    "Full and compact displays, measured zero, missing sample, pause, cursor, pinned preview and optional host-controlled sample interval.",
+    "Navigate and pin readings or choose an interval with native endpoint controls.",
     "Supply timestamps, series, units and optional controlled cursor."
   ],
   form: [
@@ -218,9 +218,9 @@ const ko: Record<keyof typeof en, Reference> = {
   timeline: [
     "timeline",
     "공유 시간축에서 관측값을 읽습니다.",
-    "상세·간결 표시, 실제 0, 누락, 일시 정지, 커서, 고정 미리보기.",
-    "타임라인을 탐색하고 선택한 시간을 고정합니다.",
-    "타임스탬프, 시계열, 단위 및 선택적 외부 커서를 제공합니다."
+    "상세·간결 표시, 실제 0, 누락, 일시 정지, 커서, 고정 미리보기 및 선택적 호스트 제어 샘플 범위.",
+    "타임라인 시간을 탐색·고정하고 기본 시작·끝 조작으로 범위를 선택합니다.",
+    "타임스탬프, 시계열, 단위 및 선택적 외부 커서 또는 수락된 범위를 제공합니다."
   ],
   form: [
     "form",

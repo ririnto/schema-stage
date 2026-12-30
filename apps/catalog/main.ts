@@ -4,7 +4,10 @@ import { defineSchemaStage } from "@schema-stage/web";
 import type {
   GridViewState,
   SchemaStageOptions,
-  TopologyViewChange
+  TopologyViewChange,
+  TimelineRange,
+  TimelineRangeChange,
+  TimelineRangePolicy
 } from "@schema-stage/web";
 
 import {
@@ -17,6 +20,8 @@ import { componentReference } from "./reference.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
   clipboardSpecimens,
+  controlledTimeline,
+  controlledCompactTimeline,
   prioritizedShipments,
   savedViewShipments,
   specimens
@@ -132,7 +137,11 @@ const showReference = (id: string) => {
   );
 };
 
-const report = (event: StageEvent | TopologyViewChange) => {
+const report = (
+  event: StageEvent | TopologyViewChange | TimelineRangeChange
+) => {
+  element("event-label").textContent =
+    "type" in event ? messages.event : messages.hostChange;
   eventPlaceholder.hidden = true;
   output.value = JSON.stringify(event, null, 2);
 };
@@ -158,6 +167,16 @@ const showSpatial = async (options: SchemaStageOptions) => {
 let pasteShipments: Shipment[] = initialShipments;
 
 const shipmentWidths = new Map<string, number>();
+const timelineRanges = new Map<StageDocument, TimelineRange>([
+  [
+    controlledTimeline,
+    { start: "2026-02-12T09:00:00Z", end: "2026-02-12T09:30:00Z" }
+  ],
+  [
+    controlledCompactTimeline,
+    { start: "2026-02-12T08:00:00Z", end: "2026-02-12T10:00:00Z" }
+  ]
+]);
 let shipmentView: GridViewState = {
   query: "",
   sort: { column: "cartons", direction: "descending" },
@@ -180,6 +199,19 @@ const show = (selected: (typeof specimens)[number]) => {
   eventPlaceholder.textContent = topology
     ? messages.noHostChange
     : messages.noEvent;
+  if (timelineRanges.has(document)) {
+    const timelineId = document === controlledTimeline ? "harbor" : "weather";
+    const policy = (): TimelineRangePolicy => ({
+      documentId: document.id,
+      ranges: new Map([[timelineId, timelineRanges.get(document) ?? null]]),
+      onChange: (change) => {
+        timelineRanges.set(document, change.range);
+        stage.options = { ...stage.options, timelineRange: policy() };
+        report(change);
+      }
+    });
+    options.timelineRange = policy();
+  }
   if (document === savedViewShipments) {
     const policy = () => ({
       documentId: document.id,

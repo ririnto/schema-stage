@@ -66,6 +66,7 @@ export interface View {
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
   timeline: SchemaStageOptions["timeline"];
+  timelineRange?: SchemaStageOptions["timelineRange"];
   changeTimeline: (timeline: string, cursor: TimelineCursor) => void;
   slots: SchemaStageOptions["slots"];
   refresh: () => void;

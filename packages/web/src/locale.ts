@@ -33,6 +33,14 @@ const english = {
   timelineEscapeToPin: (at: string) =>
     `Pinned ${at}. Escape returns to the pin.`,
   timelineReset: "Reset",
+  timelineRange: "Selected time interval",
+  timelineRangeStart: "Range start",
+  timelineRangeEnd: "Range end",
+  timelineRangeSelect: "Select visible interval",
+  timelineRangeClear: "Clear interval",
+  timelineRangeEmpty: "No interval selected.",
+  timelineRangeUnavailable:
+    "The selected interval is outside the available samples.",
   timelineUnpin: "Unpin",
   timelineButton: (summary: string) => `Pin reading, ${summary}`,
   valueOnly: "Value only",
@@ -143,6 +151,13 @@ const korean: SchemaStageMessages = {
   timelineEscapeToPin: (at) =>
     `${at}에 고정됨. Esc 키를 누르면 고정된 시점으로 돌아갑니다.`,
   timelineReset: "초기화",
+  timelineRange: "선택 시간 범위",
+  timelineRangeStart: "범위 시작",
+  timelineRangeEnd: "범위 끝",
+  timelineRangeSelect: "표시 범위 선택",
+  timelineRangeClear: "범위 해제",
+  timelineRangeEmpty: "선택한 범위가 없습니다.",
+  timelineRangeUnavailable: "선택한 범위가 사용 가능한 샘플을 벗어났습니다.",
   timelineUnpin: "고정 해제",
   timelineButton: (summary) => `측정값 고정, ${summary}`,
   valueOnly: "값만 표시",
