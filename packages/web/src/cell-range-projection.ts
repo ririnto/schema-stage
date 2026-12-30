@@ -71,7 +71,6 @@ export class Projection {
   }
 
   firstInWindow(start: number, end: number) {
-    // Find the first projected leaf in the mounted entry interval.
     let low = 0;
     let high = this.rows.length;
     while (low < high) {

@@ -4,10 +4,10 @@ Schema Stage renders structured data and actions without introducing a product-s
 
 ## Foundations
 
-- Use the scoped `--stage-*` tokens in [the React stylesheet](packages/react/style.css) for the renderer and its demo and viewer shells.
+- Use the scoped `--stage-*` tokens in [the native renderer stylesheet](packages/web/style.css) for the renderer and its demo and viewer shells.
 - Keep page, surface, text, secondary text, decorative border, control border, action and status colors distinct. Use their light and dark variants together.
-- Use the spacing ramp of 2, 4, 8, 12, 16, 24, 32 and 40 CSS pixels at the default text size. Use smaller spacing within related controls and larger spacing between sections.
-- Use system sans-serif for content and controls, the existing serif face for page titles and monospace for event payloads. Reserve tabular numerals for comparable data.
+- Use the existing spacing tokens, smaller within related controls and larger between sections.
+- Preserve the existing typographic hierarchy and reserve tabular numerals for comparable data.
 - Keep control targets at least 44 CSS pixels high at the default text size. Use visible focus and preserve native interaction.
 
 ## Layout and interaction
