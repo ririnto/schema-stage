@@ -18,6 +18,7 @@ import type { FormState } from "./form.js";
 import type { GridColumnOrderingView } from "./grid-column-order.js";
 import type { GridColumnPinning } from "./grid-column-pin.js";
 import type { GridColumnSizingView } from "./grid-column-resize.js";
+import type { GridPasteView } from "./grid-paste.js";
 import type {
   SchemaStageOptions,
   StageLinks,
@@ -55,6 +56,7 @@ export interface View {
   emit: (event: StageEvent) => Promise<void>;
   dataGridState?: (id: string) => DataGridState;
   canCopyGridRange?: (tableId: string) => boolean;
+  gridPaste?: GridPasteView;
   columnSizing?: GridColumnSizingView;
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrderingView;

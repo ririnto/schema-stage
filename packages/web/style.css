@@ -1631,3 +1631,36 @@ schema-stage[hidden] {
 .stage-data-grid table:has([data-grid-pinned]) thead {
   z-index: 2;
 }
+
+.stage-data-paste {
+  margin-block-start: var(--stage-space-2);
+  font-size: 0.8125rem;
+}
+
+.stage-paste-preview {
+  padding: var(--stage-space-3);
+  margin-block-start: var(--stage-space-2);
+  border: 1px solid var(--stage-line);
+}
+
+.stage-paste-values {
+  max-block-size: 18rem;
+  overflow: auto;
+}
+
+.stage-paste-preview h3 {
+  margin: 0 0 var(--stage-space-3);
+  font-size: 1rem;
+}
+
+.stage-data-grid .stage-paste-values :is(th, td) {
+  padding: var(--stage-space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-block-end: 1px solid var(--stage-line);
+}
+
+.stage-paste-values:focus-visible {
+  outline: 3px solid var(--stage-accent);
+  outline-offset: 2px;
+}

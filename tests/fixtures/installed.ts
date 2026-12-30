@@ -90,6 +90,15 @@ const stockOrdering = (
   }
 });
 
+const stockPaste = (output: HTMLOutputElement) => ({
+  documentId: "range-records",
+  tables: new Map([["counts", new Set(["qty"])]]),
+  onApply: (batch: import("@schema-stage/web").GridPasteBatch) => {
+    output.value = JSON.stringify(batch);
+    return true;
+  }
+});
+
 const stockPinning = (
   pinned: readonly string[],
   acknowledge: (next: readonly string[]) => void,
@@ -138,6 +147,7 @@ const ReactConsumer = () => {
     createElement(ReactStage, {
       document,
       canCopyGridRange: copyStock,
+      gridPaste: stockPaste(react.output),
       columnPinning: stockPinning(pins, setPins, react.output),
       columnSizing: stockSizing(columnWidths, setColumnWidths, react.output),
       columnOrdering: stockOrdering(columnOrder, setColumnOrder, react.output),
@@ -185,6 +195,7 @@ const app = createApp({
       {
         document: vueDocument.value,
         canCopyGridRange: copyStock,
+        gridPaste: stockPaste(vue.output),
         columnPinning: stockPinning(
           vuePins.value,
           (next) => {

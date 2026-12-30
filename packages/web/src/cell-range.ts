@@ -139,6 +139,30 @@ export class CellRange {
     return this.#projection?.text(this.#current, display);
   }
 
+  pasteTarget(element: HTMLElement, rectangle: readonly (readonly string[])[]) {
+    const projection = this.#projection;
+    const anchor = addressOf(element);
+    const origin = anchor && projection?.position(anchor);
+    if (!projection || !origin) {
+      return undefined;
+    }
+    const cells: { rowId: string; columnId: string; text: string }[] = [];
+    for (const [y, row] of rectangle.entries()) {
+      for (const [x, text] of row.entries()) {
+        const target = projection.match(origin.row + y, origin.column + x);
+        if (!target) {
+          return undefined;
+        }
+        cells.push({ rowId: target.row, columnId: target.column, text });
+      }
+    }
+    return { projection, cells };
+  }
+
+  pasteCurrent({ projection }: { projection: Projection }) {
+    return this.#projection === projection;
+  }
+
   reset() {
     this.#current = null;
     this.#projection = undefined;

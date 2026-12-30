@@ -7,6 +7,7 @@ import { styleMap } from "lit-html/directives/style-map.js";
 import type { GridColumnOrderingView } from "./grid-column-order.js";
 import type { GridColumnPinning } from "./grid-column-pin.js";
 import type { GridColumnSizingView } from "./grid-column-resize.js";
+import type { GridPasteView } from "./grid-paste.js";
 import type { StageLinks } from "./index.js";
 import type { stageLocale } from "./locale.js";
 
@@ -264,6 +265,7 @@ export const rowAction = (
 
 export interface TableView {
   canCopyGridRange?: (tableId: string) => boolean;
+  gridPaste?: GridPasteView;
   columnSizing?: GridColumnSizingView;
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrderingView;
