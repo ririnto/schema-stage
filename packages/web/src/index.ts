@@ -11,6 +11,7 @@ import type { RootPart } from "lit-html";
 import { trackPinnedCellFocus } from "./cell-range.js";
 import { DataGridState } from "./data-grid.js";
 import { FormState } from "./form.js";
+import type { GridBlockPolicy, GridBlockPolicyView } from "./grid-blocks.js";
 import type {
   GridColumnOrdering,
   GridColumnOrderingView
@@ -87,6 +88,7 @@ export interface SchemaStageOptions {
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrdering;
   gridView?: GridViewPolicy;
+  gridBlocks?: GridBlockPolicy;
   draft?: StageDraft;
   timelineRange?: TimelineRangePolicy;
   timeline?: {
@@ -330,6 +332,7 @@ export const defineSchemaStage = (): void => {
         this.#scheme = undefined;
         queueMicrotask(() => {
           if (!this.isConnected) {
+            this.#disposeBlocks();
             this.#part?.setConnected(false);
           }
         });
@@ -430,6 +433,28 @@ export const defineSchemaStage = (): void => {
           ? reconcileDraft(previous, parsed)
           : createDraft(parsed);
         return this.#draft;
+      }
+
+      #disposeBlocks() {
+        for (const state of this.#dataGrids.values()) {
+          state.blocks.dispose();
+        }
+      }
+
+      #gridBlocks(document: StageDocument): GridBlockPolicyView | undefined {
+        const policy = this.#options.gridBlocks;
+        if (policy?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          ...policy,
+          document,
+          current: (tableId, source) =>
+            this.isConnected &&
+            this.#parsed === document &&
+            this.#options.gridBlocks?.documentId === document.id &&
+            this.#options.gridBlocks.tables.get(tableId) === source
+        };
       }
 
       #timelineRange(document: StageDocument): TimelineRangePolicy | undefined {
@@ -637,6 +662,7 @@ export const defineSchemaStage = (): void => {
           columnPinning: this.#gridColumnPinning(parsed),
           columnOrdering: this.#gridColumnOrdering(parsed),
           gridView: this.#gridView(parsed),
+          gridBlocks: this.#gridBlocks(parsed),
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,
@@ -676,6 +702,11 @@ export const defineSchemaStage = (): void => {
           stageTemplate(parsed, view, lang, inline, theme),
           this
         );
+        for (const [id, state] of this.#dataGrids) {
+          if (dataGrids.get(id) !== state) {
+            state.blocks.dispose();
+          }
+        }
         this.#dataGrids = dataGrids;
         this.#forms = forms;
         this.#timelines = timelines;
@@ -718,6 +749,7 @@ export const defineSchemaStage = (): void => {
         const lang = language === undefined ? nothing : locale.lang;
         const parsed = this.#parsed;
         if (!canRender(parsed, inline)) {
+          this.#disposeBlocks();
           this.#dataGrids.clear();
           this.#forms.clear();
           this.#timelines.clear();
@@ -748,3 +780,11 @@ export type {
   TimelineRangeChange,
   TimelineRangePolicy
 } from "./timeline-range.js";
+
+export type {
+  GridBlockPolicy,
+  GridBlockSource,
+  GridBlockRequest,
+  GridBlockResponse,
+  GridSourceRow
+} from "./grid-blocks.js";

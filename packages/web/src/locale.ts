@@ -70,6 +70,11 @@ const english = {
   pivotEmpty: "No matching rows",
   pivotPrevious: "Previous columns",
   gridPreviousPage: "Previous page",
+  gridBlockLoading: "Loading source rows…",
+  gridBlockError: "Source rows could not be loaded.",
+  gridBlockRetry: "Retry loading",
+  gridBlockUnavailable:
+    "The source block requires an empty paginated table and a valid source.",
   gridNextPage: "Next page",
   gridPage: (
     page: string,
@@ -186,6 +191,11 @@ const korean: SchemaStageMessages = {
   pivotEmpty: "일치하는 행 없음",
   pivotPrevious: "이전 열",
   gridPreviousPage: "이전 페이지",
+  gridBlockLoading: "원본 행을 불러오는 중…",
+  gridBlockError: "원본 행을 불러올 수 없습니다.",
+  gridBlockRetry: "다시 불러오기",
+  gridBlockUnavailable:
+    "원본 블록에는 빈 페이지 구분 표와 유효한 원본이 필요합니다.",
   gridNextPage: "다음 페이지",
   gridPage: (page, pages, first, last, total) =>
     `${page}/${pages} 페이지 · 전체 ${total}개 중 ${first}–${last}행`,

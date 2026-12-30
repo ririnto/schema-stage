@@ -4,6 +4,7 @@ import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
 import { defineSchemaStage, topologyTable } from "@schema-stage/web";
 import type {
+  GridBlockSource,
   GridViewChange,
   GridViewState,
   TimelineRange,
@@ -41,6 +42,41 @@ const stageDocument = parseStageDocument({
     { type: "slot", id: "inspector", fallback: "No inspector" }
   ]
 });
+
+const blocksDocument = parseStageDocument({
+  ...stageDocument,
+  id: "block-records",
+  events: [],
+  layout: [
+    {
+      type: "table",
+      id: "counts",
+      title: "Block stock",
+      dataGrid: { pageSize: 1 },
+      columns: [{ id: "name", label: "Name" }],
+      rows: []
+    }
+  ]
+});
+const blockSource: GridBlockSource = {
+  version: "v1",
+  totalRows: 3,
+  load: async ({ version, offset, limit, signal }) => {
+    await Promise.resolve();
+    signal.throwIfAborted();
+    return {
+      version,
+      offset,
+      rows: ["Alpha", "Beta", "Gamma"]
+        .slice(offset, offset + limit)
+        .map((value) => ({ id: value.toLowerCase(), cells: [{ value }] }))
+    };
+  }
+};
+const stockBlocks = {
+  documentId: blocksDocument.id,
+  tables: new Map([["counts", blockSource]])
+};
 
 const timelineDocument = parseStageDocument({
   ...stageDocument,
@@ -293,7 +329,18 @@ const ReactConsumer = () => {
       },
       "Select React timeline interval"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(blocksDocument);
+        }
+      },
+      "Select React source blocks"
+    ),
     createElement(ReactStage, {
+      gridBlocks: stockBlocks,
       timelineRange: timeRange(interval, setInterval, react.output),
       slots:
         document.id === topologyDocument.id
@@ -372,6 +419,7 @@ const app = createApp({
         document: vueDocument.value,
         canCopyGridRange: copyStock,
         gridPaste: stockPaste(vue.output),
+        gridBlocks: stockBlocks,
         timelineRange: timeRange(
           vueInterval.value,
           (next) => {
@@ -425,6 +473,9 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-blocks")?.addEventListener("click", () => {
+  vueDocument.value = blocksDocument;
+});
 document.querySelector("#vue-timeline")?.addEventListener("click", () => {
   vueDocument.value = timelineDocument;
 });

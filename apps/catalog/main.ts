@@ -3,6 +3,7 @@ import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type {
   GridViewState,
+  GridBlockSource,
   SchemaStageOptions,
   TopologyViewChange,
   TimelineRange,
@@ -19,6 +20,7 @@ import { locale, messages } from "./locale.ts";
 import { componentReference } from "./reference.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
+  blockShipments,
   clipboardSpecimens,
   controlledTimeline,
   controlledCompactTimeline,
@@ -167,6 +169,22 @@ const showSpatial = async (options: SchemaStageOptions) => {
 let pasteShipments: Shipment[] = initialShipments;
 
 const shipmentWidths = new Map<string, number>();
+const shipmentRows = shipmentDocument(locale).layout.flatMap((node) =>
+  node.type === "table" ? node.rows : []
+);
+const shipmentBlocks: GridBlockSource = {
+  version: "catalog-1",
+  totalRows: shipmentRows.length,
+  load: async ({ version, offset, limit, signal }) => {
+    await Promise.resolve();
+    signal.throwIfAborted();
+    return {
+      version,
+      offset,
+      rows: shipmentRows.slice(offset, offset + limit)
+    };
+  }
+};
 const timelineRanges = new Map<StageDocument, TimelineRange>([
   [
     controlledTimeline,
@@ -211,6 +229,12 @@ const show = (selected: (typeof specimens)[number]) => {
       }
     });
     options.timelineRange = policy();
+  }
+  if (document === blockShipments) {
+    options.gridBlocks = {
+      documentId: document.id,
+      tables: new Map([["outbound", shipmentBlocks]])
+    };
   }
   if (document === savedViewShipments) {
     const policy = () => ({
@@ -397,6 +421,9 @@ stage.addEventListener("stage-event", ({ detail }) => {
     return;
   }
   const document = parseStageDocument(stage.options.document);
+  if (document.id === blockShipments.id) {
+    return;
+  }
   const next = {
     ...document,
     layout: document.layout.map((node) =>

@@ -1326,6 +1326,12 @@
   font-size: 0.875rem;
 }
 
+.schema-stage .stage-data-count button {
+  margin-inline-start: var(--stage-space-3);
+  padding-inline: var(--stage-space-4);
+  border: 1px solid var(--stage-control-line);
+}
+
 @container (max-width: 840px) {
   .stage-group-content[data-columns="2"]:has(> :is(.stage-grid, .stage-chart)),
   .stage-group-content[data-columns="4"] {
