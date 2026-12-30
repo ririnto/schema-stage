@@ -43,9 +43,11 @@ jobs:
           name: schema-stage-catalog
           path: apps/catalog/dist/
           if-no-files-found: error
-      - name: Upload rendered form gallery
+      - name: Upload rendered component catalog
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: schema-stage-form-gallery-render
-          path: test-results/**/form-gallery-*.png
+          name: schema-stage-catalog-render
+          path: |
+            test-results/**/form-gallery-*.png
+            test-results/**/catalog-overview-*.png
           if-no-files-found: error

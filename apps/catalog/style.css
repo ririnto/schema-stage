@@ -59,7 +59,29 @@ nav {
   gap: 0.25rem;
 }
 
+nav details {
+  border-block-start: 1px solid var(--catalog-line);
+  min-inline-size: 0;
+}
+
+nav summary {
+  cursor: pointer;
+  padding: 0.55rem 0.65rem;
+  color: var(--catalog-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+nav ul {
+  display: grid;
+  gap: 0.15rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
 nav a {
+  display: block;
   border-radius: 0.4rem;
   color: var(--catalog-muted);
   padding: 0.55rem 0.65rem;
@@ -95,7 +117,17 @@ h1 {
 
 #gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.5rem;
+}
+
+.catalog-family h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+
+.catalog-family ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   gap: 0.7rem;
   margin: 0;
   padding: 0;
@@ -210,7 +242,20 @@ output:empty {
   }
 
   nav {
-    grid-template-columns: repeat(auto-fit, minmax(5.8rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  nav > a {
+    grid-column: 1 / -1;
+  }
+
+  nav details[open] {
+    grid-column: 1 / -1;
+  }
+
+  nav details[open] ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -238,7 +283,7 @@ output:empty {
   font-size: 0.875rem;
 }
 
-#gallery li[hidden] {
+#gallery [hidden] {
   display: none;
 }
 

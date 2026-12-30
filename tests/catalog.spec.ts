@@ -130,3 +130,102 @@ for (const width of [320, 768, 1440]) {
     ).toBeLessThanOrEqual(width);
   });
 }
+
+test("groups the overview and navigation consistently and narrows whole families", async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 1536, height: 1024 });
+  await page.goto("/apps/catalog/");
+  const navigation = page.getByRole("navigation", { name: "Components" });
+  const gallery = page.locator("#gallery");
+  const families = [
+    "Layout and content",
+    "Forms and actions",
+    "Status and feedback",
+    "Data and selection",
+    "Visualization",
+    "Integration"
+  ];
+  await Promise.all(
+    families.map(async (name) => {
+      const group = navigation.locator("details").filter({
+        has: page.locator("summary", { hasText: name })
+      });
+      const section = gallery.getByRole("region", { name });
+      await expect(group).toHaveJSProperty("open", true);
+      await expect(section).toBeVisible();
+      const navLinks = await group
+        .getByRole("link")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      const cards = await section
+        .getByRole("link")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+      expect(navLinks).toEqual(cards);
+      expect(cards.length).toBeGreaterThan(0);
+    })
+  );
+  await expect(gallery.getByRole("link")).toHaveCount(17);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(1536);
+  await page.screenshot({
+    path: info.outputPath("catalog-overview-desktop.png"),
+    fullPage: true,
+    animations: "disabled"
+  });
+
+  const query = page.getByRole("searchbox", { name: "Search components" });
+  await query.fill("virtual scrolling");
+  await expect(gallery.getByRole("region")).toHaveCount(1);
+  await expect(
+    gallery.getByRole("region", { name: "Data and selection" })
+  ).toBeVisible();
+  await query.fill("visualization");
+  await expect(
+    gallery.getByRole("region", { name: "Visualization" })
+  ).toBeVisible();
+  await expect(gallery.getByRole("link")).toHaveCount(4);
+});
+
+test.describe("Compact family navigation", () => {
+  test.use({
+    locale: "ko-KR",
+    viewport: { width: 390, height: 844 },
+    colorScheme: "dark"
+  });
+
+  test("opens native groups by keyboard, preserves deep link navigation and keeps the overview compact", async ({
+    page
+  }, info) => {
+    await page.goto("/apps/catalog/");
+    const nav = page.getByRole("navigation", { name: "컴포넌트" });
+    const groups = nav.locator("details");
+    await expect(groups).toHaveCount(6);
+    await expect(nav.locator("details[open]")).toHaveCount(0);
+    await expect(page.locator("#gallery").getByRole("region")).toHaveCount(6);
+    const navigationBounds = await nav.boundingBox();
+    expect(navigationBounds?.height).toBeLessThan(300);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+    await page.screenshot({
+      path: info.outputPath("catalog-overview-mobile.png"),
+      fullPage: true,
+      animations: "disabled"
+    });
+    const summary = nav.locator("summary", { hasText: "폼 및 동작" });
+    await summary.focus();
+    await summary.press("Enter");
+    await expect(summary.locator("..")).toHaveJSProperty("open", true);
+    await nav.getByRole("link", { name: "폼", exact: true }).press("Enter");
+    await expect(
+      page.getByRole("heading", { name: "폼", exact: true })
+    ).toBeFocused();
+    await expect(
+      nav.getByRole("link", { name: "폼", exact: true })
+    ).toHaveAttribute("aria-current", "page");
+    await expect(nav.locator("details[open]")).toHaveCount(1);
+    await page.goBack();
+    await expect(nav.locator("details[open]")).toHaveCount(0);
+  });
+});
