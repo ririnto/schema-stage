@@ -127,22 +127,25 @@ export const progress = (
   node: NodeOf<"progress">,
   id: string,
   { messages, number }: Locale
-) =>
-  html`<div class="stage-progress" data-tone=${attribute(node.tone)}>
+) => {
+  const control = `${id}:progress`;
+  const description = `${id}:annotation`;
+  return html`<div class="stage-progress" data-tone=${attribute(node.tone)}>
     <div class="stage-progress-label">
-      <label for=${id}>${node.label}</label>
+      <label for=${control}>${node.label}</label>
       <span aria-hidden="true"
         >${node.value === undefined ? messages.progressIndeterminate : messages.progressPercent(number(node.value))}</span
       >
     </div>
     <progress
-      id=${id}
+      id=${control}
       max="100"
       value=${node.value ?? nothing}
-      aria-describedby=${node.annotation === undefined ? nothing : `${id}-annotation`}
+      aria-describedby=${node.annotation === undefined ? nothing : description}
     ></progress>
-    ${node.annotation === undefined ? nothing : html`<small id=${`${id}-annotation`}>${node.annotation}</small>`}
+    ${node.annotation === undefined ? nothing : html`<small id=${description}>${node.annotation}</small>`}
   </div>`;
+};
 
 export const metric = (
   node: NodeOf<"metric">,
