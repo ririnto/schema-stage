@@ -1,12 +1,20 @@
-import { AssertionError } from "node:assert";
+import { AssertionError, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { archivePath, packages, version } from "../.github/scripts/archive.ts";
-import { publication } from "../.github/scripts/registry.ts";
-import { checkPublisher, publishRelease } from "../.github/scripts/release.ts";
+import {
+  confirmTags as importedConfirmTags,
+  publication
+} from "../.github/scripts/registry.ts";
+import {
+  checkPublisher,
+  checkPublishedPackage,
+  preflightRelease,
+  publishPackage
+} from "../.github/scripts/release.ts";
 
 vi.mock("node:crypto", async (load) => ({
   ...(await load<typeof import("node:crypto")>()),
@@ -104,11 +112,13 @@ const audit = vi.fn<typeof report>(report);
 const publish = vi.fn<() => string>(() => "");
 const remoteTag = vi.fn<() => string>(() => run.sha);
 const prior = "0.1.0";
-const snapshot = (...tags: string[]) => {
-  for (const [index] of archives.entries()) {
-    vi.mocked(publication).mockResolvedValueOnce(tags[index] ?? prior);
+const tags = new Map<string, string>();
+const snapshot = (...values: string[]) => {
+  for (const [index, pkg] of archives.entries()) {
+    tags.set(pkg.name, values[index] ?? prior);
   }
 };
+const [core, web, react, vue, cli] = archives;
 
 const writes = () =>
   vi
@@ -122,7 +132,19 @@ beforeEach(() => {
   vi.resetAllMocks();
   audit.mockImplementation(report);
   vi.stubEnv("GITHUB_REF", ref);
-  vi.mocked(publication).mockResolvedValue(version);
+  snapshot();
+  vi.mocked(publication).mockImplementation(async (pkg) => {
+    await Promise.resolve();
+    return tags.get(pkg.name) ?? prior;
+  });
+  vi.mocked(importedConfirmTags).mockImplementation(async (pkg, latest) => {
+    strictEqual(
+      tags.get(pkg.name),
+      latest,
+      `Unexpected latest for ${pkg.name}`
+    );
+    await Promise.resolve();
+  });
   vi.mocked(execFileSync).mockImplementation((program, args) => {
     if (program === "git") {
       return args?.[0] === "rev-parse"
@@ -136,44 +158,25 @@ beforeEach(() => {
   });
 });
 
-it.each(Array.from({ length: archives.length + 1 }, (_, index) => index))(
-  "publishes only the missing suffix after %i verified packages",
-  async (count) => {
-    snapshot(...archives.map((_, i) => (i < count ? version : prior)));
-    await publishRelease(archives, count ? retry : run);
-    expect(writes()).toEqual(
-      archives
-        .slice(count)
-        .map(({ name }) => [
-          "publish",
-          "--provenance",
-          "--access",
-          "public",
-          "--ignore-scripts",
-          "--fetch-retries=0",
-          archivePath(name, version)
-        ])
-    );
-  }
-);
-
-it("resumes after npm accepted a publish but the response was lost", async () => {
-  snapshot(prior, prior, prior);
-  publish.mockImplementationOnce(() => {
-    throw new Error("lost response");
-  });
-  await expect(publishRelease(archives, run)).rejects.toThrow("lost response");
-  expect(writes()).toHaveLength(1);
-  snapshot(version, prior, prior);
-  await publishRelease(archives, retry);
-  expect(writes().map((args) => args?.at(-1))).toEqual(
-    archives.map(({ name }) => archivePath(name, version))
-  );
+it("preflights a fresh release without publishing", async () => {
+  await expect(preflightRelease(archives, run)).resolves.toBe(prior);
+  expect(writes()).toHaveLength(0);
 });
 
-it("rejects pre-existing versions on the first attempt", async () => {
-  snapshot(version, prior, prior);
-  await expect(publishRelease(archives, run)).rejects.toThrow(
+it.each([
+  [version, version, version, prior, prior],
+  [version, version, prior, version, prior],
+  [version, version, version, version, prior]
+])("accepts either parallel sibling on a retry", async (...values) => {
+  snapshot(...values);
+  await expect(preflightRelease(archives, retry)).resolves.toBe(prior);
+  expect(writes()).toHaveLength(0);
+});
+
+it("rejects pre-existing versions before the tag or on the first attempt", async () => {
+  snapshot(version);
+  await expect(preflightRelease(archives)).rejects.toThrow("existing version");
+  await expect(preflightRelease(archives, run)).rejects.toThrow(
     "existing version"
   );
   expect(writes()).toHaveLength(0);
@@ -182,37 +185,72 @@ it("rejects pre-existing versions on the first attempt", async () => {
 it.each([
   [prior, version, prior],
   [version, prior, version],
-  [prior, prior, version],
+  [version, version, prior, prior, version],
   [prior, prior, "0.2.0"]
-])("rejects conflicting or out-of-order groups %s %s %s", async (...tags) => {
-  snapshot(...tags);
-  await expect(publishRelease(archives, retry)).rejects.toThrow(
-    /release order|Inconsistent/u
-  );
-  expect(writes()).toHaveLength(0);
-});
-
-it.each(archives.map((_, index) => index))(
-  "stops after package %i if its signature report is incomplete",
-  async (index) => {
-    snapshot(prior, prior, prior);
-    const incomplete = report();
-    incomplete.verified.splice(index, 1);
-    audit.mockReturnValue(incomplete);
-    await expect(publishRelease(archives, run)).rejects.toThrow(
-      "Expected one verified"
+])(
+  "rejects inconsistent prior versions or invalid dependency order",
+  async (...values) => {
+    snapshot(...values);
+    await expect(preflightRelease(archives, retry)).rejects.toThrow(
+      /order|Inconsistent/u
     );
-    expect(writes()).toHaveLength(index + 1);
+    expect(writes()).toHaveLength(0);
   }
 );
 
-it("preserves audit failures during recovery", async () => {
-  snapshot(version, prior, prior);
-  audit.mockImplementation(() => {
-    throw new Error("Invalid signature");
+it("publishes either sibling independently before the CLI", async () => {
+  snapshot(version, version, prior, prior, prior);
+  await Promise.all([
+    publishPackage(archives, react.name, prior, run),
+    publishPackage(archives, vue.name, prior, run)
+  ]);
+  expect(new Set(writes().map((args) => args?.at(-1)))).toEqual(
+    new Set([archivePath(react.name, version), archivePath(vue.name, version)])
+  );
+  tags.set(react.name, version);
+  await expect(publishPackage(archives, cli.name, prior, run)).rejects.toThrow(
+    "Unexpected latest for @schema-stage/vue"
+  );
+  expect(writes()).toHaveLength(2);
+  tags.set(vue.name, version);
+  await expect(publishPackage(archives, cli.name, prior, run)).resolves.toBe(
+    prior
+  );
+  expect(writes().at(-1)?.at(-1)).toBe(archivePath(cli.name, version));
+});
+
+it("recovers a lost publish response without writing the version again", async () => {
+  publish.mockImplementationOnce(() => {
+    throw new Error("lost response");
   });
-  await expect(publishRelease(archives, retry)).rejects.toThrow(
-    "Invalid signature"
+  await expect(publishPackage(archives, core.name, prior, run)).rejects.toThrow(
+    "lost response"
+  );
+  tags.set(core.name, version);
+  await expect(publishPackage(archives, core.name, prior, retry)).resolves.toBe(
+    version
+  );
+  expect(writes()).toHaveLength(1);
+});
+
+it("a verification retry never publishes and preserves the previous attempt provenance", async () => {
+  tags.set(core.name, version);
+  audit.mockImplementationOnce(() => {
+    throw new Error("temporary audit failure");
+  });
+  await expect(
+    checkPublishedPackage(archives, core.name, prior, run)
+  ).rejects.toThrow("temporary audit failure");
+  await expect(
+    checkPublishedPackage(archives, core.name, prior, retry)
+  ).resolves.toBeUndefined();
+  expect(writes()).toHaveLength(0);
+});
+
+it("rejects a changed prior latest tag before publishing", async () => {
+  tags.set(core.name, "0.2.0");
+  await expect(publishPackage(archives, core.name, prior, run)).rejects.toThrow(
+    "Prior latest changed"
   );
   expect(writes()).toHaveLength(0);
 });
@@ -220,29 +258,51 @@ it("preserves audit failures during recovery", async () => {
 it.each([
   { ...retry, id: "43" },
   { ...retry, sha: "b".repeat(40) }
-])("rejects provenance from another run or commit %o", async (source) => {
-  snapshot(version, prior, prior);
-  await expect(publishRelease(archives, source)).rejects.toThrow(
-    AssertionError
+])(
+  "rejects existing package provenance from another run or commit %o",
+  async (source) => {
+    tags.set(core.name, version);
+    await expect(
+      publishPackage(archives, core.name, prior, source)
+    ).rejects.toThrow(AssertionError);
+    expect(writes()).toHaveLength(0);
+  }
+);
+
+it("rejects incomplete provenance during check and never writes", async () => {
+  tags.set(web.name, version);
+  const incomplete = report();
+  incomplete.verified = incomplete.verified.filter(
+    ({ name }) => name !== web.name
   );
+  audit.mockReturnValue(incomplete);
+  await expect(
+    checkPublishedPackage(archives, web.name, prior, run)
+  ).rejects.toThrow("Expected one verified");
   expect(writes()).toHaveLength(0);
 });
 
-it("rejects provenance for another archive", async () => {
+it("rejects provenance for a different archive", async () => {
+  tags.set(core.name, version);
   await expect(
-    publishRelease(
+    checkPublishedPackage(
       archives.map((pkg) => ({ ...pkg, bytes: Buffer.from("changed") })),
-      retry
+      core.name,
+      prior,
+      run
     )
   ).rejects.toThrow(AssertionError);
 });
 
-it("requires a signing certificate for the tagged workflow", async () => {
+it("requires a signing certificate from the tagged workflow", async () => {
+  tags.set(web.name, version);
   const invalid = report();
   invalid.verified[1].attestationBundles[0].bundle.verificationMaterial.certificate.rawBytes =
     Buffer.from("unrecognized").toString("base64");
   audit.mockReturnValue(invalid);
-  await expect(publishRelease(archives, retry)).rejects.toThrow("unrecognized");
+  await expect(
+    checkPublishedPackage(archives, web.name, prior, run)
+  ).rejects.toThrow("unrecognized");
 });
 
 afterEach(() => {
@@ -271,11 +331,10 @@ it("requires a tag push, OIDC, supported npm and the default latest tag", () => 
   expect(writes()).toHaveLength(0);
 });
 
-it("stops when the release tag moves before a leaf publish", async () => {
-  snapshot(prior, prior, prior);
-  remoteTag.mockReturnValueOnce(run.sha).mockReturnValueOnce("changed");
-  await expect(publishRelease(archives, run)).rejects.toThrow(
+it("refuses a publish when the release tag moves", async () => {
+  remoteTag.mockReturnValueOnce("changed");
+  await expect(publishPackage(archives, core.name, prior, run)).rejects.toThrow(
     "Release tag does not match"
   );
-  expect(writes()).toHaveLength(1);
+  expect(writes()).toHaveLength(0);
 });

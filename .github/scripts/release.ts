@@ -1,15 +1,17 @@
 import { ok, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { appendFileSync, readdirSync } from "node:fs";
 
 import {
   archivePath,
   checkPackages,
   checkedArchives,
+  packages,
   stable,
   version
 } from "./archive.ts";
 import type { Archive } from "./archive.ts";
+import { object, text } from "./json.ts";
 import { verifyProvenance } from "./provenance.ts";
 import type { Run } from "./provenance.ts";
 import { confirmTags, publication } from "./registry.ts";
@@ -48,62 +50,137 @@ const checkRef = (sha: string) => {
   );
 };
 
-const confirmRelease = async (
-  archives: Archive[],
-  latest: string[],
-  sha: string
-) => {
-  await Promise.all(
-    archives.map(async (pkg, i) => {
-      await confirmTags(pkg, latest[i]);
-    })
-  );
-  checkRef(sha);
+const stages = [
+  ["@schema-stage/core"],
+  ["@schema-stage/web"],
+  ["@schema-stage/react", "@schema-stage/vue"],
+  ["schema-stage"]
+];
+
+const releasePackage = (archives: Archive[], name: string) => {
+  const pkg = archives.find((archive) => archive.name === name);
+  ok(pkg, `Unknown release package ${name}`);
+  return pkg;
 };
 
-export const publishRelease = async (archives: Archive[], run: Run) => {
-  const latest = await Promise.all(
-    archives.map(async (pkg) => await publication(pkg))
+const confirmPrerequisites = async (archives: Archive[], name: string) => {
+  const stage = stages.findIndex((names) => names.includes(name));
+  ok(stage !== -1, `Unknown release stage for ${name}`);
+  await Promise.all(
+    stages
+      .slice(0, stage)
+      .flat()
+      .map(async (prerequisite) => {
+        await confirmTags(releasePackage(archives, prerequisite), version);
+      })
   );
-  const existing = archives.filter((_, i) => latest[i] === version);
-  ok(
-    latest.slice(0, existing.length).every((tag) => tag === version),
-    "Packages are out of release order"
+};
+
+export const preflightRelease = async (archives: Archive[], run?: Run) => {
+  const latest = new Map(
+    await Promise.all(
+      archives.map(async (pkg) => [pkg.name, await publication(pkg)] as const)
+    )
   );
-  ok(
-    new Set(latest.slice(existing.length)).size <= 1,
-    "Inconsistent prior versions"
-  );
+  const existing = archives.filter(({ name }) => latest.get(name) === version);
+  const prior = archives
+    .filter(({ name }) => latest.get(name) !== version)
+    .map(({ name }) => latest.get(name));
+  ok(new Set(prior).size <= 1, "Inconsistent prior versions");
+  for (const [index, stage] of stages.entries()) {
+    if (stage.some((name) => latest.get(name) === version)) {
+      ok(
+        stages
+          .slice(0, index)
+          .flat()
+          .every((name) => latest.get(name) === version),
+        "Packages are out of release order"
+      );
+    }
+  }
   if (existing.length) {
-    ok(run.attempt > 1, "Refusing to reuse an existing version");
+    ok(run && run.attempt > 1, "Refusing to reuse an existing version");
     verifyProvenance(existing, { ...run, attempt: run.attempt - 1 });
   }
-  await confirmRelease(archives, latest, run.sha);
-  const publishNext = async (index: number): Promise<void> => {
-    const pkg = archives.at(index);
-    if (!pkg) {
-      return;
-    }
-    execFileSync(
-      "npm",
-      [
-        "publish",
-        "--provenance",
-        "--access",
-        "public",
-        "--ignore-scripts",
-        "--fetch-retries=0",
-        archivePath(pkg.name, version)
-      ],
-      { stdio: "inherit" }
+  await Promise.all(
+    archives.map(async (pkg) => {
+      const observed = latest.get(pkg.name);
+      ok(observed !== undefined);
+      await confirmTags(pkg, observed);
+    })
+  );
+  if (run) {
+    checkRef(run.sha);
+  }
+  return prior[0] ?? version;
+};
+
+export const publishPackage = async (
+  archives: Archive[],
+  name: string,
+  prior: string,
+  run: Run
+) => {
+  const pkg = releasePackage(archives, name);
+  const latest = await publication(pkg);
+  await confirmPrerequisites(archives, name);
+  await confirmTags(pkg, latest);
+  checkRef(run.sha);
+  if (latest === version) {
+    ok(run.attempt > 1, "Refusing to reuse an existing version");
+    verifyProvenance([pkg], { ...run, attempt: run.attempt - 1 });
+    return latest;
+  }
+  strictEqual(latest, prior, `Prior latest changed for ${name}`);
+  execFileSync(
+    "npm",
+    [
+      "publish",
+      "--provenance",
+      "--access",
+      "public",
+      "--ignore-scripts",
+      "--fetch-retries=0",
+      archivePath(pkg.name, version)
+    ],
+    { stdio: "inherit" }
+  );
+  return latest;
+};
+
+export const checkPublishedPackage = async (
+  archives: Archive[],
+  name: string,
+  previous: string,
+  run: Run
+) => {
+  const pkg = releasePackage(archives, name);
+  checkRef(run.sha);
+  strictEqual(await publication(pkg, previous), version);
+  verifyProvenance([pkg], run);
+  await confirmTags(pkg, version);
+  checkRef(run.sha);
+};
+
+const versionChanged = (base: string) =>
+  packages.some((pkg) => {
+    const previous = object(
+      JSON.parse(
+        execFileSync(
+          "git",
+          ["show", `${base}:${pkg.repository.directory}/package.json`],
+          { encoding: "utf-8" }
+        )
+      )
     );
-    latest[index] = await publication(pkg, latest[index]);
-    strictEqual(latest[index], version);
-    verifyProvenance([pkg], run);
-    await confirmRelease(archives, latest, run.sha);
-    await publishNext(index + 1);
-  };
-  await publishNext(existing.length);
+    return text(previous.version) !== pkg.version;
+  });
+
+const outputVersion = (value: string) => {
+  ok(stable.test(value));
+  const path = process.env.GITHUB_OUTPUT;
+  ok(path !== undefined && path.length > 0);
+  appendFileSync(path, `version=${value}\n`);
 };
 
 export const checkPublisher = () => {
@@ -130,8 +207,7 @@ export const checkPublisher = () => {
   );
 };
 
-if (import.meta.main) {
-  const [mode] = process.argv.slice(2);
+const checkPendingNotes = () => {
   ok(
     !readdirSync(".changeset", { encoding: "utf-8", recursive: true }).some(
       (entry) =>
@@ -140,20 +216,53 @@ if (import.meta.main) {
     "Consume pending changesets and exit prerelease mode before releasing"
   );
   checkPackages();
-  const { GITHUB_RUN_ID: id, GITHUB_SHA: sha } = process.env;
-  const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
-  ok(
-    sha !== undefined &&
-      sha.length > 0 &&
-      id !== undefined &&
-      /^[1-9]\d*$/u.test(id)
-  );
-  ok(Number.isSafeInteger(attempt) && attempt > 0);
-  checkRef(sha);
-  if (mode === "publish") {
-    checkPublisher();
-    await publishRelease(checkedArchives(), { id, sha, attempt });
+};
+
+if (import.meta.main) {
+  const [mode, name, previous] = process.argv.slice(2);
+  if (mode === "preflight-pr") {
+    ok(name && /^[a-f0-9]{40}$/u.test(name));
+    if (versionChanged(name)) {
+      checkPendingNotes();
+      await preflightRelease(checkedArchives());
+    }
   } else {
-    strictEqual(mode, "check");
+    checkPendingNotes();
+    const { GITHUB_RUN_ID: id, GITHUB_SHA: sha } = process.env;
+    const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
+    ok(
+      sha !== undefined &&
+        sha.length > 0 &&
+        id !== undefined &&
+        /^[1-9]\d*$/u.test(id)
+    );
+    ok(Number.isSafeInteger(attempt) && attempt > 0);
+    checkRef(sha);
+    const run = { id, sha, attempt };
+    switch (mode) {
+      case "check": {
+        break;
+      }
+      case "preflight": {
+        outputVersion(await preflightRelease(checkedArchives(), run));
+        break;
+      }
+      case "publish": {
+        checkPublisher();
+        ok(name && previous && stable.test(previous));
+        outputVersion(
+          await publishPackage(checkedArchives(), name, previous, run)
+        );
+        break;
+      }
+      case "check-published": {
+        ok(name && previous && stable.test(previous));
+        await checkPublishedPackage(checkedArchives(), name, previous, run);
+        break;
+      }
+      default: {
+        throw new Error(`Unknown release command ${mode}`);
+      }
+    }
   }
 }

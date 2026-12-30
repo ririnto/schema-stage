@@ -47,40 +47,179 @@ jobs:
           path: artifacts/*.tgz
           if-no-files-found: error
 
-  publish:
+  preflight:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     env:
       PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
-    permissions:
+    permissions: &read-artifact
       contents: read
       actions: read
-      id-token: write
+    outputs: &version-output
+      version: ${{ steps.package.outputs.version }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - &checkout
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
+      - &setup-node
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "24.24.0"
           package-manager-cache: false
-      - name: Select the successful build from this run
+      - &select-artifact
+        name: Select the successful build from this run
         id: tested
         env:
           GH_TOKEN: ${{ github.token }}
         run: |-
           artifact=$(node .github/scripts/artifact.ts)
           printf 'id=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v8.0.2
+      - &download-artifact
+        uses: actions/download-artifact@v8.0.2
         with:
           github-token: ${{ github.token }}
           artifact-ids: ${{ steps.tested.outputs.id }}
           path: artifacts
           merge-multiple: true
           digest-mismatch: error
-      - name: Publish and verify packages in dependency order
-        env:
+      - name: Check all public release packages before writing
+        id: package
+        env: &registry-config
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
           NPM_CONFIG_FETCH_RETRIES: "0"
-        run: node .github/scripts/release.ts publish
+        run: node .github/scripts/release.ts preflight
+
+  publish-core:
+    needs: [check, preflight]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/core"
+      PREVIOUS_VERSION: ${{ needs.preflight.outputs.version }}
+    permissions: &publish-permissions
+      contents: read
+      actions: read
+      id-token: write
+    outputs: *version-output
+    steps: &publish-steps
+      - *checkout
+      - *setup-node
+      - *select-artifact
+      - *download-artifact
+      - name: Publish the tested package
+        id: package
+        env: *registry-config
+        run: node .github/scripts/release.ts publish "$PACKAGE_NAME" "$PREVIOUS_VERSION"
+
+  check-core:
+    needs: [check, publish-core]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/core"
+      PREVIOUS_VERSION: ${{ needs.publish-core.outputs.version }}
+    permissions: *read-artifact
+    steps: &check-steps
+      - *checkout
+      - *setup-node
+      - *select-artifact
+      - *download-artifact
+      - name: Check published bytes, installation and provenance
+        env: *registry-config
+        run: node .github/scripts/release.ts check-published "$PACKAGE_NAME" "$PREVIOUS_VERSION"
+
+  publish-web:
+    needs: [check, preflight, check-core]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/web"
+      PREVIOUS_VERSION: ${{ needs.preflight.outputs.version }}
+    permissions: *publish-permissions
+    outputs: *version-output
+    steps: *publish-steps
+
+  check-web:
+    needs: [check, publish-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/web"
+      PREVIOUS_VERSION: ${{ needs.publish-web.outputs.version }}
+    permissions: *read-artifact
+    steps: *check-steps
+
+  publish-react:
+    needs: [check, preflight, check-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/react"
+      PREVIOUS_VERSION: ${{ needs.preflight.outputs.version }}
+    permissions: *publish-permissions
+    outputs: *version-output
+    steps: *publish-steps
+
+  check-react:
+    needs: [check, publish-react]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/react"
+      PREVIOUS_VERSION: ${{ needs.publish-react.outputs.version }}
+    permissions: *read-artifact
+    steps: *check-steps
+
+  publish-vue:
+    needs: [check, preflight, check-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/vue"
+      PREVIOUS_VERSION: ${{ needs.preflight.outputs.version }}
+    permissions: *publish-permissions
+    outputs: *version-output
+    steps: *publish-steps
+
+  check-vue:
+    needs: [check, publish-vue]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: "@schema-stage/vue"
+      PREVIOUS_VERSION: ${{ needs.publish-vue.outputs.version }}
+    permissions: *read-artifact
+    steps: *check-steps
+
+  publish-cli:
+    needs: [check, preflight, check-react, check-vue]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: schema-stage
+      PREVIOUS_VERSION: ${{ needs.preflight.outputs.version }}
+    permissions: *publish-permissions
+    outputs: *version-output
+    steps: *publish-steps
+
+  check-cli:
+    needs: [check, publish-cli]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACKAGE_ARTIFACT: ${{ needs.check.outputs.artifact }}
+      PACKAGE_NAME: schema-stage
+      PREVIOUS_VERSION: ${{ needs.publish-cli.outputs.version }}
+    permissions: *read-artifact
+    steps: *check-steps
