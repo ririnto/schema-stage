@@ -2294,7 +2294,7 @@ schema-stage[hidden] {
 .stage-scatter-figure {
   display: grid;
   gap: var(--stage-space-2);
-  min-inline-size: max-content;
+  min-inline-size: 0;
   margin: 0;
   padding: var(--stage-space-4);
   border: 1px solid var(--stage-line);
@@ -2312,6 +2312,7 @@ schema-stage[hidden] {
 .stage-scatter-plot {
   display: grid;
   grid-template-columns: max-content 480px;
+  min-inline-size: max-content;
   justify-content: center;
 }
 
@@ -2401,7 +2402,6 @@ schema-stage[hidden] {
 
 .stage-scatter-coordinates table {
   width: 100%;
-  min-inline-size: max-content;
   border-collapse: collapse;
   font-size: 0.875rem;
 }
@@ -2430,8 +2430,9 @@ schema-stage[hidden] {
 }
 
 .schema-stage .stage-scatter-coordinates button {
+  min-inline-size: var(--stage-target);
   border: 1px solid var(--stage-control-line);
-  padding-inline: var(--stage-space-4);
+  padding-inline: var(--stage-space-3);
   background: var(--stage-surface);
   color: var(--stage-ink);
   white-space: nowrap;

@@ -99,15 +99,15 @@ export const scatterView = (
         : html` <p id=${`${id}:help`}>
               ${event === undefined ? messages.scatterReadHelp : messages.scatterHelp}
             </p>
-            <div
-              class="stage-scatter-scroll"
-              role="region"
-              aria-labelledby=${`${id}:title`}
-              aria-describedby=${`${id}:help`}
-              tabindex="0"
-            >
-              <figure class="stage-scatter-figure">
-                <figcaption>${axisLabel(node.yAxis)}</figcaption>
+            <figure class="stage-scatter-figure">
+              <figcaption>${axisLabel(node.yAxis)}</figcaption>
+              <div
+                class="stage-scatter-scroll"
+                role="region"
+                aria-labelledby=${`${id}:title`}
+                aria-describedby=${`${id}:help`}
+                tabindex="0"
+              >
                 <div class="stage-scatter-plot">
                   <div class="stage-scatter-y-ticks" aria-hidden="true">
                     <span>${number(node.yAxis.maximum)}</span
@@ -159,9 +159,9 @@ export const scatterView = (
                     ><span>${number(node.xAxis.maximum)}</span>
                   </div>
                 </div>
-                <p class="stage-scatter-axis-label">${axisLabel(node.xAxis)}</p>
-              </figure>
-            </div>
+              </div>
+              <p class="stage-scatter-axis-label">${axisLabel(node.xAxis)}</p>
+            </figure>
             <div
               class="stage-scatter-coordinates"
               role="region"
@@ -207,7 +207,7 @@ export const scatterView = (
                                     request(point);
                                   }}
                                 >
-                                  ${messages.scatterSelect(point.label)}
+                                  ${messages.scatterChoose}
                                 </button>
                               </td>`
                         }

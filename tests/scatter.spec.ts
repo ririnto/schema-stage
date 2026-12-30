@@ -83,6 +83,17 @@ test("plots signed values, counts overlapping observations without choosing a me
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(1536);
+  expect(
+    await page
+      .locator(".stage-scatter-coordinates")
+      .evaluate((region) => region.scrollWidth - region.clientWidth)
+  ).toBeLessThanOrEqual(1);
+  await expect(
+    table.getByRole("rowheader", { name: /Nearby sample/u })
+  ).toBeInViewport();
+  await expect(
+    page.getByRole("combobox", { name: "Variant" }).locator("option:checked")
+  ).toHaveText("Selectable observations");
   await page.screenshot({
     path: info.outputPath("scatter-desktop.png"),
     fullPage: true,
@@ -182,6 +193,23 @@ test.describe("Korean compact scatter", () => {
     await expect(table.getByText("겹친 관측값 3개").first()).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+    expect(
+      await page
+        .locator(".stage-scatter-coordinates")
+        .evaluate((region) => region.scrollWidth - region.clientWidth)
+    ).toBeLessThanOrEqual(1);
+    await expect(
+      table.getByRole("rowheader", { name: /표본 B/u })
+    ).toBeInViewport();
+    const actionBounds = await sample.boundingBox();
+    expect(actionBounds?.width).toBeGreaterThanOrEqual(44);
+    expect(actionBounds?.height).toBeGreaterThanOrEqual(44);
+    const horizontalCaption = page.locator(".stage-scatter-axis-label");
+    const captionBounds = await horizontalCaption.boundingBox();
+    expect(captionBounds?.x).toBeGreaterThanOrEqual(0);
+    expect(
+      (captionBounds?.x ?? Infinity) + (captionBounds?.width ?? Infinity)
     ).toBeLessThanOrEqual(390);
     await page.screenshot({
       path: info.outputPath("scatter-mobile-ko.png"),

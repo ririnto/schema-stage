@@ -32,8 +32,9 @@ const english = {
   scatterEmpty: "No observations.",
   scatterPoint: "Observation",
   scatterAction: "Action",
+  scatterChoose: "Select",
   scatterSelected: "Selected",
-  scatterDisabled: "Unavailable",
+  scatterDisabled: "Selection unavailable",
   scatterReadHelp:
     "Scroll the plot locally. Exact coordinates are listed in the table.",
   scatterReadings: "Exact coordinates",
@@ -187,8 +188,9 @@ const korean: SchemaStageMessages = {
   scatterEmpty: "관측값이 없습니다.",
   scatterPoint: "관측값",
   scatterAction: "동작",
+  scatterChoose: "선택",
   scatterSelected: "선택됨",
-  scatterDisabled: "사용 불가",
+  scatterDisabled: "선택 불가",
   scatterReadHelp:
     "그래프 내부를 스크롤할 수 있습니다. 표에서 정확한 좌표를 확인하세요.",
   scatterReadings: "정확한 좌표",

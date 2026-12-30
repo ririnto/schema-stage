@@ -363,7 +363,7 @@ export const specimens: CatalogSpecimen[] = [
     family: "visualization",
     label: messages.scatter,
     variants: [
-      [messages.selectable, scatterDocument],
+      [messages.scatterSelectable, scatterDocument],
       [messages.scatterStatic, staticScatterDocument],
       [messages.empty, emptyScatterDocument]
     ]
