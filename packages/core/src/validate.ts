@@ -164,6 +164,7 @@ const checkLayout = (document: StageDocument) => {
   const controls = new Map<string, boolean>();
   const dependencies = new Set<string>();
   let hasTheme = false;
+  let hasOpenDialog = false;
 
   const binding = (ref: string) => {
     const name = propertyName(ref);
@@ -308,7 +309,33 @@ const checkLayout = (document: StageDocument) => {
     }
   };
 
-  const visit = (node: StageNode, conditional: boolean) => {
+  const checkGroup = (
+    node: Extract<StageNode, { type: "group" }>,
+    withinDialog: boolean
+  ) => {
+    const { dialog } = node;
+    if (!dialog) {
+      return withinDialog;
+    }
+    requireValid(!withinDialog, "Nested modal groups are not supported.");
+    requireValid(node.title !== undefined, "A modal group needs a title.");
+    requireValid(
+      node.disclosure === undefined,
+      "A modal group cannot also be a disclosure."
+    );
+    checkEvent(dialog.close.event);
+    if (dialog.open) {
+      requireValid(!hasOpenDialog, "Only one modal group can be open.");
+      hasOpenDialog = true;
+    }
+    return true;
+  };
+
+  const visit = (
+    node: StageNode,
+    conditional: boolean,
+    withinDialog: boolean
+  ) => {
     requireValid(!ids.has(node.id), `Duplicate node id ${node.id}.`);
     ids.add(node.id);
     if ("event" in node && node.event !== undefined) {
@@ -317,8 +344,9 @@ const checkLayout = (document: StageDocument) => {
     checkCondition(node.when);
     switch (node.type) {
       case "group": {
+        const modal = checkGroup(node, withinDialog);
         for (const child of node.children) {
-          visit(child, conditional || Boolean(node.when));
+          visit(child, conditional || Boolean(node.when), modal);
         }
         break;
       }
@@ -379,7 +407,7 @@ const checkLayout = (document: StageDocument) => {
     }
   };
   for (const node of document.layout) {
-    visit(node, false);
+    visit(node, false, false);
   }
   for (const name of dependencies) {
     requireValid(

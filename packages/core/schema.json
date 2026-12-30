@@ -1625,6 +1625,31 @@
               "required": ["label"],
               "additionalProperties": false
             },
+            "dialog": {
+              "description": "Present the group as a host-controlled modal dialog.",
+              "type": "object",
+              "properties": {
+                "open": {
+                  "type": "boolean",
+                  "description": "Host-owned modal open state."
+                },
+                "close": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "$ref": "#/$defs/Label"
+                    },
+                    "event": {
+                      "$ref": "#/$defs/Identifier"
+                    }
+                  },
+                  "required": ["label", "event"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["open", "close"],
+              "additionalProperties": false
+            },
             "children": {
               "minItems": 1,
               "type": "array",
@@ -1635,7 +1660,34 @@
           },
           "required": ["id", "type", "children"],
           "additionalProperties": false,
-          "description": "Arrange child nodes in order across one to four columns."
+          "description": "Arrange child nodes in order across one to four columns.",
+          "not": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "dialog": {},
+                  "title": {}
+                },
+                "required": ["dialog"],
+                "not": {
+                  "type": "object",
+                  "properties": {
+                    "title": {}
+                  },
+                  "required": ["title"]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "dialog": {},
+                  "disclosure": {}
+                },
+                "required": ["dialog", "disclosure"]
+              }
+            ]
+          }
         }
       ]
     },

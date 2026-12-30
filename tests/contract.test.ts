@@ -1305,3 +1305,63 @@ describe("progress node", () => {
     expect(() => parseStageDocument(document)).toThrow(TypeError);
   });
 });
+
+const withModal = (layout: unknown[]) => ({
+  ...base,
+  events: ["close"],
+  layout
+});
+
+describe("host-controlled modal groups", () => {
+  const modal = {
+    type: "group",
+    id: "details",
+    title: "Details",
+    description: "Review reading",
+    dialog: { open: true, close: { label: "Close", event: "close" } },
+    children: [{ type: "text", id: "reading", value: "18 °C" }]
+  };
+  it("accepts a named modal and keeps server markup closed", () => {
+    const document = withModal([modal]);
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    const markup = renderStageMarkup({ document }, "modal");
+    const opening = /<dialog[^>]*>/u.exec(markup)?.[0];
+    expect(opening).toContain('data-stage-open="true"');
+    expect(opening).not.toMatch(/\sopen(?:\s|=|>)/u);
+    expect(opening).toContain("aria-labelledby");
+  });
+  it.each([
+    { ...modal, title: undefined },
+    { ...modal, disclosure: { label: "Details" } }
+  ])("rejects structural modal conflict %j", (node) => {
+    const document = withModal([node]);
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+  it("checks declared close events, no nested modal, and only one open modal", () => {
+    expect(() =>
+      parseStageDocument({ ...withModal([modal]), events: [] })
+    ).toThrow("Undeclared event close.");
+    const second = {
+      ...modal,
+      id: "other",
+      children: [{ type: "text", id: "other-reading", value: "20 °C" }]
+    };
+    expect(() => parseStageDocument(withModal([modal, second]))).toThrow(
+      "Only one modal group can be open."
+    );
+    expect(() =>
+      parseStageDocument(
+        withModal([
+          {
+            ...modal,
+            children: [{ ...second, dialog: { ...second.dialog, open: false } }]
+          }
+        ])
+      )
+    ).toThrow("Nested modal groups are not supported.");
+    const closed = { ...second, dialog: { ...second.dialog, open: false } };
+    expect(() => parseStageDocument(withModal([modal, closed]))).not.toThrow();
+  });
+});

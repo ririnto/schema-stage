@@ -156,6 +156,32 @@ export const specimens: CatalogSpecimen[] = [
             }
           ]
         })
+      ],
+      [
+        messages.modal,
+        view(
+          "modal-group",
+          ["open-details", "close-details"],
+          {
+            type: "button",
+            id: "open-details",
+            label: messages.modalOpen,
+            event: "open-details"
+          },
+          {
+            type: "group",
+            id: "details",
+            title: messages.modalTitle,
+            description: messages.modalDescription,
+            dialog: {
+              open: false,
+              close: { label: messages.modalClose, event: "close-details" }
+            },
+            children: [
+              { type: "text", id: "reading", value: messages.modalContent }
+            ]
+          }
+        )
       ]
     ]
   },

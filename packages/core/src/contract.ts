@@ -288,7 +288,14 @@ const group = z.strictObject({
   disclosure: z
     .strictObject({ label: nonblank, initiallyOpen: z.boolean().optional() })
     .optional()
-    .describe("Let the reader reveal this group's children.")
+    .describe("Let the reader reveal this group's children."),
+  dialog: z
+    .strictObject({
+      open: z.boolean().describe("Host-owned modal open state."),
+      close: z.strictObject({ label, event: identifier })
+    })
+    .optional()
+    .describe("Present the group as a host-controlled modal dialog.")
 });
 const leaf = z.discriminatedUnion("type", [
   z
@@ -607,6 +614,27 @@ const node: z.ZodType<StageNode> = z
     group
       .extend({ children: z.lazy(() => z.array(node).min(1)) })
       .describe("Arrange child nodes in order across one to four columns.")
+      .meta({
+        not: {
+          anyOf: [
+            {
+              type: "object",
+              properties: { dialog: {}, title: {} },
+              required: ["dialog"],
+              not: {
+                type: "object",
+                properties: { title: {} },
+                required: ["title"]
+              }
+            },
+            {
+              type: "object",
+              properties: { dialog: {}, disclosure: {} },
+              required: ["dialog", "disclosure"]
+            }
+          ]
+        }
+      })
   ])
   .meta({ id: "Node" });
 
