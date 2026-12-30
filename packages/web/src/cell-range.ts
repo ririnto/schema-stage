@@ -70,8 +70,12 @@ const move = (
   return projection.step(row + dy, column + inline, dy, inline);
 };
 
-const revealRangeCell = (viewport: HTMLElement, element: HTMLElement) => {
-  const cell = element.getBoundingClientRect();
+const revealRangeCell = (
+  viewport: HTMLElement,
+  element: HTMLElement,
+  target = element
+) => {
+  const cell = target.getBoundingClientRect();
   const region = viewport.getBoundingClientRect();
   const style = getComputedStyle(viewport);
   const rtl = style.direction === "rtl";
@@ -94,11 +98,9 @@ const revealRangeCell = (viewport: HTMLElement, element: HTMLElement) => {
 };
 
 export const trackPinnedCellFocus = (active: Element | null, root: Node) => {
-  const cell = active?.closest<HTMLElement>(
-    "th[scope=col], td[data-range-column]"
-  );
+  const cell = active?.closest<HTMLElement>("th[scope=col], td");
   const viewport = cell?.closest<HTMLElement>(".stage-data-viewport");
-  if (!cell || !viewport) {
+  if (!(active instanceof HTMLElement) || !cell || !viewport) {
     return undefined;
   }
   const layout = viewport.dataset.gridPinLayout;
@@ -112,7 +114,7 @@ export const trackPinnedCellFocus = (active: Element | null, root: Node) => {
       viewport.contains(cell) &&
       layout !== viewport.dataset.gridPinLayout
     ) {
-      revealRangeCell(viewport, cell);
+      revealRangeCell(viewport, cell, active);
     }
   };
 };

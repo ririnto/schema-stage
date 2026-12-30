@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { shipmentDocument } from "../examples/shipments.ts";
 import type { SchemaStageElement } from "../packages/web/src/index.js";
@@ -86,22 +86,136 @@ test("retains range endpoints and copies in accepted pinned order", async ({
   ).toBe("Dispatched\tSH-51001");
 });
 
-test("keeps a focused range cell visible when the host grows the pinned area", async ({
+const setDestinationLink = async (grid: Locator) => {
+  const document = shipmentDocument("en", { cellRange: true });
+  const linked = {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "table"
+        ? {
+            ...node,
+            rows: node.rows.map((row) =>
+              row.id === "SH-51001"
+                ? {
+                    ...row,
+                    cells: row.cells.map((value, index) =>
+                      index === 2
+                        ? { value: "Details", destination: "details" }
+                        : value
+                    )
+                  }
+                : row
+            )
+          }
+        : node
+    )
+  };
+  await grid.evaluate((element, source) => {
+    const host = element.closest<SchemaStageElement>("schema-stage");
+    if (!host) {
+      throw new Error("Expected a Stage host");
+    }
+    host.options = {
+      ...host.options,
+      links: new Map([["details", { href: "/details" }]]),
+      document: source
+    };
+  }, linked);
+};
+
+const focusCases = [
+  { content: "range cell", pick: (cell: Locator) => cell, setup: undefined },
+  {
+    content: "cell link",
+    pick: (cell: Locator) => cell.getByRole("link", { name: "Details" }),
+    setup: setDestinationLink
+  }
+];
+
+for (const { content, pick, setup } of focusCases) {
+  test(`keeps a focused ${content} visible when the host grows the pinned area`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 650, height: 844 });
+    await gallery(page, "Cell range");
+    await page.getByText("Columns", { exact: true }).click();
+    await page.getByRole("button", { name: "Pin Shipment" }).click();
+    await page.getByText("Columns", { exact: true }).click();
+    const grid = page.getByRole("grid", { name: "Outbound shipments" });
+    await setup?.(grid);
+    const cell = grid.locator('tr[data-row="SH-51001"] td:nth-child(3)');
+    const target = pick(cell);
+    await target.focus();
+    const viewport = page.getByRole("region", { name: "Outbound shipments" });
+    await viewport.evaluate((element) => {
+      element.scrollLeft = 120;
+    });
+    await grid.evaluate((element) => {
+      const host = element.closest<SchemaStageElement>("schema-stage");
+      const policy = host?.options.columnPinning;
+      if (!host || !policy) {
+        throw new Error("Expected a host pin policy");
+      }
+      host.options = {
+        ...host.options,
+        columnPinning: {
+          ...policy,
+          tables: new Map([["outbound", ["shipment", "status"]]])
+        }
+      };
+    });
+    await expect(grid.locator("th[data-grid-pinned]")).toHaveCount(2);
+    await expect(target).toBeFocused();
+    await expect
+      .poll(
+        async () =>
+          await target.evaluate((element) => {
+            const area = element.closest(".stage-data-viewport");
+            const pin = area?.querySelector(
+              'tr[data-row="SH-51001"] td[data-grid-pin-edge]'
+            );
+            if (!pin) {
+              return false;
+            }
+            return (
+              element.getBoundingClientRect().left >=
+              pin.getBoundingClientRect().right - 1
+            );
+          })
+      )
+      .toBe(true);
+  });
+}
+
+test("preserves the visible resize handle of a wide column when the host adds a pin", async ({
   page
 }) => {
   await page.setViewportSize({ width: 650, height: 844 });
-  await gallery(page, "Cell range");
+  await gallery(page, "Priority columns");
   await page.getByText("Columns", { exact: true }).click();
   await page.getByRole("button", { name: "Pin Shipment" }).click();
   await page.getByText("Columns", { exact: true }).click();
-  const grid = page.getByRole("grid", { name: "Outbound shipments" });
-  const cell = grid.locator(
-    'tr[data-row="SH-51001"] td[data-range-column="destination"]'
-  );
-  await cell.focus();
+  const grid = page.getByRole("table", { name: "Outbound shipments" });
+  await grid.evaluate((element) => {
+    const host = element.closest<SchemaStageElement>("schema-stage");
+    const sizing = host?.options.columnSizing;
+    if (!host || !sizing) {
+      throw new Error("Expected a host sizing policy");
+    }
+    host.options = {
+      ...host.options,
+      columnSizing: {
+        ...sizing,
+        tables: new Map([["outbound", new Map([["destination", 600]])]])
+      }
+    };
+  });
+  const handle = grid.getByRole("separator", { name: "Resize Destination" });
+  await expect(handle).toHaveAttribute("aria-valuenow", "600");
+  await handle.focus();
   const viewport = page.getByRole("region", { name: "Outbound shipments" });
   await viewport.evaluate((element) => {
-    element.scrollLeft = 120;
+    element.scrollLeft = 356;
   });
   await grid.evaluate((element) => {
     const host = element.closest<SchemaStageElement>("schema-stage");
@@ -118,21 +232,17 @@ test("keeps a focused range cell visible when the host grows the pinned area", a
     };
   });
   await expect(grid.locator("th[data-grid-pinned]")).toHaveCount(2);
-  await expect(cell).toBeFocused();
+  await expect(handle).toBeFocused();
   await expect
     .poll(
       async () =>
-        await cell.evaluate((element) => {
-          const area = element.closest(".stage-data-viewport");
-          const pin = area?.querySelector(
-            'tr[data-row="SH-51001"] td[data-grid-pin-edge]'
-          );
-          if (!pin) {
-            return false;
-          }
-          return (
-            element.getBoundingClientRect().left >=
-            pin.getBoundingClientRect().right - 1
+        await handle.evaluate((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return element.contains(
+            element.ownerDocument.elementFromPoint(
+              x + width / 2,
+              y + height / 2
+            )
           );
         })
     )
