@@ -246,3 +246,85 @@ test.describe("Compact Korean graph", () => {
     });
   });
 });
+
+test("makes overlapping hierarchy spans separately pointer-selectable", async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 1536, height: 1024 });
+  await page.goto("/apps/catalog/#topology");
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Nested hierarchy connections" });
+  const more = page.getByRole("button", { name: "More detail" });
+  await more.press("Enter");
+  await more.press("Enter");
+  const graph = page.getByRole("region", { name: "Directed graph" });
+  await expect(graph.locator("[data-graph-node]")).toHaveCount(3);
+  await expect(graph.locator("[data-graph-edge]")).toHaveCount(3);
+  const evidence = page.getByRole("region", { name: "Selection evidence" });
+  const edges = page.getByRole("table", { name: "Directed connections" });
+  await graph.scrollIntoViewIfNeeded();
+
+  const clickEdge = async (
+    source: string,
+    target: string,
+    member: string,
+    name: string
+  ) => {
+    const identity = JSON.stringify([source, target, "configured"]);
+    const path = graph.locator(
+      `path[data-graph-edge=${JSON.stringify(identity)}]`
+    );
+    const point = await path.evaluate((element) => {
+      if (!(element instanceof SVGPathElement)) {
+        throw new TypeError("Missing actual graph path");
+      }
+      const matrix = element.getScreenCTM();
+      if (!matrix) {
+        throw new Error("Missing graph screen geometry");
+      }
+      const length = element.getTotalLength();
+      for (let sample = 5; sample < 95; sample += 1) {
+        const candidate = element
+          .getPointAtLength((length * sample) / 100)
+          .matrixTransform(matrix);
+        if (document.elementFromPoint(candidate.x, candidate.y) === element) {
+          return { x: candidate.x, y: candidate.y };
+        }
+      }
+      throw new Error(
+        "The directed path has no independently pointer-hit-testable segment."
+      );
+    });
+    await page.mouse.click(point.x, point.y);
+    await expect(path.locator("..")).toHaveAttribute("data-selected", "true");
+    await expect(edges.getByRole("button", { name })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(evidence.locator("li")).toHaveText(member);
+  };
+  await clickEdge(
+    "root",
+    "group",
+    "root-group",
+    "North site → Sensor group · Configured"
+  );
+  await clickEdge(
+    "root",
+    "sensor",
+    "root-sensor",
+    "North site → Sensor A · Configured"
+  );
+  await clickEdge(
+    "group",
+    "sensor",
+    "group-sensor",
+    "Sensor group → Sensor A · Configured"
+  );
+  await page.screenshot({
+    path: info.outputPath("topology-graph-layered.png"),
+    fullPage: true,
+    animations: "disabled"
+  });
+});

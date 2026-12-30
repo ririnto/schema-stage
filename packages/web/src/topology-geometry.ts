@@ -51,29 +51,108 @@ const ancestry = (
   return JSON.stringify(ids);
 };
 
-const edgePath = (
+type Side = -1 | 1;
+type Endpoint = "source" | "target";
+
+interface RoutedEdge {
+  edge: ProjectedTopologyEdge;
+  start: GraphNode;
+  end: GraphNode;
+  sourceSide: Side;
+  targetSide: Side;
+}
+
+const routedEdge = (
   edge: ProjectedTopologyEdge,
-  start: Point,
-  end: Point
+  start: GraphNode,
+  end: GraphNode
+): RoutedEdge => {
+  if (edge.source === edge.target) {
+    return { edge, start, end, sourceSide: -1, targetSide: -1 };
+  }
+  if (start.y === end.y) {
+    const side = start.x < end.x ? 1 : -1;
+    return { edge, start, end, sourceSide: side, targetSide: side };
+  }
+  const sourceSide = start.y < end.y ? 1 : -1;
+  return {
+    edge,
+    start,
+    end,
+    sourceSide,
+    targetSide: sourceSide === 1 ? -1 : 1
+  };
+};
+
+const portKey = (route: RoutedEdge, endpoint: Endpoint) =>
+  JSON.stringify([route.edge.id, endpoint]);
+
+const portOffsets = (routes: RoutedEdge[]) => {
+  const groups = new Map<string, string[]>();
+  for (const route of routes) {
+    for (const endpoint of ["source", "target"] as const) {
+      const source = endpoint === "source";
+      const key = JSON.stringify([
+        source ? route.edge.source : route.edge.target,
+        source ? route.sourceSide : route.targetSide
+      ]);
+      const group = groups.get(key) ?? [];
+      group.push(portKey(route, endpoint));
+      groups.set(key, group);
+    }
+  }
+  const offsets = new Map<string, number>();
+  for (const group of groups.values()) {
+    if (group.length > 8) {
+      return undefined;
+    }
+    for (const [index, key] of group.entries()) {
+      offsets.set(key, (index - (group.length - 1) / 2) * 18);
+    }
+  }
+  return offsets;
+};
+
+const portPoint = (
+  node: GraphNode,
+  side: Side,
+  route: RoutedEdge,
+  endpoint: Endpoint,
+  offsets: ReadonlyMap<string, number>
+): Point => {
+  const offset = offsets.get(portKey(route, endpoint));
+  if (offset === undefined) {
+    throw new TypeError("Missing graph port.");
+  }
+  return { x: node.x + offset, y: node.y + (side * nodeHeight) / 2 };
+};
+
+const edgePath = (
+  route: RoutedEdge,
+  offsets: ReadonlyMap<string, number>,
+  lane?: number
 ): string => {
+  const { edge, start, end, sourceSide, targetSide } = route;
+  const from = portPoint(start, sourceSide, route, "source", offsets);
+  const to = portPoint(end, targetSide, route, "target", offsets);
+  const fromY = from.y + sourceSide * 24;
+  const toY = to.y + targetSide * 24;
+  const begin = `M ${from.x} ${from.y} L ${from.x} ${fromY}`;
+  const finish = `L ${to.x} ${to.y}`;
+  if (lane !== undefined) {
+    return `${begin} L ${lane} ${fromY} L ${lane} ${toY} L ${to.x} ${toY} ${finish}`;
+  }
   if (edge.source === edge.target) {
     const high = edge.kind === "observed" ? 80 : 100;
-    return `M ${start.x - 26} ${start.y - nodeHeight / 2} C ${start.x - 78} ${start.y - high} ${start.x + 78} ${start.y - high} ${start.x + 26} ${start.y - nodeHeight / 2}`;
+    return `${begin} C ${from.x - 48} ${start.y - high} ${to.x + 48} ${start.y - high} ${to.x} ${toY} ${finish}`;
   }
-  const kindOffset = edge.kind === "observed" ? 16 : 32;
   if (start.y === end.y) {
-    const direction = start.x < end.x ? 1 : -1;
-    const side = direction;
-    const edgeY = start.y + (side * nodeHeight) / 2;
-    const controlY = start.y + side * (60 + kindOffset);
-    return `M ${start.x} ${edgeY} C ${start.x} ${controlY} ${end.x} ${controlY} ${end.x} ${edgeY}`;
+    const kindOffset = edge.kind === "observed" ? 16 : 32;
+    const curveY = start.y + sourceSide * (60 + kindOffset);
+    return `${begin} C ${from.x} ${curveY} ${to.x} ${curveY} ${to.x} ${toY} ${finish}`;
   }
-  const direction = start.y < end.y ? 1 : -1;
-  const offset = direction * kindOffset;
-  const sourceY = start.y + (direction * nodeHeight) / 2;
-  const targetY = end.y - (direction * nodeHeight) / 2;
-  const middle = (sourceY + targetY) / 2;
-  return `M ${start.x + offset} ${sourceY} C ${start.x + offset} ${middle} ${end.x + offset} ${middle} ${end.x + offset} ${targetY}`;
+  const middle = (fromY + toY) / 2;
+  return `${begin} C ${from.x} ${middle} ${to.x} ${middle} ${to.x} ${toY} ${finish}`;
 };
 
 export const layoutTopologyGraph = (
@@ -101,26 +180,43 @@ export const layoutTopologyGraph = (
   if (maxWidth > 8) {
     return undefined;
   }
-  const width = Math.max(480, (maxWidth - 1) * horizontalStep + 2 * margin);
+  const nodeRegionWidth = Math.max(
+    480,
+    (maxWidth - 1) * horizontalStep + 2 * margin
+  );
   const height = projection.depth * verticalStep + 2 * margin + nodeHeight;
   const nodes = levels.flatMap((items, level) =>
     items.map((node, index) => ({
       node,
       x:
-        (width - (items.length - 1) * horizontalStep) / 2 +
+        (nodeRegionWidth - (items.length - 1) * horizontalStep) / 2 +
         index * horizontalStep,
       y: margin + nodeHeight / 2 + level * verticalStep
     }))
   );
   const positions = new Map(nodes.map((node) => [node.node.id, node]));
-  const edges = projection.edges.map((edge) => {
+  const routes = projection.edges.map((edge) => {
     const start = positions.get(edge.source);
     const end = positions.get(edge.target);
     if (!start || !end) {
       throw new TypeError("Missing projected graph endpoint.");
     }
-    return { edge, path: edgePath(edge, start, end) };
+    return routedEdge(edge, start, end);
   });
-  edges.sort((left, right) => compare(left.edge.id, right.edge.id));
+  routes.sort((left, right) => compare(left.edge.id, right.edge.id));
+  const offsets = portOffsets(routes);
+  if (!offsets) {
+    return undefined;
+  }
+  let lanes = 0;
+  const edges = routes.map((route) => {
+    let lane: number | undefined;
+    if (Math.abs(route.start.node.level - route.end.node.level) > 1) {
+      lanes += 1;
+      lane = nodeRegionWidth + lanes * 24;
+    }
+    return { edge: route.edge, path: edgePath(route, offsets, lane) };
+  });
+  const width = nodeRegionWidth + (lanes > 0 ? (lanes + 1) * 24 : 0);
   return { width, height, nodes, edges };
 };

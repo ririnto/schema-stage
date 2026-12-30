@@ -82,3 +82,36 @@ test("retains the complete projection beyond visual scope limits", () => {
   expect(layoutTopologyGraph(dense)).toBeUndefined();
   expect(dense.nodes).toHaveLength(25);
 });
+
+test("falls back instead of drawing indistinguishable crowded connection ports", () => {
+  const projection = projectTopology(
+    {
+      nodes: [
+        { id: "root", label: "Root" },
+        ...Array.from({ length: 5 }, (_, index) => ({
+          id: `child-${index}`,
+          label: `Child ${index}`,
+          parent: "root"
+        }))
+      ],
+      edges: Array.from({ length: 5 }, (_, index) => [
+        {
+          id: `configured-${index}`,
+          source: "root",
+          target: `child-${index}`,
+          kind: "configured" as const
+        },
+        {
+          id: `observed-${index}`,
+          source: "root",
+          target: `child-${index}`,
+          kind: "observed" as const
+        }
+      ]).flat()
+    },
+    1
+  );
+  expect(projection.nodes).toHaveLength(6);
+  expect(projection.edges).toHaveLength(10);
+  expect(layoutTopologyGraph(projection)).toBeUndefined();
+});

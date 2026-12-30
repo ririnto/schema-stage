@@ -56,6 +56,40 @@ const states: readonly [string, TopologyTableOptions["state"], boolean][] = [
   [messages.relationships, { status: "ready", data: graph }, true],
   [messages.topologyTableOnly, { status: "ready", data: graph }, false],
   [
+    messages.topologyLayered,
+    {
+      status: "ready",
+      data: {
+        nodes: [
+          { id: "root", label: messages.northSite },
+          { id: "group", label: messages.sensors, parent: "root" },
+          { id: "sensor", label: messages.sensorA, parent: "group" }
+        ],
+        edges: [
+          {
+            id: "root-group",
+            source: "root",
+            target: "group",
+            kind: "configured"
+          },
+          {
+            id: "root-sensor",
+            source: "root",
+            target: "sensor",
+            kind: "configured"
+          },
+          {
+            id: "group-sensor",
+            source: "group",
+            target: "sensor",
+            kind: "configured"
+          }
+        ]
+      }
+    },
+    true
+  ],
+  [
     messages.topologyDense,
     {
       status: "ready",

@@ -8,8 +8,8 @@ test("opens a component from the gallery and exposes its current document and ev
     page.getByRole("heading", { name: "Component catalog" })
   ).toBeVisible();
   await page
-    .getByRole("main")
-    .getByRole("link", { name: /Table/u })
+    .getByRole("region", { name: "Data and selection" })
+    .getByRole("link", { name: /^Table/u })
     .press("Enter");
   await expect(page.getByRole("heading", { name: "Table" })).toBeFocused();
   const table = page.getByRole("table", { name: "Observations" });
