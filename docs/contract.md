@@ -417,3 +417,9 @@ Set `dataGrid` to an object with `pageSize` from 1 to 250 to page a flat source 
 ### Progress
 
 Use a `progress` node with a plain `label` and optional `annotation` to convey task completion. Set a finite numeric `value` from 0 to 100, or omit it when the completion percentage is unknown. A value of zero is a determinate reading, not an unknown state. The renderer uses native accessible progress semantics and locale-formatted percentage text, and an optional semantic tone provides visual emphasis. Keep the label and node ID stable as the host updates the document. Progress is non-interactive and emits no events; use a separate status or alert node if users need a completion announcement.
+
+### Host-controlled modal groups
+
+A `group` may include a `dialog` object containing `open` (boolean) and `close` (an object with plain `label` and declared `event` ID). Give the group a `title` for the accessible name and, if useful, a `description`. The modal cannot also be a disclosure, cannot contain another modal group, and only one modal group in a document may be declared open. Its children retain the same schema and layout contract as other groups.
+
+The host owns the open state. A visible close button or native platform dismissal (such as Escape) emits one action event using the group ID as its source; neither action accepts the close on its own. To accept, replace the document with `open: false`. The host may reject the request and report a reason through the existing status or description. The renderer opens the native dialog only in the connected browser and keeps server markup closed. Native modal focus containment and return apply; removal of an open modal restores the surviving invoker when possible.

@@ -25,6 +25,7 @@ import type {
   TimelineCursor
 } from "./index.js";
 import type { stageLocale } from "./locale.js";
+import { modalGroup } from "./modal-group.js";
 import {
   button,
   chart,
@@ -86,6 +87,11 @@ const groupView = (node: Extract<StageNode, { type: "group" }>, view: View) => {
   >
     ${nodes(node.children, view)}
   </div>`;
+  if (node.dialog) {
+    return modalGroup(node, `${view.prefix}-${node.id}`, content, (event) => {
+      view.emit(event).catch(reportError);
+    });
+  }
   const { disclosure } = node;
   return html`<section class="stage-group">
     ${node.title === undefined ? nothing : html`<h2>${node.title}</h2>`}

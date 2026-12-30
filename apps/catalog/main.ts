@@ -295,8 +295,37 @@ window.addEventListener("hashchange", () => {
   navigate();
   title.focus();
 });
+const handleModal = (detail: StageEvent) => {
+  if (
+    detail.type !== "action" ||
+    (detail.event !== "open-details" && detail.event !== "close-details")
+  ) {
+    return false;
+  }
+  const document = parseStageDocument(stage.options.document);
+  if (document.id !== "modal-group") {
+    return false;
+  }
+  const next = {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "group" && node.id === "details" && node.dialog
+        ? {
+            ...node,
+            dialog: { ...node.dialog, open: detail.event === "open-details" }
+          }
+        : node
+    )
+  };
+  stage.options = { ...stage.options, document: next };
+  source.textContent = JSON.stringify(next, null, 2);
+  return true;
+};
 stage.addEventListener("stage-event", ({ detail }) => {
   report(detail);
+  if (handleModal(detail)) {
+    return;
+  }
   if (detail.type !== "row" || detail.event !== "inspect-shipment") {
     return;
   }

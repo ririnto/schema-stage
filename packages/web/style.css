@@ -244,6 +244,49 @@
   flex: none;
 }
 
+.stage-modal {
+  box-sizing: border-box;
+  inline-size: min(calc(100% - 2 * var(--stage-space-5)), 36rem);
+  max-block-size: calc(100% - 2 * var(--stage-space-5));
+  padding: var(--stage-space-6);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+  background: var(--stage-surface);
+  color: var(--stage-ink);
+  overflow: auto;
+}
+
+.stage-modal[open] {
+  display: grid;
+  gap: var(--stage-space-5);
+}
+
+.stage-modal:modal {
+  overscroll-behavior: contain;
+}
+
+.stage-modal::backdrop {
+  background: rgb(0 0 0 / 48%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.stage-modal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stage-space-3);
+}
+
+.stage-modal-header h2 {
+  font-size: 1.25rem;
+}
+
+.stage-modal > p {
+  color: var(--stage-muted);
+}
+
 .stage-progress {
   display: grid;
   align-content: start;
