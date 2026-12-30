@@ -21,6 +21,7 @@ import type {
   GridColumnSizingView
 } from "./grid-column-resize.js";
 import type { GridPastePolicy, GridPasteView } from "./grid-paste.js";
+import type { GridViewPolicy } from "./grid-view.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
 import type { StageSlotMount } from "./slot.js";
@@ -39,6 +40,11 @@ export type {
   GridColumnPinChange,
   GridColumnPinning
 } from "./grid-column-pin.js";
+export type {
+  GridViewChange,
+  GridViewPolicy,
+  GridViewState
+} from "./grid-view.js";
 export type {
   GridColumnOrdering,
   GridColumnOrderChange
@@ -79,6 +85,7 @@ export interface SchemaStageOptions {
   columnSizing?: GridColumnSizing;
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrdering;
+  gridView?: GridViewPolicy;
   draft?: StageDraft;
   timeline?: {
     documentId: string;
@@ -423,6 +430,26 @@ export const defineSchemaStage = (): void => {
         return this.#draft;
       }
 
+      #gridView(document: StageDocument): GridViewPolicy | undefined {
+        const policy = this.#options.gridView;
+        if (policy?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          ...policy,
+          onChange: (change) => {
+            if (
+              this.isConnected &&
+              this.#parsed === document &&
+              this.#options.gridView === policy &&
+              policy.tables.has(change.tableId)
+            ) {
+              policy.onChange(change);
+            }
+          }
+        };
+      }
+
       #gridColumnPinning(
         document: StageDocument
       ): GridColumnPinning | undefined {
@@ -587,6 +614,7 @@ export const defineSchemaStage = (): void => {
           columnSizing: this.#gridColumnSizing(parsed),
           columnPinning: this.#gridColumnPinning(parsed),
           columnOrdering: this.#gridColumnOrdering(parsed),
+          gridView: this.#gridView(parsed),
           origin: this.ownerDocument.location?.origin ?? "null",
           changeDraft: this.#changeDraft,
           emit: this.#emit,

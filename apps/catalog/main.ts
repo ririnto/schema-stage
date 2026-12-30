@@ -1,7 +1,7 @@
 import { parseStageDocument } from "@schema-stage/core";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
-import type { SchemaStageOptions } from "@schema-stage/web";
+import type { GridViewState, SchemaStageOptions } from "@schema-stage/web";
 
 import {
   initialShipments,
@@ -14,6 +14,7 @@ import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
   clipboardSpecimens,
   prioritizedShipments,
+  savedViewShipments,
   specimens
 } from "./specimens.ts";
 
@@ -152,6 +153,11 @@ const showSpatial = async (options: SchemaStageOptions) => {
 let pasteShipments: Shipment[] = initialShipments;
 
 const shipmentWidths = new Map<string, number>();
+let shipmentView: GridViewState = {
+  query: "",
+  sort: { column: "cartons", direction: "descending" },
+  hidden: ["hub"]
+};
 const shipmentPins = new Map<StageDocument, Map<string, readonly string[]>>();
 const shipmentOrders = new Map<StageDocument, Map<string, readonly string[]>>();
 
@@ -159,6 +165,17 @@ const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
+  if (document === savedViewShipments) {
+    const policy = () => ({
+      documentId: document.id,
+      tables: new Map([["outbound", shipmentView]]),
+      onChange: ({ view }: { view: GridViewState }) => {
+        shipmentView = view;
+        stage.options = { ...stage.options, gridView: policy() };
+      }
+    });
+    options.gridView = policy();
+  }
   if (document === prioritizedShipments) {
     options.columnSizing = {
       documentId: document.id,

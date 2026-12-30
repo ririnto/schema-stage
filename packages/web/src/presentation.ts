@@ -8,6 +8,7 @@ import type { GridColumnOrderingView } from "./grid-column-order.js";
 import type { GridColumnPinning } from "./grid-column-pin.js";
 import type { GridColumnSizingView } from "./grid-column-resize.js";
 import type { GridPasteView } from "./grid-paste.js";
+import type { GridViewPolicy } from "./grid-view.js";
 import type { StageLinks } from "./index.js";
 import type { stageLocale } from "./locale.js";
 
@@ -293,6 +294,7 @@ export interface TableView {
   columnSizing?: GridColumnSizingView;
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrderingView;
+  gridView?: GridViewPolicy;
   draft: StageDraft;
   locale: Locale;
   links: StageLinks | undefined;

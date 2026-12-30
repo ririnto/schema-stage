@@ -49,6 +49,7 @@ export const SchemaStage = defineComponent({
     columnSizing: Object as PropType<SchemaStageOptions["columnSizing"]>,
     columnPinning: Object as PropType<SchemaStageOptions["columnPinning"]>,
     columnOrdering: Object as PropType<SchemaStageOptions["columnOrdering"]>,
+    gridView: Object as PropType<SchemaStageOptions["gridView"]>,
     timeline: Object as PropType<SchemaStageOptions["timeline"]>,
     slotDocumentId: String
   },
@@ -78,6 +79,7 @@ export const SchemaStage = defineComponent({
         columnSizing,
         columnPinning,
         columnOrdering,
+        gridView,
         draft,
         timeline,
         slotDocumentId
@@ -119,6 +121,7 @@ export const SchemaStage = defineComponent({
         columnSizing,
         columnPinning,
         columnOrdering,
+        gridView,
         draft,
         timeline,
         slots:

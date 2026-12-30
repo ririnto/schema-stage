@@ -62,6 +62,7 @@ export interface View {
   columnSizing?: GridColumnSizingView;
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrderingView;
+  gridView?: SchemaStageOptions["gridView"];
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
   timeline: SchemaStageOptions["timeline"];
