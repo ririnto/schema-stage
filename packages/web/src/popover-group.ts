@@ -81,6 +81,7 @@ const startSession = (
     "focusin",
     () => {
       session.focused = true;
+      session.restore = true;
     },
     { signal }
   );

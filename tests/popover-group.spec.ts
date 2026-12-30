@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { parseStageDocument } from "@schema-stage/core";
 
 import type { SchemaStageElement } from "../packages/web/src/index.js";
 
@@ -116,6 +117,68 @@ test("outside dismissal requests can be refused without blocking the outside con
   ).toContainText('"event": "other-action"');
   await outside.click();
   await expect(panel).toHaveCount(0);
+});
+
+const closeAfterRefocus = async (page: Page) => {
+  await gallery(page);
+  const trigger = page.getByRole("button", { name: "Observation details" });
+  const panel = page.getByRole("region", { name: "Reading details" });
+  await trigger.press("Enter");
+  await expect(panel).toBeVisible();
+  const stage = page.locator("schema-stage");
+  await stage.evaluate((node) => {
+    node.addEventListener(
+      "stage-event",
+      (event) => {
+        event.stopImmediatePropagation();
+      },
+      { capture: true, once: true }
+    );
+  });
+  const outside = page.getByRole("button", { name: "Other action" });
+  await outside.click();
+  await expect(panel).toBeVisible();
+  await expect(outside).toBeFocused();
+  const inside = panel.getByRole("button", { name: "Inspect evidence" });
+  await inside.focus();
+  await expect(inside).toBeFocused();
+  const document = parseStageDocument(
+    await stage.evaluate(
+      (node) => node.closest<SchemaStageElement>("schema-stage")?.document
+    )
+  );
+  const next = {
+    ...document,
+    layout: document.layout.map((group) =>
+      group.type === "group" && group.popover
+        ? { ...group, popover: { ...group.popover, open: false } }
+        : group
+    )
+  };
+  await stage.evaluate((node, replacement) => {
+    const host = node.closest<SchemaStageElement>("schema-stage");
+    if (!host) {
+      throw new Error("Missing popover host");
+    }
+    host.document = replacement;
+  }, next);
+  await expect(panel).toHaveCount(0);
+  return trigger;
+};
+
+test("host close after a declined outside request restores renewed native panel focus", async ({
+  page
+}) => {
+  await expect(await closeAfterRefocus(page)).toBeFocused();
+});
+
+test("host close after a declined outside request restores renewed inline panel focus", async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+  });
+  await expect(await closeAfterRefocus(page)).toBeFocused();
 });
 
 test("does not emit outdated trigger or child actions after the document identity changes", async ({
