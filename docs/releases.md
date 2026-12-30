@@ -12,7 +12,7 @@ pnpm exec playwright install chromium
 pnpm check
 ```
 
-Review the highest requested bump for the [fixed release group](../.changeset/config.json). Check that the changelogs account for every consumed note. Keep the workspace root, demo and viewer private and unversioned. Workspace dependencies use `workspace:*` so pnpm packs the exact release version. Commit the version changes, changelogs and note deletions in one PR.
+Review the highest requested bump for the [fixed release group](../.changeset/config.json). Check that the changelogs account for every consumed note. Review the actual packed release set and its resolved dependency versions. Commit the version changes, changelogs and note deletions in one PR.
 
 ## Review the release commit
 
@@ -30,7 +30,7 @@ Before creating a tag, check all release packages.
 
 The direct release workflow requires existing public packages with a stable `latest` and a configured trusted publisher. Verify the public package metadata and confirm account-side settings with a maintainer. An absent package or npm's `0.0.0-stage` placeholder blocks the direct release. A successful public registry lookup alone gives no information about the account's trusted-publisher settings.
 
-[npm's staged publishing guide](https://docs.npmjs.com/staged-publishing/) documents first publication via a stage request followed by maintainer approval with 2FA. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) is configured in package settings. Before using either path for `@schema-stage/web` and `@schema-stage/vue`, coordinate the initial artifacts, the prior `latest` versions the direct workflow will see, and the workflow's allowed direct-publish action. Record this decision in [#134](https://github.com/ririnto/schema-stage/issues/134) before tagging.
+[npm's staged publishing guide](https://docs.npmjs.com/staged-publishing/) documents first publication via a stage request followed by maintainer approval with 2FA. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) is configured in package settings. Before introducing another public package, coordinate the initial artifacts, prior `latest` evidence and trusted-publisher settings. A manual bootstrap does not demonstrate OIDC publication by the workflow.
 
 Workflow concurrency only serializes workflow runs. Only the publish job can request an OIDC token. Do not supply an npm token, set tags manually on npm, or run `changeset publish` or `changeset git-tag`.
 

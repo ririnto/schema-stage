@@ -145,6 +145,12 @@ test("submits installed DOM, React and Vue forms and releases slots during navig
     const section = page.getByRole("region", { name: host });
     const subject = section.getByRole("textbox", { name: /Subject/u });
     await expect(subject).toHaveValue("Initial record");
+    const subjectBounds = await subject.boundingBox();
+    const submitBounds = await section
+      .getByRole("button", { name: "Save" })
+      .boundingBox();
+    expect(subjectBounds?.height).toBeGreaterThanOrEqual(44);
+    expect(submitBounds?.height).toBeGreaterThanOrEqual(44);
     await subject.fill(host);
     await subject.press("Enter");
     await expect(section.getByRole("status")).toHaveText(
