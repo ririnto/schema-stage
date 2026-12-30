@@ -687,6 +687,97 @@
             },
             "type": {
               "type": "string",
+              "const": "scatter"
+            },
+            "title": {
+              "$ref": "#/$defs/Label"
+            },
+            "event": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "xAxis": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "unit": {
+                  "$ref": "#/$defs/Label"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                }
+              },
+              "required": ["label", "minimum", "maximum"],
+              "additionalProperties": false
+            },
+            "yAxis": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "$ref": "#/$defs/Label"
+                },
+                "unit": {
+                  "$ref": "#/$defs/Label"
+                },
+                "minimum": {
+                  "type": "number"
+                },
+                "maximum": {
+                  "type": "number"
+                }
+              },
+              "required": ["label", "minimum", "maximum"],
+              "additionalProperties": false
+            },
+            "points": {
+              "maxItems": 256,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Identifier"
+                  },
+                  "label": {
+                    "$ref": "#/$defs/Label"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["id", "label", "x", "y"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["id", "type", "title", "xAxis", "yAxis", "points"],
+          "additionalProperties": false,
+          "description": "Plot explicit observations on two finite quantitative axes."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
               "const": "text"
             },
             "value": {

@@ -38,6 +38,7 @@ import {
   status,
   text
 } from "./presentation.js";
+import { scatterView } from "./scatter.js";
 import { slot } from "./slot.js";
 import { themeControl } from "./theme.js";
 import { timelineView } from "./timeline.js";
@@ -195,6 +196,9 @@ const viewNode = (
     }
     case "table": {
       return tableView(node, id, view);
+    }
+    case "scatter": {
+      return scatterView(node, id, view, emit);
     }
     case "heatmap": {
       return heatmapView(node, id, view, emit);

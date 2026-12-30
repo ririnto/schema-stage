@@ -188,6 +188,49 @@ const acceptHeatmap = (document: StageDocument, event: StageEvent) => {
   };
 };
 
+const scatterDocument = parseStageDocument({
+  ...stageDocument,
+  id: "scatter-records",
+  events: ["inspect-point"],
+  layout: [
+    {
+      type: "scatter",
+      id: "readings",
+      title: "Deviation",
+      event: "inspect-point",
+      xAxis: { label: "X", minimum: -10, maximum: 10 },
+      yAxis: { label: "Y", minimum: -10, maximum: 10 },
+      points: [
+        { id: "origin", label: "Origin", x: 0, y: 0, selected: true },
+        { id: "negative", label: "Negative", x: -4, y: -5 }
+      ]
+    }
+  ]
+});
+const acceptScatter = (document: StageDocument, event: StageEvent) => {
+  if (
+    document.id !== scatterDocument.id ||
+    event.type !== "point" ||
+    event.event !== "inspect-point"
+  ) {
+    return document;
+  }
+  return {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "scatter" && node.id === event.source
+        ? {
+            ...node,
+            points: node.points.map((point) => ({
+              ...point,
+              selected: point.id === event.point
+            }))
+          }
+        : node
+    )
+  };
+};
+
 const topologyDocument = parseStageDocument({
   ...stageDocument,
   id: "topology-records",
@@ -252,8 +295,21 @@ const element = document.createElement("schema-stage");
 element.options = { document: stageDocument, locale: "ko" };
 element.addEventListener("stage-event", (event) => {
   report(dom.output, event.detail);
+  if (event.detail.type === "point" && event.detail.event === "inspect-point") {
+    dom.output.value = JSON.stringify(event.detail);
+    element.options = {
+      ...element.options,
+      document: acceptScatter(
+        parseStageDocument(element.options.document),
+        event.detail
+      )
+    };
+  }
 });
 dom.target.append(element);
+document.querySelector("#dom-scatter")?.addEventListener("click", () => {
+  element.options = { document: scatterDocument, locale: "en" };
+});
 document.querySelector("#dom-topology")?.addEventListener("click", () => {
   element.options = {
     document: topologyDocument,
@@ -411,6 +467,16 @@ const ReactConsumer = () => {
       },
       "Select React heatmap"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(scatterDocument);
+        }
+      },
+      "Select React scatter"
+    ),
     createElement(ReactStage, {
       gridBlocks: stockBlocks,
       timelineRange: timeRange(interval, setInterval, react.output),
@@ -433,6 +499,10 @@ const ReactConsumer = () => {
       onDraftChange: setDraft,
       onEvent: (event: StageEvent) => {
         report(react.output, event);
+        if (event.type === "point" && event.event === "inspect-point") {
+          react.output.value = JSON.stringify(event);
+          setDocument((previous) => acceptScatter(previous, event));
+        }
         if (event.type === "select" && event.event === "inspect-reading") {
           react.output.value = JSON.stringify(event);
           setDocument((previous) => acceptHeatmap(previous, event));
@@ -540,6 +610,13 @@ const app = createApp({
         onStageEvent: (event) => {
           report(vue.output, event.detail);
           if (
+            event.detail.type === "point" &&
+            event.detail.event === "inspect-point"
+          ) {
+            vue.output.value = JSON.stringify(event.detail);
+            vueDocument.value = acceptScatter(vueDocument.value, event.detail);
+          }
+          if (
             event.detail.type === "select" &&
             event.detail.event === "inspect-reading"
           ) {
@@ -558,6 +635,9 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-scatter")?.addEventListener("click", () => {
+  vueDocument.value = scatterDocument;
+});
 document.querySelector("#vue-heatmap")?.addEventListener("click", () => {
   vueDocument.value = heatmapDocument;
 });

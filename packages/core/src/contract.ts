@@ -350,8 +350,38 @@ const heatmap = z
     "Show explicitly supplied measurements and unavailable states on a rectangular matrix."
   );
 
+const scatterAxis = z.strictObject({
+  label,
+  unit: label.optional(),
+  minimum: z.number(),
+  maximum: z.number()
+});
+const scatter = z
+  .strictObject({
+    ...common,
+    type: z.literal("scatter"),
+    title: label,
+    event: identifier.optional(),
+    xAxis: scatterAxis,
+    yAxis: scatterAxis,
+    points: z
+      .array(
+        z.strictObject({
+          id: identifier,
+          label,
+          x: z.number(),
+          y: z.number(),
+          selected: z.boolean().optional(),
+          disabled: z.boolean().optional()
+        })
+      )
+      .max(256)
+  })
+  .describe("Plot explicit observations on two finite quantitative axes.");
+
 const leaf = z.discriminatedUnion("type", [
   heatmap,
+  scatter,
   z
     .strictObject({
       ...common,

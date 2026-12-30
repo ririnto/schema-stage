@@ -164,7 +164,7 @@ test("groups the overview and navigation consistently and narrows whole families
       expect(cards.length).toBeGreaterThan(0);
     })
   );
-  await expect(gallery.getByRole("link")).toHaveCount(18);
+  await expect(gallery.getByRole("link")).toHaveCount(19);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(1536);
@@ -184,7 +184,10 @@ test("groups the overview and navigation consistently and narrows whole families
   await expect(
     gallery.getByRole("region", { name: "Visualization" })
   ).toBeVisible();
-  await expect(gallery.getByRole("link")).toHaveCount(5);
+  await expect(gallery.getByRole("link")).toHaveCount(6);
+  await expect(
+    gallery.getByRole("link", { name: /Scatter plot/u })
+  ).toBeVisible();
 });
 
 test.describe("Compact family navigation", () => {

@@ -29,6 +29,19 @@ const english = {
     paused: "Paused",
     error: "Error"
   },
+  scatterEmpty: "No observations.",
+  scatterPoint: "Observation",
+  scatterAction: "Action",
+  scatterChoose: "Select",
+  scatterSelected: "Selected",
+  scatterDisabled: "Selection unavailable",
+  scatterReadHelp:
+    "Scroll the plot locally. Exact coordinates are listed in the table.",
+  scatterReadings: "Exact coordinates",
+  scatterHelp:
+    "Scroll the plot locally. Select a marker or use the coordinate table. Counted markers reveal individual observations in the table.",
+  scatterOverlap: (count: string) => `${count} overlapping observations`,
+  scatterSelect: (name: string) => `Select ${name}`,
   heatmapEmpty: "No measurements.",
   heatmapSelection: (reading: string) => `Selected: ${reading}`,
   heatmapRange: "Measurement range",
@@ -172,6 +185,19 @@ const korean: SchemaStageMessages = {
     paused: "일시 중단",
     error: "오류"
   },
+  scatterEmpty: "관측값이 없습니다.",
+  scatterPoint: "관측값",
+  scatterAction: "동작",
+  scatterChoose: "선택",
+  scatterSelected: "선택됨",
+  scatterDisabled: "선택 불가",
+  scatterReadHelp:
+    "그래프 내부를 스크롤할 수 있습니다. 표에서 정확한 좌표를 확인하세요.",
+  scatterReadings: "정확한 좌표",
+  scatterHelp:
+    "그래프 내부를 스크롤할 수 있습니다. 표시점 또는 좌표 표에서 선택하세요. 겹친 표시점은 표에서 개별 관측값을 확인할 수 있습니다.",
+  scatterOverlap: (count) => `겹친 관측값 ${count}개`,
+  scatterSelect: (name) => `${name} 선택`,
   heatmapEmpty: "측정값이 없습니다.",
   heatmapSelection: (reading) => `선택: ${reading}`,
   heatmapRange: "측정 범위",

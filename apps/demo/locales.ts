@@ -93,6 +93,24 @@ export const localize = (
       case "chart": {
         return { ...item, title: translate(locale, key, item.title) };
       }
+      case "scatter": {
+        return {
+          ...item,
+          title: translate(locale, key, item.title),
+          xAxis: {
+            ...item.xAxis,
+            label: translate(locale, `${key}.x`, item.xAxis.label)
+          },
+          yAxis: {
+            ...item.yAxis,
+            label: translate(locale, `${key}.y`, item.yAxis.label)
+          },
+          points: item.points.map((point) => ({
+            ...point,
+            label: translate(locale, `${key}.${point.id}`, point.label)
+          }))
+        };
+      }
       case "heatmap": {
         return {
           ...item,

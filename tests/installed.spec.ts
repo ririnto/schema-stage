@@ -130,6 +130,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="vue-topology">Select Vue topology</button>
       <button type="button" id="vue-timeline">Select Vue timeline interval</button>
       <button type="button" id="vue-blocks">Select Vue source blocks</button>
+      <button type="button" id="dom-scatter">Select DOM scatter</button>
+      <button type="button" id="vue-scatter">Select Vue scatter</button>
       <button type="button" id="vue-heatmap">Select Vue heatmap</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -616,5 +618,26 @@ for (const consumer of ["React", "Vue"]) {
     );
     await expect(zero.locator("..")).toHaveAttribute("aria-selected", "false");
     await expect(grid.locator('button[tabindex="0"]')).toHaveCount(1);
+  });
+}
+
+for (const consumer of ["DOM", "React", "Vue"]) {
+  test(`accepts scatter point identity through installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} scatter` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const table = host.getByRole("table", { name: "Exact coordinates" });
+    const origin = table.getByRole("button", { name: /Select Origin,/u });
+    const negative = table.getByRole("button", { name: /Select Negative,/u });
+    await expect(origin).toHaveAttribute("aria-pressed", "true");
+    await negative.press("Enter");
+    await expect(host.locator("output")).toHaveText(
+      '{"type":"point","event":"inspect-point","source":"readings","point":"negative"}'
+    );
+    await expect(negative).toHaveAttribute("aria-pressed", "true");
+    await expect(origin).toHaveAttribute("aria-pressed", "false");
   });
 }
