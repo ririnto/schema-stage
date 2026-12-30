@@ -1808,3 +1808,51 @@ schema-stage[hidden] {
 .stage-topology-evidence :is(h3, ul) {
   margin: 0;
 }
+
+.stage-time-range {
+  display: grid;
+  gap: var(--stage-space-3);
+  padding: var(--stage-space-4);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+}
+
+.stage-time-range-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--stage-space-4);
+}
+
+.stage-time-range-sliders label {
+  display: grid;
+  gap: var(--stage-space-2);
+}
+
+.stage-time-range-sliders time {
+  color: var(--stage-muted);
+  font-size: 0.875rem;
+}
+
+.stage-time-range-sliders input {
+  width: 100%;
+  min-height: var(--stage-target);
+  accent-color: var(--stage-accent);
+}
+
+.stage-time-range-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stage-space-3);
+}
+
+.schema-stage .stage-time-range button {
+  justify-self: start;
+  padding-inline: var(--stage-space-4);
+  border: 1px solid var(--stage-control-line);
+}
+
+@container (max-width: 500px) {
+  .stage-time-range-sliders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

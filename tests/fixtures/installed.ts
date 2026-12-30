@@ -3,7 +3,12 @@ import type { StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
 import { defineSchemaStage, topologyTable } from "@schema-stage/web";
-import type { GridViewChange, GridViewState } from "@schema-stage/web";
+import type {
+  GridViewChange,
+  GridViewState,
+  TimelineRange,
+  TimelineRangeChange
+} from "@schema-stage/web";
 import { createElement, Fragment, useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createApp, h, onMounted, onUnmounted, shallowRef } from "vue";
@@ -35,6 +40,54 @@ const stageDocument = parseStageDocument({
     },
     { type: "slot", id: "inspector", fallback: "No inspector" }
   ]
+});
+
+const timelineDocument = parseStageDocument({
+  ...stageDocument,
+  id: "controlled-time",
+  events: [],
+  layout: [
+    {
+      type: "timeline",
+      id: "observations",
+      title: "Sample readings",
+      points: [
+        { id: "a", at: "2026-02-12T06:00:00Z" },
+        { id: "b", at: "2026-02-12T09:00:00Z" },
+        { id: "c", at: "2026-02-12T12:00:00Z" }
+      ],
+      series: [
+        {
+          id: "sample",
+          label: "Sample",
+          unit: "m",
+          samples: [
+            { point: "a", value: 1 },
+            { point: "b", value: 2 },
+            { point: "c", value: 3 }
+          ]
+        }
+      ]
+    }
+  ]
+});
+
+const initialRange: TimelineRange = {
+  start: "2026-02-12T06:00:00Z",
+  end: "2026-02-12T12:00:00Z"
+};
+
+const timeRange = (
+  range: TimelineRange,
+  acknowledge: (next: TimelineRange) => void,
+  output: HTMLOutputElement
+) => ({
+  documentId: timelineDocument.id,
+  ranges: new Map([["observations", range]]),
+  onChange: (change: TimelineRangeChange) => {
+    output.value = JSON.stringify(change);
+    acknowledge(change.range);
+  }
 });
 
 const topologyDocument = parseStageDocument({
@@ -189,6 +242,7 @@ const ReactTopology = () => {
 
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
+  const [interval, setInterval] = useState<TimelineRange>(initialRange);
   const [view, setView] = useState<GridViewState>({ query: "", hidden: [] });
   const [pins, setPins] = useState<readonly string[]>([]);
   const [columnOrder, setColumnOrder] = useState<readonly string[]>([]);
@@ -229,7 +283,18 @@ const ReactConsumer = () => {
       },
       "Select React topology"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setDocument(timelineDocument);
+        }
+      },
+      "Select React timeline interval"
+    ),
     createElement(ReactStage, {
+      timelineRange: timeRange(interval, setInterval, react.output),
       slots:
         document.id === topologyDocument.id
           ? {
@@ -257,6 +322,7 @@ createRoot(react.target).render(createElement(ReactConsumer));
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
+const vueInterval = shallowRef<TimelineRange>(initialRange);
 const vueView = shallowRef<GridViewState>({ query: "", hidden: [] });
 const vuePins = shallowRef<readonly string[]>([]);
 const vueOrder = shallowRef<readonly string[]>([]);
@@ -306,6 +372,13 @@ const app = createApp({
         document: vueDocument.value,
         canCopyGridRange: copyStock,
         gridPaste: stockPaste(vue.output),
+        timelineRange: timeRange(
+          vueInterval.value,
+          (next) => {
+            vueInterval.value = next;
+          },
+          vue.output
+        ),
         gridView: stockView(
           vueView.value,
           (next) => {
@@ -352,6 +425,9 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-timeline")?.addEventListener("click", () => {
+  vueDocument.value = timelineDocument;
+});
 document.querySelector("#vue-topology")?.addEventListener("click", () => {
   vueDocument.value = topologyDocument;
 });

@@ -5,6 +5,7 @@ import { styleMap } from "lit-html/directives/style-map.js";
 
 import type { SchemaStageOptions, TimelineCursor } from "./index.js";
 import type { SchemaStageMessages, stageLocale } from "./locale.js";
+import { timelineRangeView } from "./timeline-range.js";
 
 type Locale = ReturnType<typeof stageLocale>;
 type TimelineNode = Extract<StageNode, { type: "timeline" }>;
@@ -265,6 +266,7 @@ const readout = (
 interface TimelineView {
   locale: Locale;
   timeline: SchemaStageOptions["timeline"];
+  timelineRange?: SchemaStageOptions["timelineRange"];
   changeTimeline: (timeline: string, cursor: TimelineCursor) => void;
   onEvent: (event: StageEvent) => void;
   refresh: () => void;
@@ -274,11 +276,19 @@ export const timelineView = (
   node: TimelineNode,
   title: string,
   state: TimelineState,
-  { locale, timeline, changeTimeline, onEvent, refresh }: TimelineView
+  {
+    locale,
+    timeline,
+    timelineRange,
+    changeTimeline,
+    onEvent,
+    refresh
+  }: TimelineView
 ) => {
   const hint = `${title}:hint`;
   const { messages } = locale;
   const { x, plots } = state.plot(node, locale);
+  const interval = timelineRangeView(node, timelineRange, locale, refresh);
   const { points, event, compact } = node;
   const last = points.length - 1;
   const { cursor, pin, selectedIndex, setCursor } = readCursor(
@@ -395,6 +405,7 @@ export const timelineView = (
         ${pin === undefined ? messages.timelineReset : messages.timelineUnpin}
       </button>
     </div>
+    ${interval.controls()}
     <button
       class="stage-time-plots"
       type="button"
@@ -516,6 +527,7 @@ export const timelineView = (
                     height=${compact ? 44 : 100}
                     aria-hidden="true"
                   >
+                    ${interval.band(x)}
                     ${[0, 25, 50, 75, 100].map(
                       (tick) =>
                         svg`<line x1=${`${tick}%`} x2=${`${tick}%`} y2="100%" stroke="var(--stage-line)" stroke-dasharray="2 3"/>`
@@ -599,6 +611,7 @@ export const timelineView = (
               height="44"
               aria-hidden="true"
             >
+              ${interval.band(x)}
               <line y1="50%" y2="50%" x2="100%" stroke="var(--stage-muted)" />
               ${markers}
               <circle

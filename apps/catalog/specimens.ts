@@ -113,6 +113,15 @@ export const prioritizedShipments: StageDocument = {
   )
 };
 
+export const controlledTimeline = {
+  ...parseStageDocument(timeline),
+  id: "controlled-timeline"
+};
+export const controlledCompactTimeline = {
+  ...parseStageDocument(compact),
+  id: "controlled-compact-timeline"
+};
+
 const slot = view("host-slot", [], {
   type: "slot",
   id: "preview",
@@ -347,7 +356,9 @@ export const specimens: CatalogSpecimen[] = [
     label: messages.timeline,
     variants: [
       [messages.full, parseStageDocument(timeline)],
-      [messages.compact, parseStageDocument(compact)]
+      [messages.compact, parseStageDocument(compact)],
+      [messages.timelineInterval, controlledTimeline],
+      [messages.compactTimelineInterval, controlledCompactTimeline]
     ]
   },
   {

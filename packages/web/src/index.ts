@@ -26,6 +26,7 @@ import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
 import type { StageSlotMount } from "./slot.js";
 import { findTheme, preferenceKey, readPreference } from "./theme.js";
+import type { TimelineRangePolicy } from "./timeline-range.js";
 import { TimelineState } from "./timeline.js";
 import {
   canRender,
@@ -87,6 +88,7 @@ export interface SchemaStageOptions {
   columnOrdering?: GridColumnOrdering;
   gridView?: GridViewPolicy;
   draft?: StageDraft;
+  timelineRange?: TimelineRangePolicy;
   timeline?: {
     documentId: string;
     cursors: ReadonlyMap<string, TimelineCursor>;
@@ -430,6 +432,26 @@ export const defineSchemaStage = (): void => {
         return this.#draft;
       }
 
+      #timelineRange(document: StageDocument): TimelineRangePolicy | undefined {
+        const policy = this.#options.timelineRange;
+        if (policy?.documentId !== document.id) {
+          return undefined;
+        }
+        return {
+          ...policy,
+          onChange: (change) => {
+            if (
+              this.isConnected &&
+              this.#parsed === document &&
+              this.#options.timelineRange === policy &&
+              policy.ranges.has(change.timelineId)
+            ) {
+              policy.onChange(change);
+            }
+          }
+        };
+      }
+
       #gridView(document: StageDocument): GridViewPolicy | undefined {
         const policy = this.#options.gridView;
         if (policy?.documentId !== document.id) {
@@ -639,6 +661,7 @@ export const defineSchemaStage = (): void => {
             return state;
           },
           timeline: timeline?.documentId === parsed.id ? timeline : undefined,
+          timelineRange: this.#timelineRange(parsed),
           slots: slots?.documentId === parsed.id ? slots : undefined,
           changeTimeline: this.#changeTimeline,
           refresh: this.#requestRender,
@@ -719,3 +742,9 @@ export type {
   TopologyViewChange
 } from "./topology-table.js";
 export type { TopologyTableMessages } from "./topology-locale.js";
+
+export type {
+  TimelineRange,
+  TimelineRangeChange,
+  TimelineRangePolicy
+} from "./timeline-range.js";
