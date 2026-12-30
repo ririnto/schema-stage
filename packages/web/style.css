@@ -1937,8 +1937,8 @@ schema-stage[hidden] {
   background: var(--stage-fill);
   background: linear-gradient(
     to right,
-    var(--stage-fill),
-    color-mix(in srgb, var(--stage-fill), var(--stage-accent) 30%)
+    color-mix(in srgb, var(--stage-surface), var(--stage-accent) 8%),
+    color-mix(in srgb, var(--stage-surface), var(--stage-accent) 45%)
   );
 }
 
@@ -1994,11 +1994,11 @@ schema-stage[hidden] {
   vertical-align: middle;
 }
 
-.stage-heatmap td[data-state="measured"] {
+.stage-heatmap td:is([data-state="measured"], [data-state="stale"]) {
   background: var(--stage-fill);
   background: color-mix(
     in srgb,
-    var(--stage-fill),
+    var(--stage-surface),
     var(--stage-accent) var(--heatmap-strength)
   );
 }
@@ -2010,13 +2010,26 @@ schema-stage[hidden] {
 
 .stage-heatmap td[data-state="missing"] {
   background: var(--stage-surface);
+  background-image: radial-gradient(var(--stage-line) 1px, transparent 1px);
+  background-size: 8px 8px;
 }
 
 .stage-heatmap td[data-state="paused"] {
+  background: var(--stage-soft);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    var(--stage-line) 6px 7px
+  );
   border-style: dashed;
 }
 
 .stage-heatmap td[data-state="error"] {
+  background: color-mix(
+    in srgb,
+    var(--stage-surface),
+    var(--stage-negative) 12%
+  );
   border-color: var(--stage-negative);
 }
 
@@ -2039,7 +2052,7 @@ schema-stage[hidden] {
   padding: 0;
 }
 
-.stage-heatmap td button {
+.schema-stage .stage-heatmap td button {
   display: block;
   inline-size: 100%;
   min-block-size: var(--stage-target);
@@ -2058,9 +2071,9 @@ schema-stage[hidden] {
   outline-offset: -3px;
 }
 
-.stage-heatmap button:disabled {
+.schema-stage .stage-heatmap button:disabled {
   cursor: not-allowed;
-  text-decoration: line-through;
+  opacity: 1;
 }
 
 @media (forced-colors: active) {

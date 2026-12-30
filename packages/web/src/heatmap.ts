@@ -73,9 +73,9 @@ const cellReading = (
 });
 
 const cellTint = (cell: Cell, { range }: Heatmap) =>
-  cell.state === "measured"
+  "value" in cell
     ? {
-        "--heatmap-strength": `${((cell.value - range.minimum) / (range.maximum - range.minimum)) * 30}%`
+        "--heatmap-strength": `${8 + ((cell.value - range.minimum) / (range.maximum - range.minimum)) * 37}%`
       }
     : {};
 

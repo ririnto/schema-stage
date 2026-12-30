@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 import { expect, test } from "@playwright/test";
 
 import type { SchemaStageElement } from "../packages/web/src/index.js";
@@ -178,3 +180,101 @@ test.describe("Compact Korean heatmap", () => {
     });
   });
 });
+
+const luminance = (channels: number[]) => {
+  const [red, green, blue] = channels.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+};
+
+for (const { theme, direction } of [
+  { theme: "light", direction: -1 },
+  { theme: "dark", direction: 1 }
+] as const) {
+  test(`renders real magnitude-dependent backgrounds and readable labels in ${theme} mode`, async ({
+    page
+  }, info) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/apps/catalog/#heatmap");
+    await expect(
+      page.getByRole("grid", { name: "Sensor availability by interval" })
+    ).toBeVisible();
+    const cells = await page
+      .locator("button[data-heatmap-cell]")
+      .evaluateAll((buttons) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          throw new Error("Missing color conversion canvas");
+        }
+        const color = (value: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = value;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data];
+        };
+        return buttons.map((button) => {
+          const cell = button.closest("td");
+          if (!cell) {
+            throw new Error("Missing heatmap cell");
+          }
+          const style = getComputedStyle(cell);
+          const control = getComputedStyle(button);
+          return {
+            id: button.dataset.heatmapCell,
+            background: color(style.backgroundColor),
+            ink: color(control.color),
+            overlay: color(control.backgroundColor),
+            pattern: style.backgroundImage,
+            border: style.borderTopStyle
+          };
+        });
+      });
+    const reading = (id: string) => {
+      const cell = cells.find((item) => item.id === id);
+      assert.ok(cell, `Missing actual cell ${id}`);
+      return cell;
+    };
+    const [zero, mid, stale, high] = [
+      "north-0",
+      "north-1",
+      "north-2",
+      "north-4"
+    ].map(reading);
+    const values = [zero, mid, stale, high].map(({ background }) =>
+      luminance(background)
+    );
+    for (let index = 1; index < values.length; index += 1) {
+      expect((values[index] - values[index - 1]) * direction).toBeGreaterThan(
+        0.018
+      );
+    }
+    for (const { background, ink, overlay } of cells) {
+      expect(overlay[3]).toBe(0);
+      const bg = luminance(background);
+      const fg = luminance(ink);
+      expect(
+        (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(stale.border).toBe("dashed");
+    const missing = reading("north-3");
+    const paused = reading("central-1");
+    const error = reading("central-2");
+    expect(missing.pattern).toContain("radial-gradient");
+    expect(paused.pattern).toContain("repeating-linear-gradient");
+    expect(error.background).not.toEqual(missing.background);
+    expect(error.background).not.toEqual(paused.background);
+    expect(error.background).not.toEqual(mid.background);
+    await page.screenshot({
+      path: info.outputPath(`heatmap-intensity-${theme}.png`),
+      fullPage: true,
+      animations: "disabled"
+    });
+  });
+}
