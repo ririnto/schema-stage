@@ -1,3 +1,4 @@
+import { parseStageDocument } from "@schema-stage/core";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { defineSchemaStage } from "@schema-stage/web";
 import type { SchemaStageOptions } from "@schema-stage/web";
@@ -245,10 +246,10 @@ stage.addEventListener("stage-event", ({ detail }) => {
   if (detail.type !== "row" || detail.event !== "inspect-shipment") {
     return;
   }
-  const document = currentSpecimen()?.variants[variants.selectedIndex]?.[1];
-  if (!document) {
+  if (!currentSpecimen()) {
     return;
   }
+  const document = parseStageDocument(stage.options.document);
   const next = {
     ...document,
     layout: document.layout.map((node) =>

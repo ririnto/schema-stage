@@ -58,6 +58,11 @@ test("rejects unauthorized columns, invalid batches, stale projections, and canc
   ).toBeVisible();
   const cartons = first.locator("td[data-range-column=cartons]");
   await cartons.click();
+  await paste(page, "91\t92");
+  await expect(
+    page.getByText("Paste rejected. No changes applied.")
+  ).toBeVisible();
+  await cartons.click();
   await paste(page, "91\nnot a number");
   await page.getByRole("button", { name: "Apply paste" }).click();
   await expect(
@@ -78,4 +83,18 @@ test("rejects unauthorized columns, invalid batches, stale projections, and canc
   await expect(page.getByRole("button", { name: "Apply paste" })).toHaveCount(
     0
   );
+});
+
+test("keeps an applied carton value when a row action updates the document", async ({
+  page
+}) => {
+  const grid = await gallery(page);
+  const row = grid.locator('tr[data-row="SH-51001"]');
+  const cartons = row.locator("td[data-range-column=cartons]");
+  await cartons.click();
+  await paste(page, "91");
+  await page.getByRole("button", { name: "Apply paste" }).click();
+  await expect(cartons).toHaveText("91");
+  await row.getByRole("button", { name: "Inspect" }).click();
+  await expect(cartons).toHaveText("91");
 });
