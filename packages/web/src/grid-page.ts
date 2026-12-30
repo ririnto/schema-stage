@@ -3,7 +3,7 @@ import { html, nothing } from "lit-html";
 
 import type { TableView } from "./presentation.js";
 
-interface Page {
+export interface GridPage {
   index: number;
   pages: number;
   first: number;
@@ -18,7 +18,8 @@ export const sourcePageSize = ({
     ? dataGrid.pageSize
     : undefined;
 
-export const pageOffset = (page?: Page) => Math.max(0, (page?.first ?? 1) - 1);
+export const pageOffset = (page?: GridPage) =>
+  Math.max(0, (page?.first ?? 1) - 1);
 
 /** Preserve a stable projection for range selection and pending clipboard work. */
 export class SourcePages<Entry> {
@@ -34,7 +35,10 @@ export class SourcePages<Entry> {
     this.#index = index;
   }
 
-  project(source: Entry[], size?: number): { entries: Entry[]; page?: Page } {
+  project(
+    source: Entry[],
+    size?: number
+  ): { entries: Entry[]; page?: GridPage } {
     if (size === undefined) {
       this.reset();
       return { entries: source };
@@ -68,7 +72,7 @@ export class SourcePages<Entry> {
 }
 
 export const gridPageControls = (
-  page: Page | undefined,
+  page: GridPage | undefined,
   { messages, number }: TableView["locale"],
   change: (index: number) => void
 ) => {

@@ -295,6 +295,7 @@ export interface TableView {
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrderingView;
   gridView?: GridViewPolicy;
+  gridBlocks?: import("./grid-blocks.js").GridBlockPolicyView;
   draft: StageDraft;
   locale: Locale;
   links: StageLinks | undefined;

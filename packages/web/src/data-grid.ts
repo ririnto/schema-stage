@@ -13,6 +13,8 @@ import { selectableCell } from "./cell-range-projection.js";
 import { CellRange } from "./cell-range.js";
 import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
+import { GridBlocks } from "./grid-blocks.js";
+import type { GridBlockView } from "./grid-blocks.js";
 import { GridClipboard } from "./grid-clipboard.js";
 import { ColumnOrder } from "./grid-column-order.js";
 import { columnPins } from "./grid-column-pin.js";
@@ -174,6 +176,9 @@ export class DataGridState {
   hidden = new Set<string>();
   pivotPage = 0;
   readonly sourcePages = new SourcePages<Entry>();
+  readonly blocks: GridBlocks;
+  remote = false;
+  #blockIdentity?: object;
   viewportWidth = 0;
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
@@ -217,6 +222,7 @@ export class DataGridState {
 
   constructor(refresh: () => void) {
     this.#refresh = refresh;
+    this.blocks = new GridBlocks(refresh);
     this.cellRange = new CellRange(refresh, this.#revealRow);
     this.clipboard = new GridClipboard(refresh);
     this.paste = new GridPaste(refresh);
@@ -330,6 +336,30 @@ export class DataGridState {
       result
     };
     return result;
+  }
+
+  retryBlock() {
+    this.blocks.retry();
+    this.#viewport?.focus();
+  }
+
+  syncBlocks(block?: GridBlockView) {
+    const remote = block !== undefined;
+    if (remote !== this.remote) {
+      this.query = "";
+      this.sort = undefined;
+      this.hidden = new Set();
+      this.sourcePages.reset();
+    }
+    if (remote !== this.remote || block?.identity !== this.#blockIdentity) {
+      this.cellRange.reset();
+      this.clipboard.reset();
+      this.paste.reset();
+      this.tree.update();
+      this.resetScroll();
+    }
+    this.remote = remote;
+    this.#blockIdentity = block?.identity;
   }
 
   #applyView(next: GridViewState) {
@@ -639,7 +669,7 @@ const gridColumnsTool = (
     class="stage-data-tools"
     ?data-column-order-tools=${ordering !== undefined || pinning !== undefined}
   >
-    ${gridFilter(state, locale.messages.gridFilter)}
+    ${state.remote ? nothing : gridFilter(state, locale.messages.gridFilter)}
     ${
       columns.length > 1
         ? html`<details
@@ -741,6 +771,7 @@ const gridOrder = (
 
 const enabledRange = (node: Grid, state: DataGridState) => {
   if (
+    !state.remote &&
     typeof node.dataGrid === "object" &&
     "cellRange" in node.dataGrid &&
     node.dataGrid.cellRange
@@ -946,15 +977,122 @@ const pinStyle = (start: number | undefined) => ({
   insetInlineStart: start === undefined ? undefined : `${start}px`
 });
 
+const blockCount = (
+  block: GridBlockView,
+  node: Grid,
+  state: DataGridState,
+  { messages, number }: TableView["locale"]
+) => {
+  if (block.status === "loading") {
+    return html`<span role="status">${messages.gridBlockLoading}</span>`;
+  }
+  if (block.status === "error") {
+    return html`<span role="alert">${messages.gridBlockError}</span>
+      <button
+        type="button"
+        @click=${() => {
+          state.retryBlock();
+        }}
+      >
+        ${messages.gridBlockRetry}
+      </button>`;
+  }
+  if (block.status === "unavailable") {
+    return html`<span role="alert">${messages.gridBlockUnavailable}</span>`;
+  }
+  return html`<span role="status"
+    >${
+      block.rows.length
+        ? messages.gridCount(
+            number(block.rows.length),
+            number(block.page?.total ?? 0)
+          )
+        : (node.empty ?? messages.gridEmpty)
+    }</span
+  >`;
+};
+
+const guardedBlockView = (
+  view: TableView,
+  block?: GridBlockView
+): TableView => {
+  if (!block) {
+    return view;
+  }
+  return {
+    ...view,
+    emit: (event) => {
+      if (block.current()) {
+        view.emit(event);
+      }
+    }
+  };
+};
+
+const gridSource = (node: Grid, state: DataGridState, view: TableView) => {
+  const block = state.blocks.update(node, view.gridBlocks);
+  state.syncBlocks(block);
+  state.syncView(node, block ? undefined : view.gridView);
+  const rowView = guardedBlockView(view, block);
+  const { locale } = rowView;
+  const { messages, number } = locale;
+  const projection: RowProjection = block
+    ? { count: block.rows.length, entries: block.rows.map(rowEntry) }
+    : state.rows(node, view);
+  const { count: matched, entries: allEntries, tree } = projection;
+  const { entries, page } = block
+    ? { entries: allEntries, page: block.page }
+    : state.sourcePages.project(allEntries, sourcePageSize(node));
+  const rowOffset = pageOffset(page);
+  const pagination = gridPageControls(page, locale, (next) => {
+    if (block) {
+      state.blocks.select(next);
+    } else {
+      state.sourcePages.select(next);
+      state.resetScroll();
+    }
+  });
+  const footer = block
+    ? blockCount(block, node, state, locale)
+    : html`<p role="status">
+        ${
+          matched
+            ? messages.gridCount(number(matched), number(node.rows.length))
+            : (node.empty ?? messages.gridEmpty)
+        }
+      </p>`;
+  return {
+    block,
+    rowView,
+    tree,
+    entries,
+    rowOffset,
+    pagination,
+    rowCount: (block ? (block.page?.total ?? 0) : allEntries.length) + 1,
+    busy: block?.status === "loading" ? "true" : nothing,
+    footer
+  };
+};
+
 const dataGrid = (
   node: Grid,
   id: string,
   state: DataGridState,
   view: TableView
 ) => {
-  state.syncView(node, view.gridView);
-  const { locale, emit } = view;
-  const { messages, number } = locale;
+  const {
+    block,
+    rowView,
+    tree,
+    entries,
+    rowOffset,
+    pagination,
+    rowCount,
+    busy,
+    footer
+  } = gridSource(node, state, view);
+  const { locale, emit } = rowView;
+  const { messages } = locale;
   const {
     columns,
     fixed,
@@ -967,16 +1105,6 @@ const dataGrid = (
     width,
     limited
   } = gridDisplay(node, state, view);
-  const { count: matched, entries: allEntries, tree } = state.rows(node, view);
-  const { entries, page } = state.sourcePages.project(
-    allEntries,
-    sourcePageSize(node)
-  );
-  const rowOffset = pageOffset(page);
-  const pagination = gridPageControls(page, locale, (next) => {
-    state.sourcePages.select(next);
-    state.resetScroll();
-  });
   const window = state.window(entries.length);
   const { start, end, rowSize } = window;
   state.tree.update(tree);
@@ -1009,7 +1137,8 @@ const dataGrid = (
           aria-multiselectable=${range ? "true" : nothing}
           aria-keyshortcuts=${shortcuts}
           aria-describedby=${describedBy || nothing}
-          aria-rowcount=${allEntries.length + 1}
+          aria-rowcount=${rowCount}
+          aria-busy=${busy}
           style=${styleMap(
             sizing
               ? { inlineSize: sizing.total }
@@ -1051,6 +1180,9 @@ const dataGrid = (
                       >${direction ? sortMarks[direction] : "↕"}</span
                     >
                   </button>`;
+                  const heading = block
+                    ? html`<span>${column.label}</span>`
+                    : sortButton;
                   return html`<th
                     scope="col"
                     aria-sort=${direction ?? nothing}
@@ -1058,7 +1190,7 @@ const dataGrid = (
                     ?data-grid-pin-edge=${edge === column.id}
                     style=${styleMap(pinStyle(starts.get(column.id)))}
                   >
-                    ${sizing?.resizable === true ? html`<div class="stage-data-resizable-header">${sortButton}${sizing.handle(column)}</div>` : sortButton}
+                    ${sizing?.resizable === true ? html`<div class="stage-data-resizable-header">${heading}${sizing.handle(column)}</div>` : heading}
                   </th>`;
                 }
               )}
@@ -1069,7 +1201,13 @@ const dataGrid = (
               }
             </tr>
           </thead>
-          <tbody>
+          <tbody
+            @click=${(event: Event) => {
+              if (block && !block.current()) {
+                event.preventDefault();
+              }
+            }}
+          >
             ${gridSpacer(start * rowSize, count)}
             ${repeat(
               entries.slice(start, end),
@@ -1121,7 +1259,7 @@ const dataGrid = (
                                   state.tree,
                                   view
                                 )
-                              : tableCell(cell, row.id, node.id, view)
+                              : tableCell(cell, row.id, node.id, rowView)
                           }
                         </div>
                       </td>`;
@@ -1174,13 +1312,7 @@ const dataGrid = (
     ${gridTreeHelp(tree, treeHelp, messages)}
     ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}
     ${pasteControls} ${pagination}
-    <p class="stage-data-count" role="status">
-      ${
-        matched
-          ? messages.gridCount(number(matched), number(node.rows.length))
-          : (node.empty ?? messages.gridEmpty)
-      }
-    </p>
+    <div class="stage-data-count">${footer}</div>
   </section>`;
 };
 
@@ -1193,6 +1325,8 @@ export const tableView = (
 ) => {
   if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
     const state = view.dataGridState?.(node.id);
+    state?.blocks.dispose();
+    state?.syncBlocks();
     state?.syncView(node);
     state?.sourcePages.reset();
     state?.cellRange.reset();

@@ -127,7 +127,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="tree-grid">Show Vue stock hierarchy</button>
       <button type="button" id="dom-topology">Select DOM topology</button>
       <button type="button" id="vue-topology">Select Vue topology</button>
-      <button type="button" id="vue-timeline">Select Vue timeline interval</button>`);
+      <button type="button" id="vue-timeline">Select Vue timeline interval</button>
+      <button type="button" id="vue-blocks">Select Vue source blocks</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -511,5 +512,31 @@ for (const consumer of ["React", "Vue"]) {
     await expect(host.locator("output")).toHaveText(
       '{"documentId":"controlled-time","timelineId":"observations","range":null}'
     );
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`loads a complete remote page through the installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} source blocks` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("table", { name: "Block stock" });
+    await expect(grid).toHaveAttribute("aria-rowcount", "4");
+    await expect(grid.locator('tr[data-row="alpha"]')).toHaveAttribute(
+      "aria-rowindex",
+      "2"
+    );
+    await host.getByRole("button", { name: "Next page" }).press("Enter");
+    await expect(grid.locator('tr[data-row="beta"]')).toHaveAttribute(
+      "aria-rowindex",
+      "3"
+    );
+    await expect(grid.locator('tr[data-row="alpha"]')).toHaveCount(0);
+    await expect(
+      host.getByRole("searchbox", { name: "Filter rows" })
+    ).toHaveCount(0);
   });
 }

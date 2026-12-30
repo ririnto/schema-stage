@@ -63,6 +63,7 @@ export interface View {
   columnPinning?: GridColumnPinning;
   columnOrdering?: GridColumnOrderingView;
   gridView?: SchemaStageOptions["gridView"];
+  gridBlocks?: import("./grid-blocks.js").GridBlockPolicyView;
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
   timeline: SchemaStageOptions["timeline"];

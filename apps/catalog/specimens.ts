@@ -86,6 +86,13 @@ const paginatedShipments: StageDocument = {
       : node
   )
 };
+export const blockShipments: StageDocument = {
+  ...paginatedShipments,
+  id: "shipments-blocks",
+  layout: paginatedShipments.layout.map((node) =>
+    node.type === "table" ? { ...node, rows: [] } : node
+  )
+};
 export const savedViewShipments: StageDocument = {
   ...paginatedShipments,
   id: "shipments-view"
@@ -340,6 +347,7 @@ export const specimens: CatalogSpecimen[] = [
       [messages.shipmentHierarchy, shipmentHierarchy],
       [messages.shipmentRange, shipmentRange],
       [messages.paginatedShipments, paginatedShipments],
+      [messages.blockShipments, blockShipments],
       [messages.savedViewShipments, savedViewShipments],
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
