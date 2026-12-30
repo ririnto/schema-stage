@@ -44,6 +44,28 @@ test("plots signed values, counts overlapping observations without choosing a me
   await expect(negative).toHaveAttribute("aria-pressed", "true");
   await expect(output).toContainText('"point": "negative"');
   const prior = await output.textContent();
+  await page
+    .locator('[data-scatter-marker="unavailable"] .stage-scatter-hit')
+    .click();
+  await expect(output).toHaveText(prior ?? "");
+  const axes = await page.locator(".stage-scatter-plot").evaluate((plot) => {
+    const axis = plot.querySelector(".stage-scatter-axis");
+    const ticks = plot.querySelectorAll(".stage-scatter-x-ticks span");
+    if (!axis || ticks.length !== 2) {
+      throw new Error("Missing plot scale");
+    }
+    const bounds = axis.getBoundingClientRect();
+    const centers = Array.from(ticks, (element) => {
+      const tick = element.getBoundingClientRect();
+      return tick.left + tick.width / 2;
+    });
+    return [
+      Math.abs(centers[0] - bounds.left),
+      Math.abs(centers[1] - bounds.right)
+    ];
+  });
+  expect(axes[0]).toBeLessThanOrEqual(2);
+  expect(axes[1]).toBeLessThanOrEqual(2);
   const count = page.locator('[data-scatter-marker="sample-a"]');
   await expect(count.locator("text")).toHaveText("3");
   await count.locator(".stage-scatter-hit").click();

@@ -154,10 +154,10 @@ export const scatterView = (
                       }
                     )}
                   </svg>
-                </div>
-                <div class="stage-scatter-x-ticks" aria-hidden="true">
-                  <span>${number(node.xAxis.minimum)}</span
-                  ><span>${number(node.xAxis.maximum)}</span>
+                  <div class="stage-scatter-x-ticks" aria-hidden="true">
+                    <span>${number(node.xAxis.minimum)}</span
+                    ><span>${number(node.xAxis.maximum)}</span>
+                  </div>
                 </div>
                 <p class="stage-scatter-axis-label">${axisLabel(node.xAxis)}</p>
               </figure>

@@ -2310,7 +2310,8 @@ schema-stage[hidden] {
 }
 
 .stage-scatter-plot {
-  display: flex;
+  display: grid;
+  grid-template-columns: max-content 480px;
   justify-content: center;
 }
 
@@ -2325,16 +2326,23 @@ schema-stage[hidden] {
 
 .stage-scatter-plot svg {
   display: block;
-  flex: 0 0 480px;
 }
 
 .stage-scatter-x-ticks {
   display: flex;
   justify-content: space-between;
-  width: 420px;
-  margin-inline: auto;
+  grid-column: 2;
+  margin-inline: 30px;
   color: var(--stage-muted);
   font-size: 0.875rem;
+}
+
+.stage-scatter-x-ticks > :first-child {
+  translate: -50%;
+}
+
+.stage-scatter-x-ticks > :last-child {
+  translate: 50%;
 }
 
 .stage-scatter-gridline {

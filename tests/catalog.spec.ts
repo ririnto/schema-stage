@@ -184,7 +184,10 @@ test("groups the overview and navigation consistently and narrows whole families
   await expect(
     gallery.getByRole("region", { name: "Visualization" })
   ).toBeVisible();
-  await expect(gallery.getByRole("link")).toHaveCount(5);
+  await expect(gallery.getByRole("link")).toHaveCount(6);
+  await expect(
+    gallery.getByRole("link", { name: /Scatter plot/u })
+  ).toBeVisible();
 });
 
 test.describe("Compact family navigation", () => {
