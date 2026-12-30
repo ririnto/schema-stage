@@ -245,6 +245,57 @@ test("revokes old request ownership before a stale row action or detached respon
   await expect(page.locator("body")).toHaveAttribute("data-aborted", "1");
 });
 
+test("does not accept stale page or retry gestures after a synchronous host replacement", async ({
+  page
+}) => {
+  await gallery(page);
+  const stage = page.locator("schema-stage");
+  await deferredHost(stage);
+  await expect(stage).toHaveAttribute("data-requests", "1");
+  await complete(stage, 0, true);
+  await expect(page.getByRole("alert")).toHaveText(
+    "Source rows could not be loaded."
+  );
+  await stage.evaluate((node) => {
+    if (node instanceof HTMLElement) {
+      const oldNext = node.querySelector<HTMLButtonElement>(
+        ".stage-data-pages button:last-child"
+      );
+      node.dataset.version = "v2";
+      node.dataset.total = "100";
+      node.dispatchEvent(new Event("test-source-version"));
+      oldNext?.click();
+    }
+  });
+  await expect(stage).toHaveAttribute("data-requests", "2");
+  await expect(stage).toHaveAttribute(
+    "data-latest",
+    '{"version":"v2","offset":0,"limit":20}'
+  );
+  await complete(stage, 1, true);
+  const retry = page.getByRole("button", { name: "Retry loading" });
+  await expect(retry).toBeVisible();
+  const next = page.getByRole("button", { name: "Next page" });
+  await next.focus();
+  await stage.evaluate((node) => {
+    if (node instanceof HTMLElement) {
+      const oldRetry = node.querySelector<HTMLButtonElement>(
+        ".stage-data-count button"
+      );
+      node.dataset.version = "v3";
+      node.dataset.total = "100";
+      node.dispatchEvent(new Event("test-source-version"));
+      oldRetry?.click();
+    }
+  });
+  await expect(next).toBeFocused();
+  await expect(stage).toHaveAttribute("data-requests", "3");
+  await expect(stage).toHaveAttribute(
+    "data-latest",
+    '{"version":"v3","offset":0,"limit":20}'
+  );
+});
+
 test.describe("Korean compact source blocks", () => {
   test.use({
     locale: "ko-KR",

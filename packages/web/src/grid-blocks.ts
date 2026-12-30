@@ -8,12 +8,12 @@ type Grid = Extract<StageNode, { type: "table" }>;
 export type GridSourceRow = Grid["rows"][number];
 
 export interface GridBlockRequest {
-  documentId: string;
-  tableId: string;
-  version: string;
-  offset: number;
-  limit: number;
-  signal: AbortSignal;
+  readonly documentId: string;
+  readonly tableId: string;
+  readonly version: string;
+  readonly offset: number;
+  readonly limit: number;
+  readonly signal: AbortSignal;
 }
 
 export interface GridBlockResponse {
@@ -224,40 +224,51 @@ export class GridBlocks {
       return;
     }
     const offset = this.#index * scope.size;
-    const request = {
+    const request: GridBlockRequest = Object.freeze({
       documentId: scope.document.id,
       tableId: scope.node.id,
       version: scope.version,
       offset,
       limit: Math.min(scope.size, scope.total - offset),
       signal: block.signal.signal
-    };
+    });
     queueMicrotask(() => {
       this.#load(scope, block, request).catch(propagateError);
     });
   }
 
-  select(index: number) {
+  #gesture(identity: object | undefined) {
     const scope = this.#scope;
+    const block = this.#block;
+    return scope && block && block === identity && this.#owns(scope, block)
+      ? { scope, block }
+      : undefined;
+  }
+
+  select(index: number, identity: object | undefined) {
+    const gesture = this.#gesture(identity);
     if (
-      !scope ||
+      !gesture ||
       !Number.isSafeInteger(index) ||
       index < 0 ||
-      index >= pages(scope) ||
+      index >= pages(gesture.scope) ||
       index === this.#index
     ) {
       return;
     }
     this.#index = index;
-    this.#begin(scope);
+    this.#begin(gesture.scope);
     this.#refresh();
   }
 
-  retry() {
-    if (this.#scope && this.#block?.status === "error") {
-      this.#begin(this.#scope);
-      this.#refresh();
+  retry(identity: object | undefined): boolean {
+    const gesture = this.#gesture(identity);
+    if (gesture?.block.status !== "error") {
+      return false;
     }
+    this.#begin(gesture.scope);
+    this.#refresh();
+    return true;
   }
 
   update(node: Grid, view?: GridBlockPolicyView): GridBlockView | undefined {

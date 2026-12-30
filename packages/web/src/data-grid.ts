@@ -338,9 +338,10 @@ export class DataGridState {
     return result;
   }
 
-  retryBlock() {
-    this.blocks.retry();
-    this.#viewport?.focus();
+  retryBlock(identity: object | undefined) {
+    if (this.blocks.retry(identity)) {
+      this.#viewport?.focus();
+    }
   }
 
   syncBlocks(block?: GridBlockView) {
@@ -991,7 +992,7 @@ const blockCount = (
       <button
         type="button"
         @click=${() => {
-          state.retryBlock();
+          state.retryBlock(block.identity);
         }}
       >
         ${messages.gridBlockRetry}
@@ -1046,7 +1047,7 @@ const gridSource = (node: Grid, state: DataGridState, view: TableView) => {
   const rowOffset = pageOffset(page);
   const pagination = gridPageControls(page, locale, (next) => {
     if (block) {
-      state.blocks.select(next);
+      state.blocks.select(next, block.identity);
     } else {
       state.sourcePages.select(next);
       state.resetScroll();

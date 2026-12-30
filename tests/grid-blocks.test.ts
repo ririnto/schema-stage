@@ -99,7 +99,7 @@ test("cancels the preceding page and only retains the owned complete block", asy
     offset: 0,
     limit: 2
   });
-  grid.select(1);
+  grid.select(1, grid.update(table, view)?.identity);
   await settle();
   expect(requests[0].request.signal.aborted).toBe(true);
   expect(requests[1].request).toMatchObject({ offset: 2, limit: 2 });
@@ -115,7 +115,7 @@ test("cancels the preceding page and only retains the owned complete block", asy
   const ready = grid.update(table, view);
   expect(ready).toMatchObject({ status: "ready", rows: rows(["c", "d"]) });
   expect(ready?.current()).toBe(true);
-  grid.select(0);
+  grid.select(0, ready?.identity);
   await settle();
   expect(ready?.current()).toBe(false);
   expect(requests[2].request).toMatchObject({ offset: 0, limit: 2 });
@@ -129,7 +129,7 @@ test("clamps a new snapshot, rejects wrong versions and retries the same current
   });
   const previous = policy({ version: "v1", totalRows: 7, load });
   grid.update(table, previous);
-  grid.select(3);
+  grid.select(3, grid.update(table, previous)?.identity);
   await settle();
   const owned = requests.at(-1);
   expect(owned?.request).toMatchObject({ offset: 6, limit: 1 });
@@ -145,7 +145,7 @@ test("clamps a new snapshot, rejects wrong versions and retries the same current
   latest?.resolve({ version: "v1", offset: 2, rows: rows(["stale"]) });
   await settle();
   expect(grid.update(table, next)).toMatchObject({ status: "error", rows: [] });
-  grid.retry();
+  grid.retry(grid.update(table, next)?.identity);
   await settle();
   const retried = requests.at(-1);
   expect(retried?.request).toMatchObject({
@@ -245,4 +245,53 @@ test("does not request empty or invalid sources", async () => {
   ).toMatchObject({ status: "unavailable", rows: [] });
   await settle();
   expect(requests).toHaveLength(0);
+});
+
+const tamperedLoad: GridBlockSource["load"] = async (request) => {
+  Reflect.set(request, "version", "forged");
+  Reflect.set(request, "offset", 99);
+  Reflect.set(request, "limit", 1);
+  await Promise.resolve();
+  return {
+    version: request.version,
+    offset: request.offset,
+    rows: rows(["incomplete"])
+  };
+};
+
+test("cannot rewrite the expected snapshot metadata through the host request object", async () => {
+  const grid = new GridBlocks(() => {
+    /* render */
+  });
+  const view = policy({ version: "v1", totalRows: 2, load: tamperedLoad });
+  grid.update(table, view);
+  await settle();
+  await settle();
+  expect(grid.update(table, view)).toMatchObject({ status: "error", rows: [] });
+});
+
+test("does not mutate page or retry state through a stale ownership token", async () => {
+  const { requests, load } = pending();
+  let current = true;
+  let refreshes = 0;
+  const grid = new GridBlocks(() => {
+    refreshes += 1;
+  });
+  const first = policy({ version: "v1", totalRows: 8, load }, () => current);
+  const snapshot = grid.update(table, first);
+  await settle();
+  current = false;
+  grid.select(1, snapshot?.identity);
+  expect(refreshes).toBe(0);
+  const second = policy({ version: "v2", totalRows: 8, load });
+  expect(grid.update(table, second)?.page?.index).toBe(0);
+  await settle();
+  expect(requests[1].request.offset).toBe(0);
+  requests[1].resolve({ version: "wrong", offset: 0, rows: rows(["a", "b"]) });
+  await settle();
+  const failed = grid.update(table, second);
+  expect(failed?.status).toBe("error");
+  expect(grid.retry(snapshot?.identity)).toBe(false);
+  expect(grid.update(table, second)?.status).toBe("error");
+  expect(requests).toHaveLength(2);
 });
