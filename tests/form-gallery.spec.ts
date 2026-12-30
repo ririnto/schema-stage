@@ -115,9 +115,15 @@ test.describe("Desktop component reference", () => {
     expect(
       await code.evaluate((input) => getComputedStyle(input).outlineStyle)
     ).not.toBe("none");
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth)
-    ).toBeLessThanOrEqual(1536);
+    const layout = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      pane: document.querySelector("#form-composition")?.getBoundingClientRect()
+        .width,
+      source: document
+        .querySelector("#form-composition pre")
+        ?.getBoundingClientRect().width
+    }));
+    expect(layout.width, JSON.stringify(layout)).toBeLessThanOrEqual(1536);
     const first = await text.boundingBox();
     const second = await textarea.boundingBox();
     const third = await number.boundingBox();

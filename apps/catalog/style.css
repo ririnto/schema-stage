@@ -291,7 +291,14 @@ output:empty {
 
 #form-composition {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   gap: 0.75rem;
+}
+
+#form-composition :is(details, pre) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 #form-composition > p {
