@@ -16,6 +16,17 @@
         <h1 id="page-title" tabindex="-1"></h1>
         <section id="overview">
           <p id="introduction"></p>
+          <search class="catalog-search">
+            <label for="component-query" id="component-query-label"></label>
+            <input
+              id="component-query"
+              type="search"
+              name="q"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <p id="component-results" role="status"></p>
+          </search>
           <ul id="gallery"></ul>
         </section>
         <div id="specimen" hidden>
@@ -25,6 +36,10 @@
             <schema-stage></schema-stage>
           </div>
           <div class="inspector">
+            <section aria-labelledby="reference-label">
+              <h2 id="reference-label"></h2>
+              <dl id="component-reference"></dl>
+            </section>
             <details>
               <summary id="source-label"></summary>
               <pre><code id="source"></code></pre>

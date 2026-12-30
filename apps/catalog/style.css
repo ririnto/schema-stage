@@ -213,3 +213,48 @@ output:empty {
     grid-template-columns: repeat(auto-fit, minmax(5.8rem, 1fr));
   }
 }
+
+.catalog-search {
+  display: grid;
+  gap: 0.25rem;
+  max-inline-size: 28rem;
+  margin-block: 1rem;
+}
+
+.catalog-search input {
+  box-sizing: border-box;
+  min-block-size: 3rem;
+  padding-inline: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--catalog-paper);
+  border: 1px solid var(--catalog-line);
+  border-radius: 0.4rem;
+}
+
+.catalog-search p {
+  margin: 0;
+  color: var(--catalog-muted);
+  font-size: 0.875rem;
+}
+
+#gallery li[hidden] {
+  display: none;
+}
+
+#component-reference {
+  margin-block: 0.75rem 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+#component-reference dt {
+  font-weight: 650;
+}
+
+#component-reference dd {
+  margin: 0 0 0.5rem;
+  color: var(--catalog-muted);
+  overflow-wrap: anywhere;
+}
