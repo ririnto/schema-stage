@@ -103,8 +103,8 @@ const en = {
   form: [
     "form",
     "Collect schema-directed values before submission.",
-    "Scalar text, numeric and boolean fields, choices, multiline notes, date-time, disabled and required fields, validation and changed-document review.",
-    "Native labeled inputs, reset and keyboard submission; errors and review remain visible.",
+    "Scalar text, numeric and boolean fields, single and multiple choices, multiline notes, date-time, conditional visibility, disabled and required fields, validation and changed-document review. The state gallery shows independent component specimens and a live composed form.",
+    "Native labeled inputs, real focus and reset, keyboard submission and validation feedback; disabled values are excluded from submission (not a read-only value contract).",
     "Supply schema and business rules; persist only validated authorized submissions."
   ],
   slot: [
@@ -225,8 +225,8 @@ const ko: Record<keyof typeof en, Reference> = {
   form: [
     "form",
     "제출 전 스키마에 따라 값을 입력합니다.",
-    "문자열, 숫자, 불리언, 선택, 여러 줄 텍스트, 날짜·시간, 비활성화, 필수, 검증 및 문서 변경 검토.",
-    "레이블이 연결된 기본 입력, 초기화, 키보드 제출, 오류와 변경 검토.",
+    "문자열, 숫자, 불리언, 단일·다중 선택, 여러 줄 텍스트, 날짜·시간, 조건부 표시, 비활성화, 필수, 검증 및 문서 변경 검토. 상태 갤러리는 독립적인 컴포넌트와 실제 조작 가능한 구성 예제를 보여 줍니다.",
+    "레이블이 연결된 기본 입력, 실제 초점과 초기화, 키보드 제출, 검증 결과를 확인합니다. 비활성 값은 제출에서 제외되며 읽기 전용 값 규약과 다릅니다.",
     "스키마와 업무 규칙을 제공하고 권한 및 검증을 확인한 제출만 저장합니다."
   ],
   slot: [

@@ -15,6 +15,7 @@ import {
 } from "../../examples/shipments.ts";
 import steps from "../../examples/steps.json" with { type: "json" };
 import timeline from "../../examples/timeline.json" with { type: "json" };
+import { formGallery, formMessages } from "./form-specimens.ts";
 import { locale, messages } from "./locale.ts";
 import { spatialDocument } from "./spatial.ts";
 import { topologyVariants } from "./topology.ts";
@@ -413,6 +414,7 @@ export const specimens: CatalogSpecimen[] = [
     id: "form",
     label: messages.form,
     variants: [
+      [formMessages.gallery, formGallery],
       [messages.scalar, parseStageDocument(controls)],
       [messages.choices, parseStageDocument(choices)],
       [messages.notes, parseStageDocument(notes)],
