@@ -55,6 +55,7 @@ jobs:
           path: |
             test-results/**/form-gallery-*.png
             test-results/**/catalog-overview-*.png
+            test-results/**/scatter-*.png
             test-results/**/heatmap-*.png
             test-results/**/topology-graph-*.png
           if-no-files-found: error

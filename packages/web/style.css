@@ -2264,3 +2264,185 @@ schema-stage[hidden] {
     fill: CanvasText;
   }
 }
+
+.stage-scatter {
+  display: grid;
+  gap: var(--stage-space-4);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+  background: var(--stage-surface);
+  padding: var(--stage-pad);
+}
+
+.stage-scatter > p {
+  color: var(--stage-muted);
+  font-size: 0.875rem;
+}
+
+.stage-scatter-scroll,
+.stage-scatter-coordinates {
+  overflow: auto;
+  max-inline-size: 100%;
+}
+
+.stage-scatter
+  :is(.stage-scatter-scroll, .stage-scatter-coordinates):focus-visible {
+  outline: 3px solid var(--stage-accent);
+  outline-offset: 2px;
+}
+
+.stage-scatter-figure {
+  display: grid;
+  gap: var(--stage-space-2);
+  min-inline-size: max-content;
+  margin: 0;
+  padding: var(--stage-space-4);
+  border: 1px solid var(--stage-line);
+  border-radius: var(--stage-radius);
+  background: var(--stage-page);
+  text-align: center;
+}
+
+.stage-scatter-figure :is(figcaption, .stage-scatter-axis-label) {
+  color: var(--stage-ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.stage-scatter-plot {
+  display: flex;
+  justify-content: center;
+}
+
+.stage-scatter-y-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-block: 20px;
+  font-size: 0.875rem;
+  color: var(--stage-muted);
+}
+
+.stage-scatter-plot svg {
+  display: block;
+  flex: 0 0 480px;
+}
+
+.stage-scatter-x-ticks {
+  display: flex;
+  justify-content: space-between;
+  width: 420px;
+  margin-inline: auto;
+  color: var(--stage-muted);
+  font-size: 0.875rem;
+}
+
+.stage-scatter-gridline {
+  stroke: var(--stage-line);
+  fill: none;
+}
+
+.stage-scatter-axis {
+  stroke: var(--stage-control-line);
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.stage-scatter-dot {
+  fill: var(--stage-accent);
+}
+
+.stage-scatter-dot[data-disabled] {
+  fill: var(--stage-muted);
+}
+
+.stage-scatter-marker {
+  stroke: var(--stage-accent);
+  stroke-width: 1.5;
+  fill: var(--stage-surface);
+  fill-opacity: 0.4;
+}
+
+.stage-scatter [data-selected] > .stage-scatter-marker {
+  stroke-width: 4;
+  fill-opacity: 0.2;
+}
+
+.stage-scatter [data-overlap] > .stage-scatter-marker {
+  fill-opacity: 1;
+}
+
+.stage-scatter [data-disabled] > .stage-scatter-marker {
+  stroke: var(--stage-muted);
+  stroke-dasharray: 3 3;
+}
+
+.stage-scatter-count {
+  fill: var(--stage-ink);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.stage-scatter-hit {
+  fill: transparent;
+}
+
+.stage-scatter [data-actionable] {
+  cursor: pointer;
+}
+
+.stage-scatter-coordinates table {
+  width: 100%;
+  min-inline-size: max-content;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.stage-scatter-coordinates caption {
+  text-align: start;
+  font-weight: 650;
+  padding-block: var(--stage-space-3);
+}
+
+.stage-scatter-coordinates :is(th, td) {
+  padding: var(--stage-space-3);
+  border-block-end: 1px solid var(--stage-line);
+  text-align: start;
+}
+
+.stage-scatter-coordinates small {
+  display: block;
+  font-weight: 400;
+  color: var(--stage-muted);
+}
+
+.stage-scatter-coordinates tr[data-selected] {
+  background: var(--stage-fill);
+  box-shadow: inset 3px 0 var(--stage-accent);
+}
+
+.schema-stage .stage-scatter-coordinates button {
+  border: 1px solid var(--stage-control-line);
+  padding-inline: var(--stage-space-4);
+  background: var(--stage-surface);
+  color: var(--stage-ink);
+  white-space: nowrap;
+}
+
+.schema-stage .stage-scatter-coordinates button[aria-pressed="true"] {
+  color: var(--stage-on-accent);
+  background: var(--stage-accent);
+}
+
+@media (forced-colors: active) {
+  .stage-scatter-marker {
+    stroke: CanvasText;
+  }
+  .stage-scatter [data-selected] > .stage-scatter-marker {
+    stroke: Highlight;
+  }
+  .stage-scatter-coordinates tr[data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

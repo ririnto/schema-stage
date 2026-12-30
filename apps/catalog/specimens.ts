@@ -17,6 +17,11 @@ import {
   emptyHeatmapDocument
 } from "./heatmap.ts";
 import { messages } from "./locale.ts";
+import {
+  scatterDocument,
+  staticScatterDocument,
+  emptyScatterDocument
+} from "./scatter.ts";
 import { shipmentVariants } from "./shipments.ts";
 import { spatialDocument } from "./spatial.ts";
 import { topologyVariants } from "./topology.ts";
@@ -352,6 +357,16 @@ export const specimens: CatalogSpecimen[] = [
     family: "data",
     label: messages.dataGrid,
     variants: shipmentVariants
+  },
+  {
+    id: "scatter",
+    family: "visualization",
+    label: messages.scatter,
+    variants: [
+      [messages.selectable, scatterDocument],
+      [messages.scatterStatic, staticScatterDocument],
+      [messages.empty, emptyScatterDocument]
+    ]
   },
   {
     id: "heatmap",

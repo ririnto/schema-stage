@@ -164,7 +164,7 @@ test("groups the overview and navigation consistently and narrows whole families
       expect(cards.length).toBeGreaterThan(0);
     })
   );
-  await expect(gallery.getByRole("link")).toHaveCount(18);
+  await expect(gallery.getByRole("link")).toHaveCount(19);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(1536);

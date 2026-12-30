@@ -113,6 +113,37 @@ const checkRowHierarchy = ({
   }
 };
 
+const checkScatter = ({
+  xAxis,
+  yAxis,
+  points
+}: Extract<StageNode, { type: "scatter" }>) => {
+  for (const axis of [xAxis, yAxis]) {
+    requireValid(
+      axis.maximum > axis.minimum &&
+        Number.isFinite(axis.maximum - axis.minimum),
+      "Invalid scatter domain."
+    );
+  }
+  unique(
+    points.map(({ id }) => id),
+    "scatter point id"
+  );
+  requireValid(
+    points.filter(({ selected }) => selected === true).length <= 1,
+    "Only one scatter point can be selected."
+  );
+  for (const { id, x, y } of points) {
+    requireValid(
+      x >= xAxis.minimum &&
+        x <= xAxis.maximum &&
+        y >= yAxis.minimum &&
+        y <= yAxis.maximum,
+      `Scatter point ${id} is outside its domain.`
+    );
+  }
+};
+
 const checkHeatmap = ({
   range,
   columns,
@@ -451,6 +482,10 @@ const checkLayout = (document: StageDocument) => {
           node.points.map((point) => point.id),
           "point id"
         );
+        break;
+      }
+      case "scatter": {
+        checkScatter(node);
         break;
       }
       case "heatmap": {

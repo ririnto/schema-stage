@@ -1568,3 +1568,78 @@ describe("measurement heatmaps", () => {
     );
   });
 });
+
+describe("planar scatter observations", () => {
+  const scatter = {
+    type: "scatter",
+    id: "deviation",
+    title: "Deviation",
+    event: "send",
+    xAxis: { label: "Temperature", unit: "°C", minimum: -10, maximum: 10 },
+    yAxis: { label: "Pressure", unit: "kPa", minimum: -20, maximum: 20 },
+    points: [
+      { id: "origin", label: "Origin", x: 0, y: 0, selected: true },
+      { id: "negative", label: "Negative", x: -4, y: -8 },
+      { id: "same", label: "Same coordinates", x: -4, y: -8 }
+    ]
+  };
+
+  it("validates signed coordinates and renders exact readings and overlap count", () => {
+    const document = { ...base, layout: [scatter] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    const markup = renderStageMarkup({ document }, "preview");
+    expect(markup).toContain("Temperature (°C)");
+    expect(markup).toContain("Pressure (kPa)");
+    expect(markup).toContain("2 overlapping observations");
+    expect(markup).toContain(
+      "Select Negative, Temperature (°C): -4, Pressure (kPa): -8"
+    );
+    expect(markup).toContain('aria-pressed="true"');
+  });
+
+  it.each([
+    { minimum: 0, maximum: 0 },
+    { minimum: 1, maximum: 0 },
+    { minimum: -Number.MAX_VALUE, maximum: Number.MAX_VALUE },
+    { minimum: 0, maximum: Infinity }
+  ])("rejects invalid axis domains %j", (range) => {
+    expect(() =>
+      parseStageDocument({
+        ...base,
+        layout: [{ ...scatter, xAxis: { ...scatter.xAxis, ...range } }]
+      })
+    ).toThrow(TypeError);
+  });
+
+  it.each([
+    [{ id: "a", label: "A", x: -11, y: 0 }],
+    [{ id: "a", label: "A", x: 0, y: 21 }],
+    [{ id: "a", label: "A", x: 0, y: Number.NaN }],
+    [
+      { id: "a", label: "A", x: 0, y: 0 },
+      { id: "a", label: "B", x: 1, y: 1 }
+    ],
+    [
+      { id: "a", label: "A", x: 0, y: 0, selected: true },
+      { id: "b", label: "B", x: 0, y: 0, selected: true }
+    ]
+  ])("rejects invalid point observations", (...points) => {
+    expect(() =>
+      parseStageDocument({ ...base, layout: [{ ...scatter, points }] })
+    ).toThrow(TypeError);
+  });
+
+  it("renders an empty read-only scatter separately from zero", () => {
+    const { event: _event, ...readonly } = scatter;
+    const document = {
+      ...base,
+      events: [],
+      layout: [{ ...readonly, points: [] }]
+    };
+    expect(validate(document)).toBe(true);
+    expect(renderStageMarkup({ document }, "preview")).toContain(
+      "No observations."
+    );
+  });
+});

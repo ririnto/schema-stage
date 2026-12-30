@@ -13,6 +13,7 @@ import { composedForm, formGallery, formMessages } from "./form-specimens.ts";
 import { selectHeatmap } from "./heatmap.ts";
 import { locale, messages } from "./locale.ts";
 import { componentReference } from "./reference.ts";
+import { selectScatter } from "./scatter.ts";
 import { shipmentOptions, selectShipment } from "./shipments.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
 import {
@@ -417,6 +418,11 @@ const handlePopover = (detail: StageEvent) => {
 
 stage.addEventListener("stage-event", ({ detail }) => {
   report(detail);
+  const scatterUpdate = selectScatter(stage.options.document, detail);
+  if (scatterUpdate) {
+    updateStage({ document: scatterUpdate });
+    return;
+  }
   const heatmapUpdate = selectHeatmap(stage.options.document, detail);
   if (heatmapUpdate) {
     updateStage({ document: heatmapUpdate });
