@@ -13,7 +13,6 @@ type Metadata = Record<string, unknown>;
 const install =
   "application/vnd.npm.install-v1+json, application/json; q=0.8, */*";
 const staged = "0.0.0-stage";
-const firstNativePackages = new Set(["@schema-stage/web", "@schema-stage/vue"]);
 
 const request = async (url: string, accept = "application/json") => {
   const response = await fetch(url, {
@@ -93,6 +92,46 @@ const checkManifest = (
   return true;
 };
 
+const coherentStagingHistory = (
+  listing: Metadata,
+  metadata: Metadata,
+  { name }: Archive
+) => {
+  const abbreviated = object(listing.versions)[staged];
+  const full = object(metadata.versions)[staged];
+  if (abbreviated === undefined || full === undefined) {
+    return abbreviated === full;
+  }
+  const records = [object(abbreviated), object(full)];
+  strictEqual(records[1].stub, true, `Unknown staging record for ${name}`);
+  const tarball = `${registry}/${name}/-/${name.split("/").at(-1)}-${staged}.tgz`;
+  const integrity = text(object(records[0].dist).integrity);
+  ok(
+    /^sha512-[A-Za-z0-9+/]{86}==$/u.test(integrity),
+    `Invalid staging integrity for ${name}`
+  );
+  for (const record of records) {
+    strictEqual(record.name, name, `Conflicting staging package for ${name}`);
+    strictEqual(
+      record.version,
+      staged,
+      `Conflicting staging version for ${name}`
+    );
+    const dist = object(record.dist);
+    strictEqual(
+      dist.tarball,
+      tarball,
+      `Conflicting staging tarball for ${name}`
+    );
+    strictEqual(
+      dist.integrity,
+      integrity,
+      `Conflicting staging integrity for ${name}`
+    );
+  }
+  return true;
+};
+
 const consistent = (
   listing: Metadata,
   metadata: Metadata,
@@ -112,8 +151,7 @@ const consistent = (
       !isDeepStrictEqual(tags, info["dist-tags"]) ||
       latest === staged ||
       current === undefined ||
-      (candidate !== undefined && object(candidate).version === staged) ||
-      Object.hasOwn(versions, staged)
+      (candidate !== undefined && object(candidate).version === staged)
     ) {
       return false;
     }
@@ -122,13 +160,14 @@ const consistent = (
     for (const release of Object.keys(versions)) {
       ok(
         release === version ||
+          release === staged ||
           (stable.test(release) &&
             release.localeCompare(latest, "en", { numeric: true }) <= 0),
         `Unexpected release ${name}@${release}`
       );
     }
   }
-  return true;
+  return coherentStagingHistory(listing, metadata, pkg);
 };
 
 const artifactsReady = async (
@@ -177,7 +216,7 @@ const readPublication = async (
     readJSON(url, install),
     readJSON(url)
   ]);
-  const initial = previous === undefined && firstNativePackages.has(name);
+  const initial = previous === undefined;
   if (initial) {
     ok(
       manifest ?? listing ?? metadata,

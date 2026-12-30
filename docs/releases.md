@@ -28,7 +28,7 @@ Before creating a tag, check all release packages.
 
 ### First publication of the native packages
 
-The direct release workflow requires existing public packages with a stable `latest` and a configured trusted publisher. Verify the public package metadata and confirm account-side settings with a maintainer. An absent package or npm's `0.0.0-stage` placeholder blocks the direct release. A successful public registry lookup alone gives no information about the account's trusted-publisher settings.
+The direct release workflow requires existing public packages with a stable `latest` and a configured trusted publisher. Verify the public package metadata and confirm account-side settings with a maintainer. An absent package or an active npm staging placeholder blocks the direct release. A coherent inactive staging record may remain in both packuments after the stable bootstrap; it is not a published candidate or an active distribution tag. A successful public registry lookup alone gives no information about the account's trusted-publisher settings.
 
 [npm's staged publishing guide](https://docs.npmjs.com/staged-publishing/) documents first publication via a stage request followed by maintainer approval with 2FA. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) is configured in package settings. Before introducing another public package, coordinate the initial artifacts, prior `latest` evidence and trusted-publisher settings. A manual bootstrap does not demonstrate OIDC publication by the workflow.
 
