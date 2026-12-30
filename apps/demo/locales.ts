@@ -40,6 +40,10 @@ export const localize = (
     }
     return { ...field, title };
   };
+  const annotation = (key: string, value?: string) =>
+    value === undefined
+      ? {}
+      : { annotation: translate(locale, `${key}.annotation`, value) };
   const node = (item: StageNode): StageNode => {
     const key = `${id}.${item.id}`;
     switch (item.type) {
@@ -72,19 +76,12 @@ export const localize = (
           }))
         };
       }
+      case "progress":
       case "metric": {
         return {
           ...item,
           label: translate(locale, key, item.label),
-          ...(item.annotation === undefined
-            ? {}
-            : {
-                annotation: translate(
-                  locale,
-                  `${key}.annotation`,
-                  item.annotation
-                )
-              })
+          ...annotation(key, item.annotation)
         };
       }
       case "grid":

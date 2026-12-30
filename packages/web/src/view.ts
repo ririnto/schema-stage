@@ -31,6 +31,7 @@ import {
   grid,
   link,
   metric,
+  progress,
   status,
   text
 } from "./presentation.js";
@@ -78,6 +79,30 @@ const nodes = (items: StageNode[], view: View) =>
     (node) => viewNode(node, view)
   );
 
+const groupView = (node: Extract<StageNode, { type: "group" }>, view: View) => {
+  const content = html`<div
+    class="stage-group-content"
+    data-columns=${node.columns ?? 1}
+  >
+    ${nodes(node.children, view)}
+  </div>`;
+  const { disclosure } = node;
+  return html`<section class="stage-group">
+    ${node.title === undefined ? nothing : html`<h2>${node.title}</h2>`}
+    ${node.description === undefined ? nothing : html`<p>${node.description}</p>`}
+    ${
+      disclosure
+        ? html`<details
+            .open=${guard([], () => disclosure.initiallyOpen ?? false)}
+          >
+            <summary>${disclosure.label}</summary>
+            ${content}
+          </details>`
+        : content
+    }
+  </section>`;
+};
+
 const viewNode = (
   node: StageNode,
   view: View
@@ -89,27 +114,7 @@ const viewNode = (
   const id = `${view.prefix}-${node.id}`;
   switch (node.type) {
     case "group": {
-      const content = html`<div
-        class="stage-group-content"
-        data-columns=${node.columns ?? 1}
-      >
-        ${nodes(node.children, view)}
-      </div>`;
-      const { disclosure } = node;
-      return html`<section class="stage-group">
-        ${node.title === undefined ? nothing : html`<h2>${node.title}</h2>`}
-        ${node.description === undefined ? nothing : html`<p>${node.description}</p>`}
-        ${
-          disclosure
-            ? html`<details
-                .open=${guard([], () => disclosure.initiallyOpen ?? false)}
-              >
-                <summary>${disclosure.label}</summary>
-                ${content}
-              </details>`
-            : content
-        }
-      </section>`;
+      return groupView(node, view);
     }
     case "text": {
       return text(node, draft, locale);
@@ -122,6 +127,9 @@ const viewNode = (
     }
     case "status": {
       return status(node);
+    }
+    case "progress": {
+      return progress(node, id, locale);
     }
     case "button": {
       return button(node, emit);
