@@ -11,13 +11,14 @@ test("renders determinate, indeterminate, zero and completed progress with nativ
   await expect(progress).toHaveAttribute("max", "100");
   await expect(progress).toHaveAccessibleDescription("42 of 100 MB uploaded");
   const variants = page.getByRole("combobox", { name: "Variant" });
-  await variants.selectOption({ label: "Indeterminate" });
+  await variants.focus();
+  await variants.press("ArrowDown");
   await expect(progress).not.toHaveAttribute("value");
   await expect(progress).toHaveAccessibleDescription(
     "Waiting for server response"
   );
   await expect(page.getByText("In progress", { exact: true })).toBeVisible();
-  await variants.selectOption({ label: "Zero and complete" });
+  await variants.press("End");
   await expect(
     page.getByRole("progressbar", { name: "Starting upload" })
   ).toHaveAttribute("value", "0");
