@@ -1173,26 +1173,28 @@
 }
 
 .stage-pivot-description,
-.stage-pivot-pages {
+:is(.stage-pivot-pages, .stage-data-pages) {
   font-size: 0.875rem;
   color: var(--stage-muted);
 }
 
-.stage-pivot-pages {
+:is(.stage-pivot-pages, .stage-data-pages) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--stage-space-3);
 }
 
-.schema-stage :is(.stage-pivot-pages, .stage-data-copy) button {
+.schema-stage
+  :is(.stage-pivot-pages, .stage-data-pages, .stage-data-copy)
+  button {
   padding-inline: var(--stage-space-3);
   border: 1px solid var(--stage-control-line);
   background: var(--stage-surface);
   color: var(--stage-ink);
 }
 
-.stage-pivot-pages button[aria-disabled="true"] {
+:is(.stage-pivot-pages, .stage-data-pages) button[aria-disabled="true"] {
   color: var(--stage-muted);
 }
 

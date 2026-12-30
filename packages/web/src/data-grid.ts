@@ -21,6 +21,12 @@ import {
   defaultGridColumnWidth,
   gridColumnWidth
 } from "./grid-column-resize.js";
+import {
+  gridPageControls,
+  pageOffset,
+  sourcePageSize,
+  SourcePages
+} from "./grid-page.js";
 import { GridPaste } from "./grid-paste.js";
 import { pivotView } from "./pivot-view.js";
 import { displayValue, rowAction, table, tableCell } from "./presentation.js";
@@ -168,6 +174,7 @@ export class DataGridState {
   sort?: Sort;
   hidden = new Set<string>();
   pivotPage = 0;
+  readonly sourcePages = new SourcePages<Entry>();
   viewportWidth = 0;
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
@@ -542,7 +549,9 @@ const gridColumnsTool = (
     class="stage-data-tools"
     ?data-column-order-tools=${ordering !== undefined || pinning !== undefined}
   >
-    ${gridFilter(state, locale.messages.gridFilter)}
+    ${gridFilter(state, locale.messages.gridFilter, () => {
+      state.sourcePages.reset();
+    })}
     ${
       columns.length > 1
         ? html`<details
@@ -874,7 +883,16 @@ const dataGrid = (
     width,
     limited
   } = gridDisplay(node, state, view);
-  const { count: matched, entries, tree } = state.rows(node, view);
+  const { count: matched, entries: allEntries, tree } = state.rows(node, view);
+  const { entries, page } = state.sourcePages.project(
+    allEntries,
+    sourcePageSize(node)
+  );
+  const rowOffset = pageOffset(page);
+  const pagination = gridPageControls(page, locale, (next) => {
+    state.sourcePages.select(next);
+    state.resetScroll();
+  });
   const window = state.window(entries.length);
   const { start, end, rowSize } = window;
   state.tree.update(tree);
@@ -907,7 +925,7 @@ const dataGrid = (
           aria-multiselectable=${range ? "true" : nothing}
           aria-keyshortcuts=${shortcuts}
           aria-describedby=${describedBy || nothing}
-          aria-rowcount=${entries.length + 1}
+          aria-rowcount=${allEntries.length + 1}
           style=${styleMap(
             sizing
               ? { inlineSize: sizing.total }
@@ -941,6 +959,7 @@ const dataGrid = (
                               column: column.id,
                               direction: direction ? "descending" : "ascending"
                             };
+                      state.sourcePages.reset();
                       state.resetScroll();
                     }}
                   >
@@ -976,7 +995,7 @@ const dataGrid = (
                   ? `group:${entry.group.id}`
                   : `row:${entry.row.id}`,
               (entry, offset) => {
-                const rowIndex = start + offset + 2;
+                const rowIndex = rowOffset + start + offset + 2;
                 if (entry.kind === "group") {
                   return groupRow(entry, rowIndex, count, labels, state, view);
                 }
@@ -1071,7 +1090,7 @@ const dataGrid = (
     )}
     ${gridTreeHelp(tree, treeHelp, messages)}
     ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}
-    ${pasteControls}
+    ${pasteControls} ${pagination}
     <p class="stage-data-count" role="status">
       ${
         matched
@@ -1091,6 +1110,7 @@ export const tableView = (
 ) => {
   if (typeof node.dataGrid === "object" && "pivot" in node.dataGrid) {
     const state = view.dataGridState?.(node.id);
+    state?.sourcePages.reset();
     state?.cellRange.reset();
     state?.clipboard.reset();
     state?.paste.reset();

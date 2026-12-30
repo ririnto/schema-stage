@@ -75,8 +75,8 @@ const en = {
   "data-grid": [
     "table.dataGrid",
     "Explore dense records while keeping source identities intact.",
-    "Virtual scrolling, sorting, filtering, visibility, grouping and totals, pivot, tree, range selection, copy and paste preview, column resize, reorder and pinning.",
-    "Keyboard and pointer selection; controls for sorting, filtering, hierarchy and column layout.",
+    "Virtual scrolling, optional flat-source pagination, sorting, filtering, visibility, grouping and totals, pivot, tree, range selection, copy and paste preview, column resize, reorder and pinning.",
+    "Keyboard and pointer selection; controls for sorting, filtering, paging, hierarchy and column layout.",
     "Own source data, editing, permission-scoped clipboard and layout policies; handle row actions."
   ],
   chart: [
@@ -183,8 +183,8 @@ const ko: Record<keyof typeof en, Reference> = {
   "data-grid": [
     "table.dataGrid",
     "원본 레코드의 식별자를 유지하며 많은 데이터를 탐색합니다.",
-    "가상 스크롤, 정렬, 검색, 열 표시, 그룹 및 합계, 피벗, 트리, 범위 선택, 복사 및 붙여넣기 미리보기, 열 크기·순서·고정.",
-    "키보드와 포인터 선택, 정렬·검색·계층·열 구성 조작.",
+    "가상 스크롤, 일반 그리드의 선택적 페이지 구분, 정렬, 검색, 열 표시, 그룹 및 합계, 피벗, 트리, 범위 선택, 복사 및 붙여넣기 미리보기, 열 크기·순서·고정.",
+    "키보드와 포인터 선택, 정렬·검색·페이지·계층·열 구성 조작.",
     "원본 데이터, 편집, 권한 기반 클립보드 및 레이아웃 정책을 관리하고 행 동작을 처리합니다."
   ],
   chart: [

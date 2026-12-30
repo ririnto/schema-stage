@@ -1245,3 +1245,30 @@ it("uses the standard boolean const constraint for supplied values", () => {
     parseStageDocument({ ...view, data: { ...view.data, confirmed: false } })
   ).toThrow("Invalid data for confirmed");
 });
+
+describe("flat source grid page size", () => {
+  it.each([
+    { pageSize: 1 },
+    { pageSize: 250, columns: [{ id: "a" }], cellRange: true }
+  ])("accepts %j", (dataGrid) => {
+    const document = { ...base, layout: [{ ...table, dataGrid }] };
+    expect(validate(document)).toBe(true);
+    expect(parseStageDocument(document)).toEqual(document);
+    expect(renderStageMarkup({ document }, "page")).toContain("<table");
+  });
+  it.each([
+    { pageSize: 0 },
+    { pageSize: 251 },
+    { pageSize: 2.5 },
+    { pageSize: 20, tree: { column: "a" } },
+    { pageSize: 20, groupBy: { column: "a", summaries: [{ type: "count" }] } },
+    {
+      pageSize: 20,
+      pivot: { row: "a", column: "b", summary: { type: "count" } }
+    }
+  ])("rejects %j", (dataGrid) => {
+    const document = { ...base, layout: [{ ...table, dataGrid }] };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});

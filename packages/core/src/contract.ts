@@ -402,6 +402,15 @@ const leaf = z.discriminatedUnion("type", [
           }),
           z.strictObject({ cellRange: z.literal(true) }),
           z.strictObject({
+            pageSize: z
+              .int()
+              .min(1)
+              .max(250)
+              .describe("Rows per page for a flat source grid."),
+            columns: gridColumns.optional(),
+            cellRange: z.literal(true).optional()
+          }),
+          z.strictObject({
             tree: gridTree,
             columns: gridColumns.optional(),
             cellRange: z.literal(true).optional()
