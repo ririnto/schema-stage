@@ -59,6 +59,15 @@ const english = {
   pivotTotal: "Total",
   pivotEmpty: "No matching rows",
   pivotPrevious: "Previous columns",
+  gridPreviousPage: "Previous page",
+  gridNextPage: "Next page",
+  gridPage: (
+    page: string,
+    pages: string,
+    first: string,
+    last: string,
+    total: string
+  ) => `Page ${page} of ${pages} · Rows ${first}–${last} of ${total}`,
   pivotNext: "Next columns",
   pivotColumnPage: (first: string, last: string, total: string) =>
     `Columns ${first}–${last} of ${total}`,
@@ -157,6 +166,10 @@ const korean: SchemaStageMessages = {
   pivotTotal: "합계",
   pivotEmpty: "일치하는 행 없음",
   pivotPrevious: "이전 열",
+  gridPreviousPage: "이전 페이지",
+  gridNextPage: "다음 페이지",
+  gridPage: (page, pages, first, last, total) =>
+    `${page}/${pages} 페이지 · 전체 ${total}개 중 ${first}–${last}행`,
   pivotNext: "다음 열",
   pivotColumnPage: (first, last, total) =>
     `전체 ${total}개 열 중 ${first}–${last}열`,

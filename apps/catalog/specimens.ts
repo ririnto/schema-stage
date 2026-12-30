@@ -76,7 +76,20 @@ const table = example(records, "table", "with-rows");
 const shipments = shipmentDocument(locale);
 const shipmentRange = shipmentDocument(locale, { cellRange: true });
 const shipmentHierarchy = shipmentHierarchyDocument(locale);
-export const clipboardSpecimens = new Set([shipmentRange, shipmentHierarchy]);
+const paginatedShipments: StageDocument = {
+  ...shipmentRange,
+  id: "shipments-page",
+  layout: shipmentRange.layout.map((node) =>
+    node.type === "table"
+      ? { ...node, dataGrid: { pageSize: 20, cellRange: true } }
+      : node
+  )
+};
+export const clipboardSpecimens = new Set([
+  shipmentRange,
+  shipmentHierarchy,
+  paginatedShipments
+]);
 export const prioritizedShipments: StageDocument = {
   ...shipments,
   layout: shipments.layout.map((node) =>
@@ -241,6 +254,7 @@ export const specimens: CatalogSpecimen[] = [
       [messages.groupedShipments, shipmentDocument(locale, { grouped: true })],
       [messages.shipmentHierarchy, shipmentHierarchy],
       [messages.shipmentRange, shipmentRange],
+      [messages.paginatedShipments, paginatedShipments],
       [messages.pivotedShipments, shipmentPivotDocument(locale)],
       [messages.priorityColumns, prioritizedShipments],
       [messages.empty, shipmentDocument(locale, { rows: [] })]

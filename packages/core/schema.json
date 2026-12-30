@@ -963,6 +963,42 @@
                 {
                   "type": "object",
                   "properties": {
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 250,
+                      "description": "Rows per page for a flat source grid."
+                    },
+                    "columns": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/$defs/Identifier"
+                          },
+                          "minWidth": {
+                            "type": "integer",
+                            "minimum": 96,
+                            "maximum": 960
+                          }
+                        },
+                        "required": ["id"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "cellRange": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": ["pageSize"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
                     "tree": {
                       "type": "object",
                       "properties": {
