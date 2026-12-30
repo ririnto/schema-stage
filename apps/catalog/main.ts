@@ -16,6 +16,7 @@ import {
   shipmentDocument
 } from "../../examples/shipments.ts";
 import type { Shipment } from "../../examples/shipments.ts";
+import { composedForm, formGallery, formMessages } from "./form-specimens.ts";
 import { locale, messages } from "./locale.ts";
 import { componentReference } from "./reference.ts";
 import { loadSpatialSlots, spatialDocument } from "./spatial.ts";
@@ -47,6 +48,7 @@ const title = element("page-title");
 const overview = element("overview");
 const gallery = element("gallery");
 const specimen = element("specimen");
+const inspector = element("inspector");
 const preview = element("preview");
 const variants = document.querySelector("select");
 const stage = document.querySelector("schema-stage");
@@ -203,10 +205,42 @@ let shipmentView: GridViewState = {
 const shipmentPins = new Map<StageDocument, Map<string, readonly string[]>>();
 const shipmentOrders = new Map<StageDocument, Map<string, readonly string[]>>();
 
+const showFormComposition = (active: boolean) => {
+  inspector.querySelector("#form-composition")?.remove();
+  specimen.toggleAttribute("data-form-gallery", active);
+  if (!active) {
+    return;
+  }
+  const section = document.createElement("section");
+  section.id = "form-composition";
+  section.setAttribute("aria-labelledby", "form-composition-title");
+  const heading = document.createElement("h2");
+  heading.id = "form-composition-title";
+  heading.textContent = formMessages.composed;
+  const description = document.createElement("p");
+  description.textContent = formMessages.composedHint;
+  const liveForm = document.createElement("schema-stage");
+  liveForm.options = { document: composedForm, locale };
+  liveForm.addEventListener("stage-event", ({ detail }) => {
+    report(detail);
+  });
+  const schema = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = formMessages.composedSchema;
+  const pre = document.createElement("pre");
+  const code = document.createElement("code");
+  code.textContent = JSON.stringify(composedForm, null, 2);
+  pre.append(code);
+  schema.append(summary, pre);
+  section.append(heading, description, liveForm, schema);
+  inspector.prepend(section);
+};
+
 const show = (selected: (typeof specimens)[number]) => {
   const [, document] =
     selected.variants[variants.selectedIndex] ?? selected.variants[0];
   const options: SchemaStageOptions = { document, locale };
+  showFormComposition(document === formGallery);
   if (selected.id === "data-grid") {
     options.canExportGrid = (documentId, tableId) =>
       documentId === document.id && tableId === "outbound";
@@ -373,6 +407,7 @@ const navigate = () => {
     );
     show(selected);
   } else {
+    showFormComposition(false);
     stage.remove();
   }
 };
