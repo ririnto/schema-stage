@@ -82,9 +82,9 @@ const en = {
   "data-grid": [
     "table.dataGrid",
     "Explore dense records while keeping source identities intact.",
-    "Virtual scrolling, optional flat-source pagination, host-loaded versioned blocks, sorting, filtering, visibility, host-owned flat views, grouping and totals, pivot, tree, range selection, copy and paste preview, column resize, reorder and pinning.",
+    "Virtual scrolling, optional flat-source pagination, host-loaded versioned blocks, sorting, filtering, visibility, host-owned flat views, grouping and totals, pivot, tree, range selection, copy and paste preview, local XLSX export, column resize, reorder and pinning.",
     "Keyboard and pointer selection; controls for sorting, filtering, paging, hierarchy and column layout.",
-    "Own source data and remote queries, editing, permission-scoped clipboard, saved views, and layout policies; handle row actions."
+    "Own source data and remote queries, editing, permission-scoped clipboard and workbook export, saved views, and layout policies; handle row actions."
   ],
   chart: [
     "chart",
@@ -204,9 +204,9 @@ const ko: Record<keyof typeof en, Reference> = {
   "data-grid": [
     "table.dataGrid",
     "원본 레코드의 식별자를 유지하며 많은 데이터를 탐색합니다.",
-    "가상 스크롤, 일반 그리드의 선택적 페이지 구분, 호스트 버전 기반 블록, 정렬, 검색, 열 표시, 호스트 관리 보기, 그룹 및 합계, 피벗, 트리, 범위 선택, 복사 및 붙여넣기 미리보기, 열 크기·순서·고정.",
+    "가상 스크롤, 일반 그리드의 선택적 페이지 구분, 호스트 버전 기반 블록, 정렬, 검색, 열 표시, 호스트 관리 보기, 그룹 및 합계, 피벗, 트리, 범위 선택, 복사 및 붙여넣기 미리보기, 로컬 XLSX 내보내기, 열 크기·순서·고정.",
     "키보드와 포인터 선택, 정렬·검색·페이지·계층·열 구성 조작.",
-    "원본 데이터와 원격 질의, 편집, 권한 기반 클립보드, 저장된 보기 및 레이아웃 정책을 관리하고 행 동작을 처리합니다."
+    "원본 데이터와 원격 질의, 편집, 권한 기반 클립보드와 통합 문서 내보내기, 저장된 보기 및 레이아웃 정책을 관리하고 행 동작을 처리합니다."
   ],
   chart: [
     "chart",

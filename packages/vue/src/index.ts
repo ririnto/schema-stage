@@ -44,6 +44,9 @@ export const SchemaStage = defineComponent({
     canCopyGridRange: {
       type: null as PropType<SchemaStageOptions["canCopyGridRange"]> | null
     },
+    canExportGrid: {
+      type: null as PropType<SchemaStageOptions["canExportGrid"]> | null
+    },
     gridPaste: Object as PropType<SchemaStageOptions["gridPaste"]>,
     draft: Object as PropType<StageDraft>,
     columnSizing: Object as PropType<SchemaStageOptions["columnSizing"]>,
@@ -77,6 +80,7 @@ export const SchemaStage = defineComponent({
         messages,
         links,
         canCopyGridRange,
+        canExportGrid,
         gridPaste,
         columnSizing,
         columnPinning,
@@ -121,6 +125,7 @@ export const SchemaStage = defineComponent({
         messages,
         links,
         canCopyGridRange,
+        canExportGrid,
         gridPaste,
         columnSizing,
         columnPinning,

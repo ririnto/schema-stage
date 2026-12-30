@@ -94,6 +94,14 @@ const english = {
     "Use arrow keys to move and Shift with arrow keys to extend. You can also drag across cells.",
   gridRangeEmpty: "No cells selected",
   copySelection: "Copy selection",
+  exportGrid: (rows: number, formatted: string) =>
+    `Export ${formatted} ${rows === 1 ? "row" : "rows"} (.xlsx)`,
+  exportPending: "Preparing workbook…",
+  exportSucceeded: "Workbook download requested.",
+  exportFailed: "Could not create the workbook.",
+  exportInvalid: "The view contains unsupported text or numbers.",
+  exportTooLarge:
+    "The view exceeds the workbook limits. Filter the rows or hide columns.",
   pasteHelp: "Paste plain text from a focused grid cell.",
   pastePreview: "Paste preview",
   pasteRow: "Row",
@@ -210,6 +218,13 @@ const korean: SchemaStageMessages = {
     "방향키로 이동하고 Shift와 방향키로 범위를 확장하세요. 셀을 드래그할 수도 있습니다.",
   gridRangeEmpty: "선택된 셀이 없습니다",
   copySelection: "선택 범위 복사",
+  exportGrid: (_, formatted) => `${formatted}행 내보내기 (.xlsx)`,
+  exportPending: "통합 문서 준비 중…",
+  exportSucceeded: "통합 문서 다운로드를 요청했습니다.",
+  exportFailed: "통합 문서를 만들지 못했습니다.",
+  exportInvalid: "지원하지 않는 텍스트 또는 숫자가 있습니다.",
+  exportTooLarge:
+    "통합 문서 크기 한도를 초과했습니다. 행을 검색하거나 열을 숨기세요.",
   pasteHelp: "선택한 셀에서 일반 텍스트를 붙여넣으세요.",
   pastePreview: "붙여넣기 미리보기",
   pasteRow: "행",

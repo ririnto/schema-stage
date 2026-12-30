@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import { unzipSync, strFromU8 } from "fflate";
 import { version as reactVersion } from "react";
 import { version as vueVersion } from "vue";
 
@@ -233,6 +234,32 @@ for (const consumer of ["React", "Vue"]) {
     await host.getByRole("searchbox").fill("Held");
     await expect(grid.getByRole("gridcell", { selected: true })).toHaveCount(0);
     await expect(host.getByText("No cells selected")).toBeVisible();
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`downloads a permission-scoped workbook through the installed ${consumer} consumer`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} stock ranges` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const button = host.getByRole("button", { name: "Export 3 rows (.xlsx)" });
+    await expect(button).toBeVisible();
+    await host.getByRole("searchbox").fill("Held");
+    const pending = page.waitForEvent("download");
+    await host.getByRole("button", { name: "Export 1 row (.xlsx)" }).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe("counts.xlsx");
+    const files = unzipSync(readFileSync(await download.path()));
+    expect(strFromU8(files["xl/sharedStrings.xml"])).toContain("<t>Held</t>");
+    expect(strFromU8(files["xl/sharedStrings.xml"])).not.toContain(
+      "<t>Ready</t>"
+    );
+    expect(strFromU8(files["xl/worksheets/sheet1.xml"])).toContain(
+      '<c r="B2"><v>3</v></c>'
+    );
   });
 }
 

@@ -1,0 +1,87 @@
+import { resolveValue } from "@schema-stage/core";
+import type { StageDraft, StageNode } from "@schema-stage/core";
+
+type Grid = Extract<StageNode, { type: "table" }>;
+type Row = Grid["rows"][number];
+export type ExportColumn = Grid["columns"][number] & { index: number };
+type Cell = string | number | boolean | undefined;
+export type WorkbookRows = Cell[][];
+
+export const workbookCellLimit = 20_000;
+const workbookTextLimit = 1_000_000;
+const cellTextLimit = 32_767;
+
+const validText = (value: string) => {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (
+      (code < 32 && code !== 9 && code !== 10) ||
+      (code >= 0xd8_00 && code <= 0xdf_ff) ||
+      code === 0xff_fe ||
+      code === 0xff_ff
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+export const workbookRows = (
+  entries: readonly { kind: string; row?: Row }[],
+  columns: readonly ExportColumn[],
+  draft: StageDraft
+): { rows: WorkbookRows } | { error: "exportInvalid" | "exportTooLarge" } => {
+  if (
+    columns.length === 0 ||
+    (entries.length + 1) * columns.length > workbookCellLimit
+  ) {
+    return { error: "exportTooLarge" };
+  }
+  const rows: WorkbookRows = [columns.map(({ label }) => label)];
+  for (const entry of entries) {
+    if (entry.kind !== "row" || !entry.row) {
+      return { error: "exportInvalid" };
+    }
+    const { row } = entry;
+    rows.push(
+      columns.map(({ index }) => resolveValue(draft, row.cells[index].value))
+    );
+  }
+  let total = 0;
+  for (const row of rows) {
+    for (const cell of row) {
+      if (typeof cell === "string") {
+        total += cell.length;
+        if (cell.length > cellTextLimit || total > workbookTextLimit) {
+          return { error: "exportTooLarge" };
+        }
+        if (!validText(cell)) {
+          return { error: "exportInvalid" };
+        }
+      } else if (typeof cell === "number" && !Number.isFinite(cell)) {
+        return { error: "exportInvalid" };
+      }
+    }
+  }
+  return { rows };
+};
+
+export const writeWorkbook = async (rows: WorkbookRows) => {
+  const { default: write } =
+    await import("write-excel-file/universal-single-thread");
+  const sheet = rows.map((row) =>
+    row.map((value) => {
+      if (value === undefined || value === "") {
+        return null;
+      }
+      if (typeof value === "string") {
+        return { type: String, value, format: "@" };
+      }
+      if (typeof value === "number") {
+        return { type: Number, value };
+      }
+      return { type: Boolean, value };
+    })
+  );
+  return await write(sheet).toBlob();
+};

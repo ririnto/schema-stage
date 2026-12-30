@@ -23,6 +23,7 @@ import {
   defaultGridColumnWidth,
   gridColumnWidth
 } from "./grid-column-resize.js";
+import { GridExport } from "./grid-export.js";
 import {
   gridPageControls,
   pageOffset,
@@ -182,6 +183,7 @@ export class DataGridState {
   viewportWidth = 0;
   readonly cellRange: CellRange;
   readonly clipboard: GridClipboard;
+  readonly exporter: GridExport;
   readonly paste: GridPaste;
   readonly columnResize: ColumnResize;
   readonly columnOrder: ColumnOrder;
@@ -225,6 +227,7 @@ export class DataGridState {
     this.blocks = new GridBlocks(refresh);
     this.cellRange = new CellRange(refresh, this.#revealRow);
     this.clipboard = new GridClipboard(refresh);
+    this.exporter = new GridExport(refresh);
     this.paste = new GridPaste(refresh);
     this.columnResize = new ColumnResize(refresh);
     this.columnOrder = new ColumnOrder(refresh);
@@ -344,6 +347,13 @@ export class DataGridState {
     }
   }
 
+  resetSelection() {
+    this.cellRange.reset();
+    this.clipboard.reset();
+    this.exporter.reset();
+    this.paste.reset();
+  }
+
   syncBlocks(block?: GridBlockView) {
     const remote = block !== undefined;
     if (remote !== this.remote) {
@@ -353,9 +363,7 @@ export class DataGridState {
       this.sourcePages.reset();
     }
     if (remote !== this.remote || block?.identity !== this.#blockIdentity) {
-      this.cellRange.reset();
-      this.clipboard.reset();
-      this.paste.reset();
+      this.resetSelection();
       this.tree.update();
       this.resetScroll();
     }
@@ -1067,6 +1075,7 @@ const gridSource = (node: Grid, state: DataGridState, view: TableView) => {
     rowView,
     tree,
     entries,
+    allEntries,
     rowOffset,
     pagination,
     rowCount: (block ? (block.page?.total ?? 0) : allEntries.length) + 1,
@@ -1086,6 +1095,7 @@ const dataGrid = (
     rowView,
     tree,
     entries,
+    allEntries,
     rowOffset,
     pagination,
     rowCount,
@@ -1115,6 +1125,10 @@ const dataGrid = (
   const count = visible.length + Number(node.actionsLabel !== undefined);
   const { range, selection, copy, shortcuts, pasteHandler, pasteControls } =
     gridRange(node, state, entries, visible, window, view);
+  const exportControl =
+    block || tree || grouping
+      ? state.exporter.reset()
+      : state.exporter.render(node, allEntries, visible, view);
   const help = `${id}-cell-range-help`;
   const treeHelp = `${id}-tree-help`;
   const describedBy = [tree && treeHelp, range && help]
@@ -1312,7 +1326,7 @@ const dataGrid = (
     )}
     ${gridTreeHelp(tree, treeHelp, messages)}
     ${gridRangeFooter(help, selection, locale)} ${copy?.controls ?? nothing}
-    ${pasteControls} ${pagination}
+    ${pasteControls} ${exportControl} ${pagination}
     <div class="stage-data-count">${footer}</div>
   </section>`;
 };
@@ -1330,9 +1344,7 @@ export const tableView = (
     state?.syncBlocks();
     state?.syncView(node);
     state?.sourcePages.reset();
-    state?.cellRange.reset();
-    state?.clipboard.reset();
-    state?.paste.reset();
+    state?.resetSelection();
     state?.columnResize.reconcile();
     state?.columnOrder.update();
     state?.tree.update();

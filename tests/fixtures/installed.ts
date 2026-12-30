@@ -351,6 +351,7 @@ const ReactConsumer = () => {
           : undefined,
       document,
       canCopyGridRange: copyStock,
+      canExportGrid: copyStock,
       gridPaste: stockPaste(react.output),
       gridView: stockView(view, setView, react.output),
       columnPinning: stockPinning(pins, setPins, react.output),
@@ -418,6 +419,7 @@ const app = createApp({
       {
         document: vueDocument.value,
         canCopyGridRange: copyStock,
+        canExportGrid: copyStock,
         gridPaste: stockPaste(vue.output),
         gridBlocks: stockBlocks,
         timelineRange: timeRange(
