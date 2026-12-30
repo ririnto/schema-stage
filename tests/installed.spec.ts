@@ -129,7 +129,8 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="dom-topology">Select DOM topology</button>
       <button type="button" id="vue-topology">Select Vue topology</button>
       <button type="button" id="vue-timeline">Select Vue timeline interval</button>
-      <button type="button" id="vue-blocks">Select Vue source blocks</button>`);
+      <button type="button" id="vue-blocks">Select Vue source blocks</button>
+      <button type="button" id="vue-heatmap">Select Vue heatmap</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.addStyleTag({ content: stylesheet });
@@ -565,5 +566,37 @@ for (const consumer of ["React", "Vue"]) {
     await expect(
       host.getByRole("searchbox", { name: "Filter rows" })
     ).toHaveCount(0);
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`accepts heatmap cell identity through installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} heatmap` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const grid = host.getByRole("grid", { name: "Availability" });
+    const zero = grid.getByRole("button", {
+      name: "North, First, 0 %, Measured"
+    });
+    const missing = grid.getByRole("button", {
+      name: "North, Second, Missing"
+    });
+    await expect(zero.locator("..")).toHaveAttribute("aria-selected", "true");
+    await zero.focus();
+    await zero.press("ArrowRight");
+    await expect(missing).toBeFocused();
+    await missing.press("Enter");
+    await expect(host.locator("output")).toHaveText(
+      '{"type":"select","event":"inspect-reading","cell":"missing","source":"availability"}'
+    );
+    await expect(missing.locator("..")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(zero.locator("..")).toHaveAttribute("aria-selected", "false");
+    await expect(grid.locator('button[tabindex="0"]')).toHaveCount(1);
   });
 }

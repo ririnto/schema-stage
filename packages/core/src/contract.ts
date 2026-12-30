@@ -307,7 +307,51 @@ const group = z.strictObject({
       "Present the group as a host-controlled contextual nonmodal popover."
     )
 });
+const heatmapIdentity = {
+  id: identifier,
+  column: identifier,
+  selected: z.boolean().optional(),
+  disabled: z.boolean().optional()
+};
+const heatmapCell = z.discriminatedUnion("state", [
+  z.strictObject({
+    ...heatmapIdentity,
+    state: z.enum(["measured", "stale"]),
+    value: z.number()
+  }),
+  z.strictObject({
+    ...heatmapIdentity,
+    state: z.enum(["missing", "paused", "error"])
+  })
+]);
+const heatmap = z
+  .strictObject({
+    ...common,
+    type: z.literal("heatmap"),
+    title: label,
+    event: identifier.optional(),
+    unit: label,
+    range: z.strictObject({ minimum: z.number(), maximum: z.number() }),
+    columns: z
+      .array(z.strictObject({ id: identifier, label }))
+      .min(1)
+      .max(64),
+    rows: z
+      .array(
+        z.strictObject({
+          id: identifier,
+          label,
+          cells: z.array(heatmapCell).min(1).max(64)
+        })
+      )
+      .max(32)
+  })
+  .describe(
+    "Show explicitly supplied measurements and unavailable states on a rectangular matrix."
+  );
+
 const leaf = z.discriminatedUnion("type", [
+  heatmap,
   z
     .strictObject({
       ...common,
