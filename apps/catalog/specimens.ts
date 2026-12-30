@@ -191,6 +191,51 @@ export const specimens: CatalogSpecimen[] = [
     ]
   },
   {
+    id: "progress",
+    label: messages.progress,
+    variants: [
+      [
+        messages.progressDeterminate,
+        view("progress", [], {
+          type: "progress",
+          id: "upload",
+          label: messages.progressUpload,
+          value: 42,
+          annotation: messages.progressBytes
+        })
+      ],
+      [
+        messages.progressIndeterminate,
+        view("progress", [], {
+          type: "progress",
+          id: "upload",
+          label: messages.progressUpload,
+          annotation: messages.progressWaiting
+        })
+      ],
+      [
+        messages.progressBounds,
+        view(
+          "progress-bounds",
+          [],
+          {
+            type: "progress",
+            id: "start",
+            label: messages.progressStarting,
+            value: 0
+          },
+          {
+            type: "progress",
+            id: "done",
+            label: messages.progressComplete,
+            value: 100,
+            tone: "positive"
+          }
+        )
+      ]
+    ]
+  },
+  {
     id: "link",
     label: messages.link,
     variants: [

@@ -244,6 +244,37 @@
   flex: none;
 }
 
+.stage-progress {
+  display: grid;
+  align-content: start;
+  gap: var(--stage-space-3);
+}
+
+.stage-progress-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--stage-space-3);
+  font-size: 0.875rem;
+}
+
+.stage-progress-label label {
+  font-weight: 650;
+}
+
+.stage-progress progress {
+  inline-size: 100%;
+  accent-color: var(--stage-accent);
+}
+
+.stage-progress[data-tone] progress {
+  accent-color: var(--stage-tone);
+}
+
+.stage-progress small {
+  color: var(--stage-muted);
+}
+
 .stage-metric,
 .stage-grid,
 .stage-chart,

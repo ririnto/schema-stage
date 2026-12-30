@@ -123,6 +123,27 @@ export const status = (node: NodeOf<"status">) =>
     >${node.label}</span
   >`;
 
+export const progress = (
+  node: NodeOf<"progress">,
+  id: string,
+  { messages, number }: Locale
+) =>
+  html`<div class="stage-progress" data-tone=${attribute(node.tone)}>
+    <div class="stage-progress-label">
+      <label for=${id}>${node.label}</label>
+      <span aria-hidden="true"
+        >${node.value === undefined ? messages.progressIndeterminate : messages.progressPercent(number(node.value))}</span
+      >
+    </div>
+    <progress
+      id=${id}
+      max="100"
+      value=${node.value ?? nothing}
+      aria-describedby=${node.annotation === undefined ? nothing : `${id}-annotation`}
+    ></progress>
+    ${node.annotation === undefined ? nothing : html`<small id=${`${id}-annotation`}>${node.annotation}</small>`}
+  </div>`;
+
 export const metric = (
   node: NodeOf<"metric">,
   draft: StageDraft,

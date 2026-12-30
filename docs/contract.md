@@ -413,3 +413,7 @@ A source grid with cell-range navigation may accept native plain-text paste when
 ### Flat source grid pagination
 
 Set `dataGrid` to an object with `pageSize` from 1 to 250 to page a flat source grid after filtering and sorting. Optional `columns` and `cellRange: true` remain available. The renderer keeps the existing unpaginated virtual scrolling as the default. Page navigation preserves source row IDs and absolute accessible row positions in the current filtered and sorted result. Only the current page participates in keyboard range selection, copy, or paste; page changes invalidate previous-page targets. Filtering, sorting, or changing the page size returns to the first page. Document replacement clamps the page to the new result bounds. Page size cannot be combined with a hierarchical, grouped, or pivot view.
+
+### Progress
+
+Use a `progress` node with a plain `label` and optional `annotation` to convey task completion. Set a finite numeric `value` from 0 to 100, or omit it when the completion percentage is unknown. A value of zero is a determinate reading, not an unknown state. The renderer uses native accessible progress semantics and locale-formatted percentage text, and an optional semantic tone provides visual emphasis. Keep the label and node ID stable as the host updates the document. Progress is non-interactive and emits no events; use a separate status or alert node if users need a completion announcement.

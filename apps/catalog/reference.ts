@@ -37,6 +37,13 @@ const en = {
     "Live regions convey changes without requiring focus.",
     "Keep IDs and accessible names stable; choose urgency thoughtfully."
   ],
+  progress: [
+    "progress",
+    "Show the completion of an ongoing task.",
+    "Determinate percentage from zero to 100, indeterminate state, semantic tone and annotation.",
+    "Native accessible progressbar with no focus or action. An unknown percentage does not imply zero.",
+    "Supply truthful progress and update the document; use a status announcement if completion needs to be announced."
+  ],
   link: [
     "link",
     "Navigate to a host-approved destination.",
@@ -144,6 +151,13 @@ const ko: Record<keyof typeof en, Reference> = {
     "정적 상태, 일반 알림, 긴급 경고, 의미 색상.",
     "라이브 영역이 초점 이동 없이 변경을 전달합니다.",
     "ID와 접근 가능한 이름을 유지하고 알림의 긴급도를 선택합니다."
+  ],
+  progress: [
+    "progress",
+    "진행 중인 작업의 완료 정도를 표시합니다.",
+    "0~100% 진행률, 진행률 미정, 의미 색상, 보조 설명.",
+    "기본 접근 가능한 진행률 표시이며 초점 이동이나 동작이 없습니다. 미정 상태는 0%와 구분합니다.",
+    "실제 진행률로 문서를 갱신하고 완료 알림이 필요하면 상태 알림을 사용합니다."
   ],
   link: [
     "link",

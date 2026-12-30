@@ -1272,3 +1272,36 @@ describe("flat source grid page size", () => {
     expect(() => parseStageDocument(document)).toThrow(TypeError);
   });
 });
+
+describe("progress node", () => {
+  it.each([0, 42.5, 100, undefined])(
+    "accepts progress %s and renders native markup",
+    (value) => {
+      const node = {
+        type: "progress",
+        id: "upload",
+        label: "Upload",
+        ...(value === undefined ? {} : { value }),
+        annotation: "Archive"
+      };
+      const document = { ...base, layout: [node] };
+      expect(validate(document)).toBe(true);
+      expect(parseStageDocument(document)).toEqual(document);
+      const markup = renderStageMarkup({ document }, "preview");
+      expect(markup).toContain("<progress");
+      expect(markup).toContain('max="100"');
+      const nativeValue = /<progress[^>]*\svalue="(?<value>[^"]*)"/u.exec(
+        markup
+      )?.groups?.value;
+      expect(nativeValue).toBe(value === undefined ? undefined : String(value));
+    }
+  );
+  it.each([-1, 101, "42", null, {}])("rejects invalid progress %j", (value) => {
+    const document = {
+      ...base,
+      layout: [{ type: "progress", id: "upload", label: "Upload", value }]
+    };
+    expect(validate(document)).toBe(false);
+    expect(() => parseStageDocument(document)).toThrow(TypeError);
+  });
+});

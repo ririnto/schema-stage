@@ -329,6 +329,21 @@ const leaf = z.discriminatedUnion("type", [
   z
     .strictObject({
       ...common,
+      type: z.literal("progress"),
+      label,
+      value: z
+        .number()
+        .min(0)
+        .max(100)
+        .optional()
+        .describe("Completion percent; omit for indeterminate progress."),
+      annotation: label.optional(),
+      tone: tone.optional()
+    })
+    .describe("Represent determinate or indeterminate task progress."),
+  z
+    .strictObject({
+      ...common,
       type: z.literal("link"),
       label,
       destination: identifier

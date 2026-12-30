@@ -643,6 +643,39 @@
             },
             "type": {
               "type": "string",
+              "const": "progress"
+            },
+            "label": {
+              "$ref": "#/$defs/Label"
+            },
+            "value": {
+              "description": "Completion percent; omit for indeterminate progress.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "annotation": {
+              "$ref": "#/$defs/Label"
+            },
+            "tone": {
+              "$ref": "#/$defs/Tone"
+            }
+          },
+          "required": ["id", "type", "label"],
+          "additionalProperties": false,
+          "description": "Represent determinate or indeterminate task progress."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Identifier"
+            },
+            "when": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": {
+              "type": "string",
               "const": "link"
             },
             "label": {

@@ -1,4 +1,6 @@
 const english = {
+  progressIndeterminate: "In progress",
+  progressPercent: (value: string) => `${value}%`,
   invalidDocument: "Unable to display this document.",
   required: "This field is required.",
   confirm: "Check this box to confirm.",
@@ -110,6 +112,8 @@ const english = {
 export type SchemaStageMessages = typeof english;
 
 const korean: SchemaStageMessages = {
+  progressIndeterminate: "진행 중",
+  progressPercent: (value) => `${value}%`,
   invalidDocument: "이 문서를 표시할 수 없습니다.",
   required: "필수 항목입니다.",
   confirm: "확인란에 체크하세요.",
