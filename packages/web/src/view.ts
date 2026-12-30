@@ -26,6 +26,7 @@ import type {
 } from "./index.js";
 import type { stageLocale } from "./locale.js";
 import { modalGroup } from "./modal-group.js";
+import { popoverGroup } from "./popover-group.js";
 import {
   button,
   chart,
@@ -54,6 +55,7 @@ export interface View {
   links: StageLinks | undefined;
   origin: string;
   active: Element | null;
+  current: () => boolean;
   changeDraft: (draft: StageDraft) => void;
   emit: (event: StageEvent) => Promise<void>;
   dataGridState?: (id: string) => DataGridState;
@@ -83,13 +85,56 @@ const nodes = (items: StageNode[], view: View) =>
     (node) => viewNode(node, view)
   );
 
-const groupView = (node: Extract<StageNode, { type: "group" }>, view: View) => {
-  const content = html`<div
-    class="stage-group-content"
-    data-columns=${node.columns ?? 1}
-  >
+type Group = Extract<StageNode, { type: "group" }>;
+
+const groupContent = (node: Group, view: View) =>
+  html`<div class="stage-group-content" data-columns=${node.columns ?? 1}>
     ${nodes(node.children, view)}
   </div>`;
+
+const popoverContent = (node: Group, view: View) => {
+  const current = () => node.popover?.open === true && view.current();
+  return node.popover?.open === true
+    ? groupContent(node, {
+        ...view,
+        current,
+        emit: async (event) => {
+          if (current()) {
+            await view.emit(event);
+          }
+        },
+        changeDraft: (draft) => {
+          if (current()) {
+            view.changeDraft(draft);
+          }
+        },
+        changeTimeline: (id, cursor) => {
+          if (current()) {
+            view.changeTimeline(id, cursor);
+          }
+        },
+        changeMode: (mode) => {
+          if (current()) {
+            view.changeMode(mode);
+          }
+        }
+      })
+    : html``;
+};
+
+const groupView = (node: Group, view: View) => {
+  if (node.popover) {
+    return popoverGroup(
+      node,
+      `${view.prefix}-${node.id}`,
+      popoverContent(node, view),
+      view.current,
+      (event) => {
+        view.emit(event).catch(reportError);
+      }
+    );
+  }
+  const content = groupContent(node, view);
   if (node.dialog) {
     return modalGroup(node, `${view.prefix}-${node.id}`, content, (event) => {
       view.emit(event).catch(reportError);

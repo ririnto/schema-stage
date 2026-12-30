@@ -295,7 +295,17 @@ const group = z.strictObject({
       close: z.strictObject({ label, event: identifier })
     })
     .optional()
-    .describe("Present the group as a host-controlled modal dialog.")
+    .describe("Present the group as a host-controlled modal dialog."),
+  popover: z
+    .strictObject({
+      open: z.boolean().describe("Host-owned nonmodal open state."),
+      trigger: z.strictObject({ label, event: identifier }),
+      close: z.strictObject({ label, event: identifier })
+    })
+    .optional()
+    .describe(
+      "Present the group as a host-controlled contextual nonmodal popover."
+    )
 });
 const leaf = z.discriminatedUnion("type", [
   z
@@ -631,6 +641,26 @@ const node: z.ZodType<StageNode> = z
               type: "object",
               properties: { dialog: {}, disclosure: {} },
               required: ["dialog", "disclosure"]
+            },
+            {
+              type: "object",
+              properties: { popover: {}, title: {} },
+              required: ["popover"],
+              not: {
+                type: "object",
+                properties: { title: {} },
+                required: ["title"]
+              }
+            },
+            {
+              type: "object",
+              properties: { popover: {}, disclosure: {} },
+              required: ["popover", "disclosure"]
+            },
+            {
+              type: "object",
+              properties: { popover: {}, dialog: {} },
+              required: ["popover", "dialog"]
             }
           ]
         }

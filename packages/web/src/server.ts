@@ -84,6 +84,7 @@ export const renderStageMarkup = (
   const mode = findTheme(parsed.layout)?.default ?? "system";
   const view: View = {
     active: null,
+    current: () => false,
     draft: draft ? reconcileDraft(draft, parsed) : createDraft(parsed),
     locale,
     links,

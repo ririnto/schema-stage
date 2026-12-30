@@ -409,9 +409,36 @@ const handleModal = (detail: StageEvent) => {
   source.textContent = JSON.stringify(next, null, 2);
   return true;
 };
+const handlePopover = (detail: StageEvent) => {
+  if (
+    detail.type !== "action" ||
+    (detail.event !== "open-popover" && detail.event !== "close-popover")
+  ) {
+    return false;
+  }
+  const document = parseStageDocument(stage.options.document);
+  if (document.id !== "popover-group") {
+    return false;
+  }
+  const next = {
+    ...document,
+    layout: document.layout.map((node) =>
+      node.type === "group" && node.id === "popover-details" && node.popover
+        ? {
+            ...node,
+            popover: { ...node.popover, open: detail.event === "open-popover" }
+          }
+        : node
+    )
+  };
+  stage.options = { ...stage.options, document: next };
+  source.textContent = JSON.stringify(next, null, 2);
+  return true;
+};
+
 stage.addEventListener("stage-event", ({ detail }) => {
   report(detail);
-  if (handleModal(detail)) {
+  if (handleModal(detail) || handlePopover(detail)) {
     return;
   }
   if (detail.type !== "row" || detail.event !== "inspect-shipment") {

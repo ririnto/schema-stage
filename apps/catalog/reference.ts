@@ -19,9 +19,9 @@ const en = {
   group: [
     "group",
     "Arrange related nodes in a responsive section.",
-    "Title, description, one to four columns, collapsed or expanded disclosure, host-owned modal, conditional visibility.",
-    "Native summary toggles by pointer or keyboard; modal focus and close requests use native dialog semantics.",
-    "Choose content hierarchy and condition; own modal open state and close acceptance."
+    "Title, description, one to four columns, collapsed or expanded disclosure, host-owned modal or nonmodal contextual popover, conditional visibility.",
+    "Native summary toggles by pointer or keyboard; modal focus and close requests use native dialog semantics; popover supports nonmodal contextual actions and dismissal requests.",
+    "Choose content hierarchy and condition; own overlay open state and dismissal acceptance."
   ],
   metric: [
     "metric",
@@ -141,9 +141,9 @@ const ko: Record<keyof typeof en, Reference> = {
   group: [
     "group",
     "관련 노드를 반응형 섹션으로 구성합니다.",
-    "제목, 설명, 1~4열, 접기·펼치기, 호스트 제어 모달, 조건부 표시.",
-    "키보드와 포인터로 기본 펼침 영역을 조작하고, 모달은 기본 대화상자 초점 및 닫기 요청을 사용합니다.",
-    "콘텐츠 계층과 조건을 결정하고 모달 열림 상태 및 닫기 수락을 관리합니다."
+    "제목, 설명, 1~4열, 접기·펼치기, 호스트 제어 모달 또는 비모달 문맥 팝오버, 조건부 표시.",
+    "키보드와 포인터로 기본 펼침 영역을 조작하고, 모달은 기본 대화상자 초점 및 닫기 요청을 사용하고 팝오버는 비모달 문맥 동작 및 닫기 요청을 제공합니다.",
+    "콘텐츠 계층과 조건을 결정하고 오버레이 열림 상태 및 닫기 수락을 관리합니다."
   ],
   metric: [
     "metric",

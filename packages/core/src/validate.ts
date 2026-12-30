@@ -165,6 +165,7 @@ const checkLayout = (document: StageDocument) => {
   const dependencies = new Set<string>();
   let hasTheme = false;
   let hasOpenDialog = false;
+  let hasOpenPopover = false;
 
   const binding = (ref: string) => {
     const name = propertyName(ref);
@@ -313,7 +314,25 @@ const checkLayout = (document: StageDocument) => {
     node: Extract<StageNode, { type: "group" }>,
     withinDialog: boolean
   ) => {
-    const { dialog } = node;
+    const { dialog, popover } = node;
+    if (popover) {
+      requireValid(!withinDialog, "Nested popover groups are not supported.");
+      requireValid(node.title !== undefined, "A popover group needs a title.");
+      requireValid(
+        !dialog && !node.disclosure,
+        "A popover cannot also be a dialog or disclosure."
+      );
+      checkEvent(popover.trigger.event);
+      checkEvent(popover.close.event);
+      if (popover.open) {
+        requireValid(
+          !hasOpenDialog && !hasOpenPopover,
+          "Only one overlay group can be open."
+        );
+        hasOpenPopover = true;
+      }
+      return true;
+    }
     if (!dialog) {
       return withinDialog;
     }
@@ -326,6 +345,7 @@ const checkLayout = (document: StageDocument) => {
     checkEvent(dialog.close.event);
     if (dialog.open) {
       requireValid(!hasOpenDialog, "Only one modal group can be open.");
+      requireValid(!hasOpenPopover, "Only one overlay group can be open.");
       hasOpenDialog = true;
     }
     return true;
