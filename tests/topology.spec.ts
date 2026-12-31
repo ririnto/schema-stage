@@ -12,8 +12,10 @@ test("explores three explicit topology depths and inspects distinct connection e
   await expect(nodes.getByRole("row")).toHaveCount(3);
   await expect(edges.getByRole("row")).toHaveCount(5);
   const observed = edges.getByRole("button", {
-    name: "North site → South site · Observed"
+    name: "Inspect: North site → South site · Observed"
   });
+  await expect(observed).toHaveAccessibleName(/^Inspect: .+ · Observed$/u);
+  await expect(observed).toHaveText("Inspect");
   await observed.press("Enter");
   await expect(observed).toBeFocused();
   await expect(observed).toHaveAttribute("aria-pressed", "true");
@@ -22,12 +24,16 @@ test("explores three explicit topology depths and inspects distinct connection e
   await expect(evidence).not.toContainText("route-a");
   await expect(callback).toContainText('"kind": "observed"');
   await edges
-    .getByRole("button", { name: "North site → South site · Configured" })
+    .getByRole("button", {
+      name: "Inspect: North site → South site · Configured"
+    })
     .press("Space");
   await expect(evidence).toContainText("route-a");
   await expect(evidence).not.toContainText("sample-a");
   await edges
-    .getByRole("button", { name: "North site → North site · Observed" })
+    .getByRole("button", {
+      name: "Inspect: North site → North site · Observed"
+    })
     .press("Enter");
   await expect(evidence).toContainText("local-sample");
   const more = page.getByRole("button", { name: "More detail" });
@@ -48,7 +54,9 @@ test("explores three explicit topology depths and inspects distinct connection e
     nodes.getByRole("button", { name: "North site" })
   ).toHaveAttribute("aria-pressed", "true");
   await expect(
-    edges.getByRole("button", { name: "Sensor A → Collector · Observed" })
+    edges.getByRole("button", {
+      name: "Inspect: Sensor A → Collector · Observed"
+    })
   ).toBeVisible();
   await page.getByRole("button", { name: "Less detail" }).press("Enter");
   await expect(page.getByText("Detail level 1 of 2")).toBeVisible();
@@ -94,7 +102,7 @@ test.describe("localized narrow topology", () => {
     ).toBeVisible();
     await page
       .getByRole("table", { name: "방향 연결" })
-      .getByRole("button", { name: "북쪽 현장 → 남쪽 현장 · 관측됨" })
+      .getByRole("button", { name: "확인: 북쪽 현장 → 남쪽 현장 · 관측됨" })
       .press("Enter");
     await expect(page.getByRole("region", { name: "선택 증거" })).toContainText(
       "sample-a"
@@ -142,13 +150,15 @@ test("selects actual graph nodes and directed arrows with the same native eviden
   });
   await page.mouse.click(point.x, point.y);
   await expect(
-    edges.getByRole("button", { name: "North site → South site · Observed" })
+    edges.getByRole("button", {
+      name: "Inspect: North site → South site · Observed"
+    })
   ).toHaveAttribute("aria-pressed", "true");
   await expect(observed.locator("..")).toHaveAttribute("data-selected", "true");
   await expect(evidence).toContainText("sample-b");
   await expect(evidence).not.toContainText("route-a");
   const configured = edges.getByRole("button", {
-    name: "North site → South site · Configured"
+    name: "Inspect: North site → South site · Configured"
   });
   await configured.press("Enter");
   await expect(configured).toBeFocused();
@@ -272,14 +282,14 @@ for (const { theme, locale, width, tableName, edgeName } of [
     locale: "en-US",
     width: 1536,
     tableName: "Directed connections",
-    edgeName: "North site → South site · Observed"
+    edgeName: "Inspect: North site → South site · Observed"
   },
   {
     theme: "dark",
     locale: "ko-KR",
     width: 390,
     tableName: "방향 연결",
-    edgeName: "북쪽 현장 → 남쪽 현장 · 관측됨"
+    edgeName: "확인: 북쪽 현장 → 남쪽 현장 · 관측됨"
   }
 ] as const) {
   test.describe(`Topology button contrast and fit in ${theme} mode`, () => {
@@ -416,19 +426,19 @@ test("makes overlapping hierarchy spans separately pointer-selectable", async ({
     "root",
     "group",
     "root-group",
-    "North site → Sensor group · Configured"
+    "Inspect: North site → Sensor group · Configured"
   );
   await clickEdge(
     "root",
     "sensor",
     "root-sensor",
-    "North site → Sensor A · Configured"
+    "Inspect: North site → Sensor A · Configured"
   );
   await clickEdge(
     "group",
     "sensor",
     "group-sensor",
-    "Sensor group → Sensor A · Configured"
+    "Inspect: Sensor group → Sensor A · Configured"
   );
   await page.screenshot({
     path: info.outputPath("topology-graph-layered.png"),
