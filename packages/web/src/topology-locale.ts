@@ -1,5 +1,7 @@
 const english = {
   graph: "Directed graph",
+  fit: "Fit graph",
+  tables: "Graph as tables",
   accelerationUnavailable:
     "Accelerated rendering is unavailable. Use the graph or complete tables.",
   zoomIn: "Zoom in",
@@ -41,6 +43,8 @@ export type TopologyTableMessages = typeof english;
 
 const korean: TopologyTableMessages = {
   graph: "방향 그래프",
+  fit: "그래프 맞춤",
+  tables: "그래프 표로 보기",
   accelerationUnavailable:
     "가속 렌더링을 사용할 수 없습니다. 기본 그래프 또는 전체 표를 이용하세요.",
   zoomIn: "확대",

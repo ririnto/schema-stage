@@ -2182,6 +2182,7 @@ schema-stage[hidden] {
 }
 
 .stage-topology-graph-scroll {
+  container-type: inline-size;
   max-block-size: min(72dvh, 42rem);
   overflow: auto;
   border: 1px solid var(--stage-line);
@@ -2201,6 +2202,25 @@ schema-stage[hidden] {
   font: inherit;
 }
 
+.stage-topology-visual[data-external] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage-topology-disclosure {
+  min-inline-size: 0;
+}
+
+.stage-topology-disclosure summary {
+  min-block-size: var(--stage-target);
+  align-content: center;
+  cursor: pointer;
+}
+
+.stage-topology-graph-scroll svg[data-fit] {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
 .stage-topology-graph-node {
   cursor: pointer;
 }
@@ -2216,6 +2236,21 @@ schema-stage[hidden] {
   font-weight: 650;
   font-size: 13px;
   pointer-events: none;
+}
+
+.stage-topology-graph-node .stage-topology-brief {
+  display: none;
+}
+
+@container (max-width: 30rem) {
+  .stage-topology-graph-node .stage-topology-brief {
+    display: block;
+    font-size: 22px;
+  }
+
+  .stage-topology-graph-node .stage-topology-brief ~ text {
+    display: none;
+  }
 }
 
 .stage-topology-graph-node .stage-topology-node-members {

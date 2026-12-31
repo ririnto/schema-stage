@@ -1,3 +1,4 @@
+import type { ProjectedTopologyEdge } from "@schema-stage/core";
 import { html, nothing, svg } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
@@ -10,6 +11,9 @@ import type { TopologySelectionIdentity } from "./topology-table.js";
 
 export interface TopologyGraphContext {
   markerId: string;
+  fit: boolean;
+  toggleFit: () => void;
+  connection: (edge: ProjectedTopologyEdge) => string;
   number: ReturnType<typeof stageLocale>["number"];
   messages: TopologyTableMessages;
   label: (id: string) => string;
@@ -23,7 +27,7 @@ export const topologyGraphMarker = () => {
   return `stage-topology-arrow-${graphs}`;
 };
 
-export const shortLabel = (value: string) => {
+export const shortLabel = (value: string, limit = 16) => {
   const characters = Array.from(
     new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value),
     ({ segment }) => segment
@@ -32,7 +36,7 @@ export const shortLabel = (value: string) => {
   let preview = "";
   for (const character of characters) {
     width += /^[\u0020-\u007E]$/u.test(character) ? 1 : 2;
-    if (width > 16) {
+    if (width > limit) {
       return `${preview}…`;
     }
     preview += character;
@@ -53,8 +57,18 @@ export const topologyGraphPreview = (
   const isSelected = (type: TopologySelectionIdentity["type"], id: string) =>
     identity?.type === type && identity.id === id;
   const native = layout
-    ? svg`
+    ? html`<div class="stage-topology-tools">
+          <button
+            type="button"
+            aria-pressed=${String(context.fit)}
+            @click=${context.toggleFit}
+          >
+            ${messages.fit}
+          </button>
+        </div>
+        ${svg`
       <svg
+        data-fit=${context.fit ? "" : nothing}
         width=${layout.width}
         height=${layout.height}
         viewBox=${`0 0 ${layout.width} ${layout.height}`}
@@ -76,7 +90,7 @@ export const topologyGraphPreview = (
           ({ edge, path }) => svg`
           <g class="stage-topology-edge" data-kind=${edge.kind}
             data-selected=${isSelected("edge", edge.id) ? "true" : nothing}>
-            <title>${messages.connection(label(edge.source), label(edge.target), messages[edge.kind])}</title>
+            <title>${context.connection(edge)}</title>
             <path class="stage-topology-edge-line" d=${svgPath(path)}
               marker-end=${`url(#${markerId}-${isSelected("edge", edge.id) ? "selected" : edge.kind})`}></path>
             <path class="stage-topology-edge-hit" data-graph-edge=${edge.id} d=${svgPath(path)}
@@ -98,12 +112,13 @@ export const topologyGraphPreview = (
             }}>
             <title>${label(node.id)} · ${messages.members}: ${number(node.members.length)}</title>
             <rect x=${-nodeWidth / 2} y=${-nodeHeight / 2} width=${nodeWidth} height=${nodeHeight} rx="8"></rect>
+            ${context.fit ? svg`<text class="stage-topology-brief" text-anchor="middle" y="7">${shortLabel(label(node.id), 9)}</text>` : nothing}
             <text text-anchor="middle" y="-4">${shortLabel(label(node.id))}</text>
             <text text-anchor="middle" y="14" class="stage-topology-node-members">${number(node.members.length)} · ${messages.members}</text>
           </g>
         `
         )}
-      </svg>`
+      </svg>`}`
     : html`<p role="status">${messages.graphLimit}</p>`;
   return html`<figure class="stage-topology-graph">
     <figcaption>

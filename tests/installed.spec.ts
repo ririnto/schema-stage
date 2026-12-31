@@ -786,3 +786,53 @@ for (const consumer of ["React", "Vue"]) {
     await expect(point).toHaveAttribute("aria-pressed", "true");
   });
 }
+
+test("fits a flat React graph and keeps edge focus after host selection", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 420, height: 800 });
+  await page.getByRole("button", { name: "Show compact graph" }).click();
+  const host = page.getByRole("region", { name: "React consumer" });
+  const graph = host.getByRole("region", { name: "Directed graph" });
+  await expect(host.getByRole("button", { name: "More detail" })).toHaveCount(
+    0
+  );
+  await expect(
+    host.getByRole("region", { name: "Selection evidence" })
+  ).toHaveCount(0);
+  const fit = graph.getByRole("button", { name: "Fit graph" });
+  const overflow = async () =>
+    await graph.evaluate((el) => el.scrollWidth - el.clientWidth);
+  await expect(fit).toBeVisible();
+  expect(await overflow()).toBe(0);
+  const labels = await graph.locator("svg text:visible").evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      text: node.textContent,
+      height: node.getBoundingClientRect().height
+    }))
+  );
+  expect(labels.map(({ text }) => text)).toEqual([
+    "Intake",
+    "Storage",
+    "Dispatch"
+  ]);
+  for (const { height } of labels) {
+    expect(height).toBeGreaterThanOrEqual(12);
+  }
+  await fit.press("Space");
+  expect(await overflow()).toBeGreaterThan(0);
+  await fit.click();
+  expect(await overflow()).toBe(0);
+  await host.getByText("Graph as tables").press("Enter");
+  const route = host.getByRole("button", { name: "Intake → Storage · Route" });
+  await route.press("Enter");
+  await expect(route).toBeFocused();
+  await expect(
+    host.getByRole("button", { name: "Storage", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(host.locator("output")).toHaveText("stock");
+  await host
+    .getByRole("button", { name: "Intake → Storage · Movement" })
+    .press("Enter");
+  await expect(host.locator("output")).toHaveText("sample");
+});

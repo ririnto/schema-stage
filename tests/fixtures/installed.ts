@@ -2,7 +2,11 @@ import { createDraft, parseStageDocument } from "@schema-stage/core";
 import type { StageDocument, StageEvent } from "@schema-stage/core";
 import { SchemaStage as ReactStage } from "@schema-stage/react";
 import { SchemaStage as VueStage } from "@schema-stage/vue";
-import { defineSchemaStage, topologyGraph } from "@schema-stage/web";
+import {
+  defineSchemaStage,
+  mountTopologyGraph,
+  topologyGraph
+} from "@schema-stage/web";
 import type {
   GridBlockSource,
   GridViewChange,
@@ -429,7 +433,46 @@ const ReactTopology = () => {
   return createElement("div", { ref: attach });
 };
 
+const CompactTopology = () => {
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    if (!node) {
+      return;
+    }
+    const controller = mountTopologyGraph(node, {
+      compact: true,
+      title: "Stock movements",
+      state: {
+        status: "ready",
+        data: {
+          nodes: [
+            { id: "a", label: "Intake" },
+            { id: "b", label: "Storage" },
+            { id: "c", label: "Dispatch" }
+          ],
+          edges: [
+            { id: "stock", source: "a", target: "b", kind: "configured" },
+            { id: "sample", source: "a", target: "b", kind: "observed" }
+          ]
+        }
+      },
+      relationLabel: ({ members }) =>
+        members.includes("stock") ? "Route" : "Movement",
+      onChange: ({ selection }) => {
+        if (selection?.type === "edge") {
+          react.output.value = selection.edge.members.join(",");
+          controller.setSelection({ type: "node", id: selection.edge.target });
+        } else {
+          react.output.value = "node";
+        }
+      }
+    });
+    return controller.dispose;
+  }, []);
+  return createElement("div", { ref: attach });
+};
+
 const ReactConsumer = () => {
+  const [compact, setCompact] = useState(false);
   const [document, setDocument] = useState(stageDocument);
   const [hardwareAcceleration, setHardwareAcceleration] = useState<boolean>();
   const [interval, setInterval] = useState<TimelineRange>(initialRange);
@@ -472,10 +515,22 @@ const ReactConsumer = () => {
       {
         type: "button",
         onClick: () => {
+          setCompact(false);
           setDocument(topologyDocument);
         }
       },
       "Select React topology"
+    ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setCompact(true);
+          setDocument(topologyDocument);
+        }
+      },
+      "Show compact graph"
     ),
     createElement(
       "button",
@@ -535,7 +590,12 @@ const ReactConsumer = () => {
         document.id === topologyDocument.id
           ? {
               documentId: topologyDocument.id,
-              content: new Map([["network", createElement(ReactTopology)]])
+              content: new Map([
+                [
+                  "network",
+                  createElement(compact ? CompactTopology : ReactTopology)
+                ]
+              ])
             }
           : undefined,
       document,
