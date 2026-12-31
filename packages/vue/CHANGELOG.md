@@ -1,5 +1,13 @@
 # @schema-stage/vue
 
+## 0.24.0
+
+### Patch Changes
+
+- Updated dependencies [91cd7cf]
+  - @schema-stage/core@0.24.0
+  - @schema-stage/web@0.24.0
+
 ## 0.23.1
 
 ### Patch Changes
