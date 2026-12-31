@@ -2363,10 +2363,9 @@ schema-stage[hidden] {
 }
 
 .stage-scatter-y-ticks {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-block: 20px;
+  display: grid;
+  align-items: center;
+  justify-items: end;
   font-size: 0.875rem;
   color: var(--stage-muted);
 }
@@ -2376,20 +2375,17 @@ schema-stage[hidden] {
 }
 
 .stage-scatter-x-ticks {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  justify-items: center;
   grid-column: 2;
   margin-inline: 30px;
   color: var(--stage-muted);
   font-size: 0.875rem;
 }
 
-.stage-scatter-x-ticks > :first-child {
-  translate: -50%;
-}
-
-.stage-scatter-x-ticks > :last-child {
-  translate: 50%;
+.stage-scatter-y-ticks > span,
+.stage-scatter-x-ticks > span {
+  grid-area: 1 / 1;
 }
 
 .stage-scatter-gridline {
