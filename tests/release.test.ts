@@ -159,7 +159,9 @@ beforeEach(() => {
 });
 
 it("preflights a fresh release without publishing", async () => {
-  await expect(preflightRelease(archives, run)).resolves.toBe(prior);
+  await expect(preflightRelease(archives, run)).resolves.toEqual(
+    Object.fromEntries(tags)
+  );
   expect(writes()).toHaveLength(0);
 });
 
@@ -169,8 +171,21 @@ it.each([
   [version, version, version, version, prior]
 ])("accepts either parallel sibling on a retry", async (...values) => {
   snapshot(...values);
-  await expect(preflightRelease(archives, retry)).resolves.toBe(prior);
+  await expect(preflightRelease(archives, retry)).resolves.toEqual(
+    Object.fromEntries(tags)
+  );
   expect(writes()).toHaveLength(0);
+});
+
+it("resumes a newer release after an earlier partial publication with exact per-package priors", async () => {
+  snapshot("0.2.0", "0.2.0", "0.2.0", "0.2.0", prior);
+  await expect(preflightRelease(archives, run)).resolves.toEqual(
+    Object.fromEntries(tags)
+  );
+  await expect(publishPackage(archives, core.name, "0.2.0", run)).resolves.toBe(
+    "0.2.0"
+  );
+  expect(writes()).toHaveLength(1);
 });
 
 it("rejects pre-existing versions before the tag or on the first attempt", async () => {
@@ -187,16 +202,11 @@ it.each([
   [version, prior, version],
   [version, version, prior, prior, version],
   [prior, prior, "0.2.0"]
-])(
-  "rejects inconsistent prior versions or invalid dependency order",
-  async (...values) => {
-    snapshot(...values);
-    await expect(preflightRelease(archives, retry)).rejects.toThrow(
-      /order|Inconsistent/u
-    );
-    expect(writes()).toHaveLength(0);
-  }
-);
+])("rejects newer dependents than their prerequisites", async (...values) => {
+  snapshot(...values);
+  await expect(preflightRelease(archives, retry)).rejects.toThrow(/order/u);
+  expect(writes()).toHaveLength(0);
+});
 
 it("publishes either sibling independently before the CLI", async () => {
   snapshot(version, version, prior, prior, prior);

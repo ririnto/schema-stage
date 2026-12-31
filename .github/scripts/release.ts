@@ -16,7 +16,7 @@ import { verifyProvenance } from "./provenance.ts";
 import type { Run } from "./provenance.ts";
 import { confirmTags, publication } from "./registry.ts";
 
-const checkRef = (sha: string) => {
+export const checkRef = (sha: string, requireHead = false) => {
   const tag = `refs/tags/v${version}`;
   strictEqual(process.env.GITHUB_REF, tag);
   strictEqual(
@@ -39,15 +39,19 @@ const checkRef = (sha: string) => {
       })
   );
   strictEqual(
-    refs.get("refs/heads/main"),
-    sha,
-    "Release must match the current main commit"
-  );
-  strictEqual(
     refs.get(`${tag}^{}`) ?? refs.get(tag),
     sha,
     "Release tag does not match checkout"
   );
+  if (refs.get("refs/heads/main") !== sha) {
+    ok(!requireHead, "Release must start at the current main commit");
+    execFileSync("git", ["fetch", "--no-tags", "origin", "refs/heads/main"], {
+      stdio: "pipe"
+    });
+    execFileSync("git", ["merge-base", "--is-ancestor", sha, "FETCH_HEAD"], {
+      stdio: "pipe"
+    });
+  }
 };
 
 const stages = [
@@ -83,19 +87,18 @@ export const preflightRelease = async (archives: Archive[], run?: Run) => {
     )
   );
   const existing = archives.filter(({ name }) => latest.get(name) === version);
-  const prior = archives
-    .filter(({ name }) => latest.get(name) !== version)
-    .map(({ name }) => latest.get(name));
-  ok(new Set(prior).size <= 1, "Inconsistent prior versions");
   for (const [index, stage] of stages.entries()) {
-    if (stage.some((name) => latest.get(name) === version)) {
-      ok(
-        stages
-          .slice(0, index)
-          .flat()
-          .every((name) => latest.get(name) === version),
-        "Packages are out of release order"
-      );
+    for (const name of stage) {
+      const observed = latest.get(name);
+      ok(observed !== undefined);
+      for (const prerequisite of stages.slice(0, index).flat()) {
+        const required = latest.get(prerequisite);
+        ok(required !== undefined);
+        ok(
+          required.localeCompare(observed, "en", { numeric: true }) >= 0,
+          "Packages are out of release order"
+        );
+      }
     }
   }
   if (existing.length) {
@@ -112,7 +115,7 @@ export const preflightRelease = async (archives: Archive[], run?: Run) => {
   if (run) {
     checkRef(run.sha);
   }
-  return prior[0] ?? version;
+  return Object.fromEntries(latest);
 };
 
 export const publishPackage = async (
@@ -237,14 +240,19 @@ if (import.meta.main) {
         /^[1-9]\d*$/u.test(id)
     );
     ok(Number.isSafeInteger(attempt) && attempt > 0);
-    checkRef(sha);
+    checkRef(sha, mode === "check" && attempt === 1);
     const run = { id, sha, attempt };
     switch (mode) {
       case "check": {
         break;
       }
       case "preflight": {
-        outputVersion(await preflightRelease(checkedArchives(), run));
+        const path = process.env.GITHUB_OUTPUT;
+        ok(path !== undefined && path.length > 0);
+        appendFileSync(
+          path,
+          `prior=${JSON.stringify(await preflightRelease(checkedArchives(), run))}\n`
+        );
         break;
       }
       case "publish": {
