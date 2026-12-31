@@ -111,7 +111,10 @@ export const shipmentOptions = (
 ): Partial<SchemaStageOptions> => {
   const authorize = (documentId: string, tableId: string) =>
     documentId === document.id && tableId === "outbound";
-  const options: Partial<SchemaStageOptions> = { canExportGrid: authorize };
+  const options: Partial<SchemaStageOptions> = {
+    canExportGrid: authorize,
+    canExportGridCsv: authorize
+  };
   const clipboardEnabled = clipboardSpecimens.has(document);
   if (document === blockShipments) {
     options.gridBlocks = {

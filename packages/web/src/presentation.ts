@@ -291,6 +291,7 @@ export const rowAction = (
 export interface TableView {
   canCopyGridRange?: (tableId: string) => boolean;
   canExportGrid?: (tableId: string) => boolean;
+  canExportGridCsv?: (tableId: string) => boolean;
   gridPaste?: GridPasteView;
   columnSizing?: GridColumnSizingView;
   columnPinning?: GridColumnPinning;

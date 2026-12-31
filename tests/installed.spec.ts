@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import { parse } from "csv-parse/sync";
 import { unzipSync, strFromU8 } from "fflate";
 import { version as reactVersion } from "react";
 import { version as vueVersion } from "vue";
@@ -276,6 +277,13 @@ for (const consumer of ["React", "Vue"]) {
     expect(strFromU8(files["xl/worksheets/sheet1.xml"])).toContain(
       '<c r="B2"><v>3</v></c>'
     );
+    const csvPending = page.waitForEvent("download");
+    await host.getByRole("button", { name: "Export 1 row (.csv)" }).click();
+    const csv = await csvPending;
+    expect(csv.suggestedFilename()).toBe("counts.csv");
+    const rows = parse(readFileSync(await csv.path()));
+    expect(rows).toHaveLength(2);
+    expect(rows[1]?.slice(0, 2)).toEqual(["Held", "3"]);
   });
 }
 

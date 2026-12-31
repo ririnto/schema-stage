@@ -1,8 +1,8 @@
 import type { StageNode } from "@schema-stage/core";
 import { html, nothing } from "lit-html";
 
-import { workbookRows, writeWorkbook } from "./grid-xlsx.js";
-import type { ExportColumn } from "./grid-xlsx.js";
+import { gridExportRows, writeCsv, writeWorkbook } from "./grid-export-data.js";
+import type { ExportColumn, GridExportFormat } from "./grid-export-data.js";
 import type { TableView } from "./presentation.js";
 
 type Grid = Extract<StageNode, { type: "table" }>;
@@ -11,6 +11,9 @@ interface Entry {
   row?: Grid["rows"][number];
 }
 type Feedback =
+  | "exportCsvPending"
+  | "exportCsvSucceeded"
+  | "exportCsvFailed"
   | "exportPending"
   | "exportSucceeded"
   | "exportFailed"
@@ -19,7 +22,7 @@ type Feedback =
 
 export class GridExport {
   #scope?: { entries: readonly Entry[]; columns: string };
-  #authorize?: () => boolean;
+  #authorize?: (format: GridExportFormat) => boolean;
   #generation = 0;
   #feedback?: Feedback;
   #pending = false;
@@ -37,8 +40,10 @@ export class GridExport {
     return nothing;
   }
 
-  #allowed(generation: number) {
-    return this.#generation === generation && this.#authorize?.() === true;
+  #allowed(generation: number, format: GridExportFormat) {
+    return (
+      this.#generation === generation && this.#authorize?.(format) === true
+    );
   }
 
   #finish(generation: number, feedback?: Feedback) {
@@ -55,50 +60,55 @@ export class GridExport {
     entries: readonly Entry[],
     columns: readonly ExportColumn[],
     view: TableView,
-    generation: number
+    generation: number,
+    format: GridExportFormat
   ) {
     if (
       !event.isTrusted ||
       this.#pending ||
       !(event.currentTarget instanceof HTMLElement) ||
-      !this.#allowed(generation)
+      !this.#allowed(generation, format)
     ) {
       return;
     }
     const { ownerDocument } = event.currentTarget;
-    const snapshot = workbookRows(entries, columns, view.draft);
+    const csv = format === "csv";
+    const failed = csv ? "exportCsvFailed" : "exportFailed";
+    const snapshot = gridExportRows(entries, columns, view.draft, format);
     if ("error" in snapshot) {
       this.#finish(generation, snapshot.error);
       return;
     }
     this.#pending = true;
-    this.#feedback = "exportPending";
+    this.#feedback = csv ? "exportCsvPending" : "exportPending";
     this.#refresh();
     try {
-      const blob = await writeWorkbook(snapshot.rows);
-      if (!this.#allowed(generation)) {
+      const blob = await (csv
+        ? writeCsv(snapshot.rows)
+        : writeWorkbook(snapshot.rows));
+      if (!this.#allowed(generation, format)) {
         this.#finish(generation);
         return;
       }
       const window = ownerDocument.defaultView;
       if (!window) {
-        this.#finish(generation, "exportFailed");
+        this.#finish(generation, failed);
         return;
       }
       const url = window.URL.createObjectURL(blob);
       try {
         const link = ownerDocument.createElement("a");
         link.href = url;
-        link.download = `${node.id}.xlsx`;
+        link.download = `${node.id}.${format}`;
         link.click();
       } finally {
         window.setTimeout(() => {
           window.URL.revokeObjectURL(url);
         }, 1000);
       }
-      this.#finish(generation, "exportSucceeded");
+      this.#finish(generation, csv ? "exportCsvSucceeded" : "exportSucceeded");
     } catch {
-      this.#finish(generation, "exportFailed");
+      this.#finish(generation, failed);
     }
   }
 
@@ -108,7 +118,12 @@ export class GridExport {
     columns: readonly ExportColumn[],
     view: TableView
   ) {
-    if (view.canExportGrid?.(node.id) !== true) {
+    const authorize = (format: GridExportFormat) =>
+      (format === "csv" ? view.canExportGridCsv : view.canExportGrid)?.(
+        node.id
+      ) === true;
+    const formats = (["xlsx", "csv"] as const).filter(authorize);
+    if (formats.length === 0) {
       this.reset();
       return nothing;
     }
@@ -117,19 +132,30 @@ export class GridExport {
       this.reset();
       this.#scope = { entries, columns: columnKey };
     }
-    this.#authorize = () => view.canExportGrid?.(node.id) === true;
+    this.#authorize = authorize;
     const generation = this.#generation;
     const { messages, number } = view.locale;
     return html`<div class="stage-data-copy">
-      <button
-        type="button"
-        aria-disabled=${this.#pending}
-        @click=${async (event: Event) => {
-          await this.#export(event, node, entries, columns, view, generation);
-        }}
-      >
-        ${messages.exportGrid(entries.length, number(entries.length))}
-      </button>
+      ${formats.map(
+        (format) =>
+          html`<button
+            type="button"
+            aria-disabled=${this.#pending}
+            @click=${async (event: Event) => {
+              await this.#export(
+                event,
+                node,
+                entries,
+                columns,
+                view,
+                generation,
+                format
+              );
+            }}
+          >
+            ${(format === "csv" ? messages.exportGridCsv : messages.exportGrid)(entries.length, number(entries.length))}
+          </button>`
+      )}
       <span role="status"
         >${this.#feedback ? messages[this.#feedback] : nothing}</span
       >

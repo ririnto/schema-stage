@@ -5,17 +5,21 @@ type Grid = Extract<StageNode, { type: "table" }>;
 type Row = Grid["rows"][number];
 export type ExportColumn = Grid["columns"][number] & { index: number };
 type Cell = string | number | boolean | undefined;
-export type WorkbookRows = Cell[][];
+export type GridExportRows = Cell[][];
+export type GridExportFormat = "xlsx" | "csv";
 
-export const workbookCellLimit = 20_000;
-const workbookTextLimit = 1_000_000;
+export const gridExportCellLimit = 20_000;
+const gridExportTextLimit = 1_000_000;
 const cellTextLimit = 32_767;
 
-const validText = (value: string) => {
+const validText = (value: string, format: GridExportFormat) => {
   for (const char of value) {
     const code = char.codePointAt(0) ?? 0;
     if (
-      (code < 32 && code !== 9 && code !== 10) ||
+      (code < 32 &&
+        code !== 9 &&
+        code !== 10 &&
+        !(format === "csv" && code === 13)) ||
       (code >= 0xd8_00 && code <= 0xdf_ff) ||
       code === 0xff_fe ||
       code === 0xff_ff
@@ -26,18 +30,19 @@ const validText = (value: string) => {
   return true;
 };
 
-export const workbookRows = (
+export const gridExportRows = (
   entries: readonly { kind: string; row?: Row }[],
   columns: readonly ExportColumn[],
-  draft: StageDraft
-): { rows: WorkbookRows } | { error: "exportInvalid" | "exportTooLarge" } => {
+  draft: StageDraft,
+  format: GridExportFormat = "xlsx"
+): { rows: GridExportRows } | { error: "exportInvalid" | "exportTooLarge" } => {
   if (
     columns.length === 0 ||
-    (entries.length + 1) * columns.length > workbookCellLimit
+    (entries.length + 1) * columns.length > gridExportCellLimit
   ) {
     return { error: "exportTooLarge" };
   }
-  const rows: WorkbookRows = [columns.map(({ label }) => label)];
+  const rows: GridExportRows = [columns.map(({ label }) => label)];
   for (const entry of entries) {
     if (entry.kind !== "row" || !entry.row) {
       return { error: "exportInvalid" };
@@ -52,10 +57,10 @@ export const workbookRows = (
     for (const cell of row) {
       if (typeof cell === "string") {
         total += cell.length;
-        if (cell.length > cellTextLimit || total > workbookTextLimit) {
+        if (cell.length > cellTextLimit || total > gridExportTextLimit) {
           return { error: "exportTooLarge" };
         }
-        if (!validText(cell)) {
+        if (!validText(cell, format)) {
           return { error: "exportInvalid" };
         }
       } else if (typeof cell === "number" && !Number.isFinite(cell)) {
@@ -66,7 +71,7 @@ export const workbookRows = (
   return { rows };
 };
 
-export const writeWorkbook = async (rows: WorkbookRows) => {
+export const writeWorkbook = async (rows: GridExportRows) => {
   const { default: write } =
     await import("write-excel-file/universal-single-thread");
   const sheet = rows.map((row) =>
@@ -85,3 +90,21 @@ export const writeWorkbook = async (rows: WorkbookRows) => {
   );
   return await write(sheet).toBlob();
 };
+
+const formulaPrefix = /^(?:[\t\r\n]|[\s\uFEFF]*[=+\-@＝＋－＠])/u;
+
+const csvCell = (value: Cell) => {
+  if (typeof value !== "string") {
+    return value === undefined ? "" : String(value);
+  }
+  const text = formulaPrefix.test(value) ? `'${value}` : value;
+  return `"${text.replaceAll('"', '""')}"`;
+};
+
+export const writeCsv = (rows: GridExportRows) =>
+  new Blob(
+    [rows.map((row) => row.map(csvCell).join(",")).join("\r\n"), "\r\n"],
+    {
+      type: "text/csv;charset=utf-8"
+    }
+  );
