@@ -78,30 +78,31 @@ const copySelection = (
   return null;
 };
 
-const mountTopology = (
-  {
-    title,
-    locale,
-    messages: overrides,
-    state,
-    initialDepth = 0,
-    initialSelection,
-    onChange
-  }: TopologyTableOptions,
-  graphPreview: boolean,
-  accelerated = false
-): StageSlotMount => {
-  const project =
-    state.status === "ready" ? prepareTopology(state.data) : undefined;
-  const initial = project?.(initialDepth);
-
-  return (container) => {
+const mountTopology =
+  (
+    {
+      title,
+      locale,
+      messages: overrides,
+      state: initialState,
+      initialDepth = 0,
+      initialSelection,
+      onChange
+    }: TopologyTableOptions,
+    graphPreview: boolean,
+    accelerated = false
+  ) =>
+  (container: HTMLElement): TopologyController => {
+    let state = initialState;
+    let project =
+      state.status === "ready" ? prepareTopology(state.data) : undefined;
+    let projection = project?.(initialDepth);
+    let currentDepth = projection?.depth ?? initialDepth;
     const language = stageLocale(
       locale ?? container.ownerDocument.defaultView?.navigator.language
     );
     const messages = topologyMessages(language.lang, overrides);
     const { number } = language;
-    let projection = initial;
     const layoutFor = (current: TopologyProjection) => {
       const native = layoutTopologyGraph(current);
       return {
@@ -121,14 +122,10 @@ const mountTopology = (
       if (!connected) {
         return;
       }
-      identity = next;
+      const current = projection ? selected(projection, next) : null;
+      identity = current === null ? undefined : next;
       show();
-      if (projection) {
-        onChange?.({
-          depth: projection.depth,
-          selection: copySelection(selected(projection, identity))
-        });
-      }
+      onChange?.({ depth: currentDepth, selection: copySelection(current) });
     };
 
     const depth = (step: number) => {
@@ -140,8 +137,9 @@ const mountTopology = (
         return;
       }
       projection = project(next);
+      currentDepth = projection.depth;
       layout = graphPreview ? layoutFor(projection) : undefined;
-      change(selected(projection, identity) ? identity : undefined);
+      change(identity);
     };
 
     const pressed = (type: TopologySelectionIdentity["type"], id: string) =>
@@ -351,19 +349,60 @@ const mountTopology = (
       identity = undefined;
     }
     show();
-    return () => {
-      connected = false;
-      render(nothing, container);
+    return {
+      update: (next) => {
+        if (!connected) {
+          return;
+        }
+        state = next;
+        project = undefined;
+        projection = undefined;
+        layout = undefined;
+        try {
+          if (state.status === "ready") {
+            project = prepareTopology(state.data);
+            projection = project(currentDepth);
+            currentDepth = projection.depth;
+            layout = graphPreview ? layoutFor(projection) : undefined;
+          }
+        } catch (error) {
+          state = { status: "error" };
+          project = undefined;
+          projection = undefined;
+          layout = undefined;
+          change();
+          throw error;
+        }
+        change(identity);
+      },
+      dispose: () => {
+        connected = false;
+        render(nothing, container);
+      }
     };
   };
-};
 
-export const topologyTable = (options: TopologyTableOptions): StageSlotMount =>
-  mountTopology(options, false);
+export interface TopologyController {
+  update: (state: TopologyTableOptions["state"]) => void;
+  dispose: () => void;
+}
+
+export const topologyTable =
+  (options: TopologyTableOptions): StageSlotMount =>
+  (container) =>
+    mountTopology(options, false)(container).dispose;
 
 export interface TopologyGraphOptions extends TopologyTableOptions {
   accelerated?: boolean;
 }
 
-export const topologyGraph = (options: TopologyGraphOptions): StageSlotMount =>
-  mountTopology(options, true, options.accelerated);
+export const mountTopologyGraph = (
+  container: HTMLElement,
+  options: TopologyGraphOptions
+): TopologyController =>
+  mountTopology(options, true, options.accelerated)(container);
+
+export const topologyGraph =
+  (options: TopologyGraphOptions): StageSlotMount =>
+  (container) =>
+    mountTopologyGraph(container, options).dispose;
