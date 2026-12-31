@@ -1,6 +1,6 @@
 {
   "name": "@schema-stage/vue",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "description": "Vue adapter for the native Schema Stage renderer.",
   "repository": {
     "type": "git",

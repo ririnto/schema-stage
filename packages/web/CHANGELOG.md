@@ -1,5 +1,12 @@
 # @schema-stage/web
 
+## 0.19.1
+
+### Patch Changes
+
+- 41b13c8: Render numeric scatter axis midpoints aligned with the same projection used by observations. Keep exact axis endpoints and avoid duplicate tick labels in narrow numeric domains in both native and accelerated views.
+- @schema-stage/core@0.19.1
+
 ## 0.19.0
 
 ### Minor Changes
