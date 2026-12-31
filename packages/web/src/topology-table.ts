@@ -10,6 +10,8 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { stageLocale } from "./locale.js";
 import type { StageSlotMount } from "./slot.js";
+import { createAcceleratedPreview } from "./topology-accelerated.js";
+import { layoutTopologyGraph } from "./topology-geometry.js";
 import { topologyGraphMarker, topologyGraphPreview } from "./topology-graph.js";
 import { topologyMessages } from "./topology-locale.js";
 import type { TopologyTableMessages } from "./topology-locale.js";
@@ -86,7 +88,8 @@ const mountTopology = (
     initialSelection,
     onChange
   }: TopologyTableOptions,
-  graphPreview: boolean
+  graphPreview: boolean,
+  accelerated = false
 ): StageSlotMount => {
   const project =
     state.status === "ready" ? prepareTopology(state.data) : undefined;
@@ -99,6 +102,9 @@ const mountTopology = (
     const messages = topologyMessages(language.lang, overrides);
     const { number } = language;
     let projection = initial;
+    let layout =
+      graphPreview && projection ? layoutTopologyGraph(projection) : undefined;
+    const preview = accelerated ? createAcceleratedPreview() : undefined;
     let identity = initialSelection;
     let connected = true;
     const markerId = topologyGraphMarker();
@@ -126,6 +132,7 @@ const mountTopology = (
         return;
       }
       projection = project(next);
+      layout = graphPreview ? layoutTopologyGraph(projection) : undefined;
       change(selected(projection, identity) ? identity : undefined);
     };
 
@@ -198,7 +205,7 @@ const mountTopology = (
         ${
           graphPreview
             ? html`<div class="stage-topology-visual">
-                ${topologyGraphPreview(current, { markerId, number, messages, label, identity, change })}
+                ${topologyGraphPreview(layout, { markerId, number, messages, label, identity, change }, preview)}
                 ${evidence}
               </div>`
             : nothing
@@ -346,5 +353,9 @@ const mountTopology = (
 export const topologyTable = (options: TopologyTableOptions): StageSlotMount =>
   mountTopology(options, false);
 
-export const topologyGraph = (options: TopologyTableOptions): StageSlotMount =>
-  mountTopology(options, true);
+export interface TopologyGraphOptions extends TopologyTableOptions {
+  accelerated?: boolean;
+}
+
+export const topologyGraph = (options: TopologyGraphOptions): StageSlotMount =>
+  mountTopology(options, true, options.accelerated);

@@ -2,6 +2,7 @@ import type { StageDocument, TopologyData } from "@schema-stage/core";
 import { topologyGraph, topologyTable } from "@schema-stage/web";
 import type {
   SchemaStageOptions,
+  TopologyGraphOptions,
   TopologyTableOptions,
   TopologyViewChange
 } from "@schema-stage/web";
@@ -52,7 +53,12 @@ const graph: TopologyData = {
   ]
 };
 
-const states: readonly [string, TopologyTableOptions["state"], boolean][] = [
+const states: readonly [
+  string,
+  TopologyTableOptions["state"],
+  boolean,
+  boolean?
+][] = [
   [messages.relationships, { status: "ready", data: graph }, true],
   [messages.topologyTableOnly, { status: "ready", data: graph }, false],
   [
@@ -105,15 +111,22 @@ const states: readonly [string, TopologyTableOptions["state"], boolean][] = [
   ],
   [messages.empty, { status: "ready", data: { nodes: [], edges: [] } }, true],
   [messages.loading, { status: "loading" }, true],
-  [messages.failed, { status: "error" }, true]
+  [messages.failed, { status: "error" }, true],
+  [messages.topologyAccelerated, { status: "ready", data: graph }, true, true]
 ];
 
 const slot = "relationships";
 const documents = states.map(
   (
-    [label, state, preview],
+    [label, state, preview, accelerated],
     index
-  ): [string, StageDocument, TopologyTableOptions["state"], boolean] => [
+  ): [
+    string,
+    StageDocument,
+    TopologyTableOptions["state"],
+    boolean,
+    boolean?
+  ] => [
     label,
     {
       id: `topology-${index}`,
@@ -129,7 +142,8 @@ const documents = states.map(
       layout: [{ type: "slot", id: slot, fallback: messages.relationships }]
     },
     state,
-    preview
+    preview,
+    accelerated
   ]
 );
 
@@ -151,19 +165,17 @@ export const topologySlots = (
   if (!specimen) {
     return undefined;
   }
-  const mount = specimen[3] ? topologyGraph : topologyTable;
+  const options: TopologyGraphOptions = {
+    title: messages.relationships,
+    locale,
+    state: specimen[2],
+    accelerated: specimen[4],
+    onChange
+  };
   return {
     documentId: document.id,
     content: new Map([
-      [
-        slot,
-        mount({
-          title: messages.relationships,
-          locale,
-          state: specimen[2],
-          onChange
-        })
-      ]
+      [slot, specimen[3] ? topologyGraph(options) : topologyTable(options)]
     ])
   };
 };

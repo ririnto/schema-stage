@@ -58,6 +58,7 @@ jobs:
             test-results/**/scatter-*.png
             test-results/**/heatmap-*.png
             test-results/**/topology-graph-*.png
+            test-results/**/topology-three-*.png
           if-no-files-found: error
 
   formal:

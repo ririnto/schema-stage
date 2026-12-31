@@ -10,7 +10,7 @@ const horizontalStep = 240;
 const verticalStep = 190;
 const margin = 100;
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
@@ -19,12 +19,21 @@ interface GraphNode extends Point {
   node: ProjectedTopologyNode;
 }
 
-interface GraphEdge {
-  edge: ProjectedTopologyEdge;
-  path: string;
+export type PathSegment =
+  | { type: "line"; to: Point }
+  | { type: "cubic"; first: Point; second: Point; to: Point };
+
+export interface GraphPath {
+  from: Point;
+  segments: PathSegment[];
 }
 
-interface GraphLayout {
+interface GraphEdge {
+  edge: ProjectedTopologyEdge;
+  path: GraphPath;
+}
+
+export interface GraphLayout {
   width: number;
   height: number;
   nodes: GraphNode[];
@@ -127,33 +136,75 @@ const portPoint = (
   return { x: node.x + offset, y: node.y + (side * nodeHeight) / 2 };
 };
 
+const line = (x: number, y: number): PathSegment => ({
+  type: "line",
+  to: { x, y }
+});
+
+const cubic = (first: Point, second: Point, to: Point): PathSegment => ({
+  type: "cubic",
+  first,
+  second,
+  to
+});
+
 const edgePath = (
   route: RoutedEdge,
   offsets: ReadonlyMap<string, number>,
   lane?: number
-): string => {
+): GraphPath => {
   const { edge, start, end, sourceSide, targetSide } = route;
   const from = portPoint(start, sourceSide, route, "source", offsets);
   const to = portPoint(end, targetSide, route, "target", offsets);
   const fromY = from.y + sourceSide * 24;
   const toY = to.y + targetSide * 24;
-  const begin = `M ${from.x} ${from.y} L ${from.x} ${fromY}`;
-  const finish = `L ${to.x} ${to.y}`;
+  const segments = [line(from.x, fromY)];
   if (lane !== undefined) {
-    return `${begin} L ${lane} ${fromY} L ${lane} ${toY} L ${to.x} ${toY} ${finish}`;
-  }
-  if (edge.source === edge.target) {
+    segments.push(line(lane, fromY), line(lane, toY), line(to.x, toY));
+  } else if (edge.source === edge.target) {
     const high = edge.kind === "observed" ? 80 : 100;
-    return `${begin} C ${from.x - 48} ${start.y - high} ${to.x + 48} ${start.y - high} ${to.x} ${toY} ${finish}`;
-  }
-  if (start.y === end.y) {
+    segments.push(
+      cubic(
+        { x: from.x - 48, y: start.y - high },
+        { x: to.x + 48, y: start.y - high },
+        { x: to.x, y: toY }
+      )
+    );
+  } else if (start.y === end.y) {
     const kindOffset = edge.kind === "observed" ? 16 : 32;
     const curveY = start.y + sourceSide * (60 + kindOffset);
-    return `${begin} C ${from.x} ${curveY} ${to.x} ${curveY} ${to.x} ${toY} ${finish}`;
+    segments.push(
+      cubic(
+        { x: from.x, y: curveY },
+        { x: to.x, y: curveY },
+        { x: to.x, y: toY }
+      )
+    );
+  } else {
+    const middle = (fromY + toY) / 2;
+    segments.push(
+      cubic(
+        { x: from.x, y: middle },
+        { x: to.x, y: middle },
+        { x: to.x, y: toY }
+      )
+    );
   }
-  const middle = (fromY + toY) / 2;
-  return `${begin} C ${from.x} ${middle} ${to.x} ${middle} ${to.x} ${toY} ${finish}`;
+  segments.push(line(to.x, to.y));
+  return { from, segments };
 };
+
+const coordinates = ({ x, y }: Point) => `${x} ${y}`;
+
+export const svgPath = ({ from, segments }: GraphPath) =>
+  [
+    `M ${coordinates(from)}`,
+    ...segments.map((segment) =>
+      segment.type === "line"
+        ? `L ${coordinates(segment.to)}`
+        : `C ${coordinates(segment.first)} ${coordinates(segment.second)} ${coordinates(segment.to)}`
+    )
+  ].join(" ");
 
 export const layoutTopologyGraph = (
   projection: TopologyProjection

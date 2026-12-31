@@ -1,17 +1,14 @@
-import type { TopologyProjection } from "@schema-stage/core";
 import { html, nothing, svg } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import type { stageLocale } from "./locale.js";
-import {
-  layoutTopologyGraph,
-  nodeHeight,
-  nodeWidth
-} from "./topology-geometry.js";
+import type { AcceleratedPreview } from "./topology-accelerated.js";
+import { svgPath, nodeHeight, nodeWidth } from "./topology-geometry.js";
+import type { GraphLayout } from "./topology-geometry.js";
 import type { TopologyTableMessages } from "./topology-locale.js";
 import type { TopologySelectionIdentity } from "./topology-table.js";
 
-interface TopologyGraphContext {
+export interface TopologyGraphContext {
   markerId: string;
   number: ReturnType<typeof stageLocale>["number"];
   messages: TopologyTableMessages;
@@ -26,7 +23,7 @@ export const topologyGraphMarker = () => {
   return `stage-topology-arrow-${graphs}`;
 };
 
-const shortLabel = (value: string) => {
+export const shortLabel = (value: string) => {
   const characters = Array.from(
     new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value),
     ({ segment }) => segment
@@ -44,31 +41,17 @@ const shortLabel = (value: string) => {
 };
 
 export const topologyGraphPreview = (
-  projection: TopologyProjection,
-  { markerId, number, messages, label, identity, change }: TopologyGraphContext
+  layout: GraphLayout | undefined,
+  context: TopologyGraphContext,
+  accelerated?: AcceleratedPreview
 ) => {
-  const layout = layoutTopologyGraph(projection);
+  const { markerId, number, messages, label, identity, change } = context;
   if (!layout) {
     return html`<p role="status">${messages.graphLimit}</p>`;
   }
   const isSelected = (type: TopologySelectionIdentity["type"], id: string) =>
     identity?.type === type && identity.id === id;
-  return html`<figure class="stage-topology-graph">
-    <figcaption>
-      <span>${messages.graph}</span>
-      <span class="stage-topology-legend">
-        <span data-kind="configured">${messages.configured}</span>
-        <span data-kind="observed">${messages.observed}</span>
-      </span>
-      <small id=${`${markerId}-help`}>${messages.graphHelp}</small>
-    </figcaption>
-    <div
-      class="stage-topology-graph-scroll"
-      role="region"
-      aria-label=${messages.graph}
-      aria-describedby=${`${markerId}-help`}
-      tabindex="0"
-    >
+  const native = svg`
       <svg
         width=${layout.width}
         height=${layout.height}
@@ -92,9 +75,9 @@ export const topologyGraphPreview = (
           <g class="stage-topology-edge" data-kind=${edge.kind}
             data-selected=${isSelected("edge", edge.id) ? "true" : nothing}>
             <title>${messages.connection(label(edge.source), label(edge.target), messages[edge.kind])}</title>
-            <path class="stage-topology-edge-line" d=${path}
+            <path class="stage-topology-edge-line" d=${svgPath(path)}
               marker-end=${`url(#${markerId}-${isSelected("edge", edge.id) ? "selected" : edge.kind})`}></path>
-            <path class="stage-topology-edge-hit" data-graph-edge=${edge.id} d=${path}
+            <path class="stage-topology-edge-hit" data-graph-edge=${edge.id} d=${svgPath(path)}
               @click=${() => {
                 change({ type: "edge", id: edge.id });
               }}></path>
@@ -118,7 +101,26 @@ export const topologyGraphPreview = (
           </g>
         `
         )}
-      </svg>
+      </svg>`;
+  return html`<figure class="stage-topology-graph">
+    <figcaption>
+      <span>${messages.graph}</span>
+      <span class="stage-topology-legend">
+        <span data-kind="configured">${messages.configured}</span>
+        <span data-kind="observed">${messages.observed}</span>
+      </span>
+      <small id=${`${markerId}-help`}
+        >${accelerated ? messages.acceleratedHelp : messages.graphHelp}</small
+      >
+    </figcaption>
+    <div
+      class="stage-topology-graph-scroll"
+      role="region"
+      aria-label=${messages.graph}
+      aria-describedby=${`${markerId}-help`}
+      tabindex="0"
+    >
+      ${accelerated ? accelerated(layout, context, native) : native}
     </div>
   </figure>`;
 };
