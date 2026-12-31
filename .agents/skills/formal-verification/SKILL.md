@@ -31,15 +31,15 @@ Run `pnpm formal:tlc`; use Pstack's `/statechart` to read invariant violations a
 
 Each original edge belongs to exactly one projected directed endpoint/kind group. An edge in the reverse direction or of a different kind must not be silently merged; that would hide observed versus configured relationships.
 
-Implementation correspondence at `aa65aed91e013084f234827fcc9c1b648b2c3dbe`:
+Implementation correspondence at `400f9e86a0df4c0dc344cbed1d207dd18979ff2d`:
 
 | Proof | Implementation |
 | --- | --- |
-| `projectedKey`, `appendMember`, `accumulate_exact`, `exact_partition` | `packages/core/src/topology.ts`: `projectEdges` selects representatives, creates a directed tuple key and appends the original edge ID to its group |
+| `projectedKey`, `appendMember`, `accumulate_exact`, `exact_partition` | `packages/core/src/topology.ts`: `projectEdges` looks up representatives by the validated endpoint indices, creates a directed tuple key and appends the original edge ID to its group |
 | `distinct_directions`, `distinct_kinds` | `projectEdges` key contains source, target and kind in order |
 | Runtime witness | `tests/topology.test.ts` enumerates all ordered pairs and both kinds across an explicit hierarchy with delimiter/quote/Unicode-sensitive identities and reversed input |
 
-The Lean proof is for arbitrary finite edge lists and a total representative function. It proves exact member multiplicity before the final sort, with tuple equality as the representation of the JavaScript map key. It does not prove the breadth-first hierarchy traversal, ECMAScript JSON serialization, runtime validation, or GPU rendering; the independent runtime oracle exercises actual projected keys and identities across depth and input order. The proof must close without a sorry, custom axiom or unchecked native computation. Inspect the printed axiom audit and use Pstack `/statechart` to explain the proof where its supported Lean version matches.
+The Lean proof is for arbitrary finite edge lists and a total representative function. The preparation boundary indexes valid endpoints and records the hierarchy before a projection is requested. The prepared snapshot test exercises that boundary and its isolation from mutations; the proof abstracts from the indexing representation. It proves exact member multiplicity before the final sort, with tuple equality as the representation of the JavaScript map key. It does not prove the breadth-first hierarchy traversal, endpoint indexing, ECMAScript JSON serialization, runtime validation, or GPU rendering; the independent runtime oracle exercises actual projected keys and identities across depth and input order. The proof must close without a sorry, custom axiom or unchecked native computation. Inspect the printed axiom audit and use Pstack `/statechart` to explain the proof where its supported Lean version matches.
 
 ## Negative controls and maintenance
 

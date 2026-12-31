@@ -1,4 +1,4 @@
-import { projectTopology } from "@schema-stage/core";
+import { prepareTopology } from "@schema-stage/core";
 import type {
   ProjectedTopologyEdge,
   ProjectedTopologyNode,
@@ -88,23 +88,9 @@ const mountTopology = (
   }: TopologyTableOptions,
   graphPreview: boolean
 ): StageSlotMount => {
-  const graph =
-    state.status === "ready"
-      ? {
-          nodes: state.data.nodes.map(({ id, label, parent }) => ({
-            id,
-            label,
-            parent
-          })),
-          edges: state.data.edges.map(({ id, source, target, kind }) => ({
-            id,
-            source,
-            target,
-            kind
-          }))
-        }
-      : undefined;
-  const initial = graph ? projectTopology(graph, initialDepth) : undefined;
+  const project =
+    state.status === "ready" ? prepareTopology(state.data) : undefined;
+  const initial = project?.(initialDepth);
 
   return (container) => {
     const language = stageLocale(
@@ -132,14 +118,14 @@ const mountTopology = (
     };
 
     const depth = (step: number) => {
-      if (!connected || !graph || !projection) {
+      if (!connected || !project || !projection) {
         return;
       }
       const next = projection.depth + step;
       if (next < 0 || next > projection.maxDepth) {
         return;
       }
-      projection = projectTopology(graph, next);
+      projection = project(next);
       change(selected(projection, identity) ? identity : undefined);
     };
 
