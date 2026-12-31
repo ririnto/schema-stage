@@ -89,6 +89,13 @@ export const createAcceleratedPreview = (): AcceleratedPreview => {
           <button type="button" @click=${() => scene?.zoom(0.8)}>
             ${context.messages.zoomOut}
           </button>
+          <button
+            type="button"
+            ?disabled=${context.identity === undefined}
+            @click=${() => scene?.focus()}
+          >
+            ${context.messages.focusSelection}
+          </button>
           <button type="button" @click=${() => scene?.reset()}>
             ${context.messages.resetView}
           </button>

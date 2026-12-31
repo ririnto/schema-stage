@@ -33,6 +33,7 @@ export interface ThreeTopology {
   dispose: () => void;
   zoom: (ratio: number) => void;
   reset: () => void;
+  focus: () => void;
 }
 
 const colors = (host: HTMLElement) => {
@@ -166,6 +167,7 @@ export const mountThreeTopology = (
       return;
     }
     const scale = Math.max((size.x + 32) / width, (size.y + 32) / height);
+    controls.maxZoom = Math.max(4, scale * 1.25);
     camera.left = (-width * scale) / 2;
     camera.right = (width * scale) / 2;
     camera.top = (height * scale) / 2;
@@ -186,12 +188,14 @@ export const mountThreeTopology = (
     for (const node of nodes) {
       node.paint(selected("node", node.id), palette);
     }
+    const strokeWidth =
+      layout.nodes.length > 24 || layout.edges.length > 48 ? 1.25 : 2.5;
     for (const edge of edges) {
       const active = selected("edge", edge.id);
       const color =
         active || edge.kind === "observed" ? palette.accent : palette.muted;
       edge.line.material.color.set(color);
-      edge.line.material.linewidth = active ? 4 : 2.5;
+      edge.line.material.linewidth = active ? 4 : strokeWidth;
       edge.arrow.material.color.set(color);
     }
     render();
@@ -398,6 +402,37 @@ export const mountThreeTopology = (
     },
     reset: () => {
       controls.reset();
+    },
+    focus: () => {
+      const { identity } = context;
+      if (!identity) {
+        return;
+      }
+      const object =
+        identity.type === "node"
+          ? nodes.find(({ id }) => id === identity.id)?.mesh
+          : edges.find(({ id }) => id === identity.id)?.line;
+      if (!object) {
+        return;
+      }
+      const bounds = new Box3().setFromObject(object);
+      const target = bounds.getCenter(new Vector3());
+      const extent = bounds.getSize(new Vector3());
+      camera.zoom = Math.min(
+        controls.maxZoom,
+        Math.max(
+          controls.minZoom,
+          Math.min(
+            (camera.right - camera.left) / (extent.x + 64),
+            (camera.top - camera.bottom) / (extent.y + 64)
+          )
+        )
+      );
+      camera.position.set(target.x, target.y, 10);
+      controls.target.set(target.x, target.y, 0);
+      camera.updateProjectionMatrix();
+      controls.update();
+      render();
     },
     update: (next, current) => {
       context = current;

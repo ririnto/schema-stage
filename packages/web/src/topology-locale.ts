@@ -1,10 +1,11 @@
 const english = {
   graph: "Directed graph",
   accelerationUnavailable:
-    "Accelerated rendering is unavailable. The native graph remains available.",
+    "Accelerated rendering is unavailable. Use the graph or complete tables.",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   resetView: "Reset view",
+  focusSelection: "Focus selection",
   graphHelp:
     "Select a node or arrow, or use the equivalent tables below. Scroll the graph to see all nodes. Counts are represented IDs, not traffic.",
   acceleratedHelp:
@@ -41,10 +42,11 @@ export type TopologyTableMessages = typeof english;
 const korean: TopologyTableMessages = {
   graph: "방향 그래프",
   accelerationUnavailable:
-    "가속 렌더링을 사용할 수 없습니다. 기본 그래프를 이용할 수 있습니다.",
+    "가속 렌더링을 사용할 수 없습니다. 기본 그래프 또는 전체 표를 이용하세요.",
   zoomIn: "확대",
   zoomOut: "축소",
   resetView: "뷰 초기화",
+  focusSelection: "선택 항목 확대",
   graphHelp:
     "노드나 화살표를 선택하거나 아래 표를 이용하세요. 그래프를 스크롤하면 모든 노드를 볼 수 있습니다. 표시 숫자는 포함된 ID 수이며 트래픽이 아닙니다.",
   acceleratedHelp:

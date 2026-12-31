@@ -43,15 +43,17 @@ export const shortLabel = (value: string) => {
 export const topologyGraphPreview = (
   layout: GraphLayout | undefined,
   context: TopologyGraphContext,
-  accelerated?: AcceleratedPreview
+  accelerated?: AcceleratedPreview,
+  gpu?: GraphLayout
 ) => {
   const { markerId, number, messages, label, identity, change } = context;
-  if (!layout) {
+  if (!layout && !gpu) {
     return html`<p role="status">${messages.graphLimit}</p>`;
   }
   const isSelected = (type: TopologySelectionIdentity["type"], id: string) =>
     identity?.type === type && identity.id === id;
-  const native = svg`
+  const native = layout
+    ? svg`
       <svg
         width=${layout.width}
         height=${layout.height}
@@ -101,7 +103,8 @@ export const topologyGraphPreview = (
           </g>
         `
         )}
-      </svg>`;
+      </svg>`
+    : html`<p role="status">${messages.graphLimit}</p>`;
   return html`<figure class="stage-topology-graph">
     <figcaption>
       <span>${messages.graph}</span>
@@ -120,7 +123,7 @@ export const topologyGraphPreview = (
       aria-describedby=${`${markerId}-help`}
       tabindex="0"
     >
-      ${accelerated ? accelerated(layout, context, native) : native}
+      ${accelerated && gpu ? accelerated(gpu, context, native) : native}
     </div>
   </figure>`;
 };
