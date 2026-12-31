@@ -803,12 +803,17 @@ export const defineSchemaStage = (): void => {
   );
 };
 
-export { topologyGraph, topologyTable } from "./topology-table.js";
+export {
+  mountTopologyGraph,
+  topologyGraph,
+  topologyTable
+} from "./topology-table.js";
 export type {
   TopologySelection,
   TopologySelectionIdentity,
   TopologyTableOptions,
   TopologyGraphOptions,
+  TopologyController,
   TopologyViewChange
 } from "./topology-table.js";
 export type { TopologyTableMessages } from "./topology-locale.js";

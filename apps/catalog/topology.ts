@@ -1,5 +1,9 @@
 import type { StageDocument, TopologyData } from "@schema-stage/core";
-import { topologyGraph, topologyTable } from "@schema-stage/web";
+import {
+  mountTopologyGraph,
+  topologyGraph,
+  topologyTable
+} from "@schema-stage/web";
 import type {
   SchemaStageOptions,
   TopologyGraphOptions,
@@ -86,6 +90,7 @@ const states: readonly [
   string,
   TopologyTableOptions["state"],
   boolean,
+  boolean?,
   boolean?
 ][] = [
   [messages.relationships, { status: "ready", data: graph }, true],
@@ -143,6 +148,13 @@ const states: readonly [
   [messages.failed, { status: "error" }, true],
   [messages.topologyAccelerated, { status: "ready", data: graph }, true, true],
   [
+    messages.topologyRefreshable,
+    { status: "ready", data: graph },
+    true,
+    true,
+    true
+  ],
+  [
     messages.topologyAcceleratedDense,
     { status: "ready", data: denseGraph },
     true,
@@ -153,13 +165,14 @@ const states: readonly [
 const slot = "relationships";
 const documents = states.map(
   (
-    [label, state, preview, accelerated],
+    [label, state, preview, accelerated, refreshable],
     index
   ): [
     string,
     StageDocument,
     TopologyTableOptions["state"],
     boolean,
+    boolean?,
     boolean?
   ] => [
     label,
@@ -178,7 +191,8 @@ const documents = states.map(
     },
     state,
     preview,
-    accelerated
+    accelerated,
+    refreshable
   ]
 );
 
@@ -207,10 +221,45 @@ export const topologySlots = (
     accelerated: specimen[4],
     onChange
   };
+  let mount = specimen[3] ? topologyGraph(options) : topologyTable(options);
+  if (specimen[5] === true) {
+    mount = (container: HTMLElement) => {
+      const owner = container.ownerDocument;
+      const controls = owner.createElement("div");
+      const surface = owner.createElement("div");
+      container.append(controls, surface);
+      const controller = mountTopologyGraph(surface, options);
+      const button = (label: string, action: () => void) => {
+        const element = owner.createElement("button");
+        element.type = "button";
+        element.textContent = label;
+        element.addEventListener("click", action);
+        controls.append(element);
+      };
+      button(messages.topologyRefresh, () => {
+        controller.update({
+          status: "ready",
+          data: {
+            ...graph,
+            edges: graph.edges.filter(({ id }) => id !== "sample-b")
+          }
+        });
+      });
+      button(messages.topologyEndScope, () => {
+        controller.update({ status: "error" });
+      });
+      button(messages.topologyRestore, () => {
+        controller.update({ status: "ready", data: graph });
+      });
+      return () => {
+        controller.dispose();
+        controls.remove();
+        surface.remove();
+      };
+    };
+  }
   return {
     documentId: document.id,
-    content: new Map([
-      [slot, specimen[3] ? topologyGraph(options) : topologyTable(options)]
-    ])
+    content: new Map([[slot, mount]])
   };
 };

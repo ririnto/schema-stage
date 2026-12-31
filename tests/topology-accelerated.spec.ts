@@ -315,3 +315,51 @@ test("renders the dense scope, focuses a selected node for pointer inspection, a
   await expect(edges.getByRole("button")).toHaveCount(48);
   await expect(configured).toHaveAttribute("aria-pressed", "true");
 });
+
+test("refreshes scoped evidence without replacing the accelerated canvas", async ({
+  page
+}) => {
+  await page.goto("/apps/catalog/#topology");
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Refreshable topology" });
+  const canvas = page.locator(".stage-topology-gpu canvas");
+  const evidence = page.getByRole("region", { name: "Selection evidence" });
+  const connections = page.getByRole("table", { name: "Directed connections" });
+  const observed = connections.getByRole("button", {
+    name: "North site → South site · Observed"
+  });
+  await expect(canvas).toBeVisible();
+  const original = await canvas.elementHandle();
+  await observed.press("Enter");
+  await expect(evidence).toContainText("sample-b");
+  await page.getByRole("button", { name: "Refresh observations" }).click();
+  await expect(observed).toHaveAttribute("aria-pressed", "true");
+  await expect(evidence).toContainText("sample-a");
+  await expect(evidence).not.toContainText("sample-b");
+  expect(
+    await canvas.evaluate((element, prior) => element === prior, original)
+  ).toBe(true);
+  await page.getByRole("button", { name: "More detail" }).click();
+  await page
+    .getByRole("table", { name: "Topology nodes" })
+    .getByRole("button", { name: "Sensor group" })
+    .click();
+  await page.getByRole("button", { name: "Refresh observations" }).click();
+  await expect(page.getByText("Detail level 1 of 2")).toBeVisible();
+  await expect(evidence).toContainText("sensors");
+  await page.getByRole("button", { name: "End scope" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(canvas).toHaveCount(0);
+  await expect(evidence).toHaveCount(0);
+  await expect(
+    page.getByRole("status", { name: "Last host callback" })
+  ).toContainText('"selection": null');
+  await page.getByRole("button", { name: "Restore observations" }).click();
+  await expect(page.getByText("Detail level 1 of 2")).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Topology nodes" })
+      .getByRole("button", { name: "Sensor group" })
+  ).toHaveAttribute("aria-pressed", "false");
+});
