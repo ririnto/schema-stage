@@ -116,3 +116,60 @@ test("falls back instead of drawing indistinguishable crowded connection ports",
   expect(projection.edges).toHaveLength(10);
   expect(layoutTopologyGraph(projection)).toBeUndefined();
 });
+
+test("lays out a larger projected graph with distinct bounded ports while keeping the native preview limit", () => {
+  const roots = Array.from({ length: 4 }, (_, index) => ({
+    id: `site-${index}`,
+    label: `Site ${index}`
+  }));
+  const children = roots.flatMap((root) =>
+    Array.from({ length: 6 }, (_, index) => ({
+      id: `${root.id}-sensor-${index}`,
+      parent: root.id,
+      label: `Sensor ${index}`
+    }))
+  );
+  const projection = projectTopology(
+    {
+      nodes: [...roots, ...children],
+      edges: children.flatMap((child) => [
+        {
+          id: `route-${child.id}`,
+          source: child.parent,
+          target: child.id,
+          kind: "configured" as const
+        },
+        {
+          id: `sample-${child.id}`,
+          source: child.parent,
+          target: child.id,
+          kind: "observed" as const
+        }
+      ])
+    },
+    1
+  );
+  expect(layoutTopologyGraph(projection)).toBeUndefined();
+  const layout = layoutTopologyGraph(projection, true);
+  if (!layout) {
+    throw new Error("Expected accelerated layout.");
+  }
+  expect(new Set(layout.nodes.map(({ node }) => node.id))).toEqual(
+    new Set(projection.nodes.map(({ id }) => id))
+  );
+  expect(new Set(layout.edges.map(({ edge }) => edge.id))).toEqual(
+    new Set(projection.edges.map(({ id }) => id))
+  );
+  const ports = layout.edges.filter(({ edge }) => edge.source === roots[0]?.id);
+  const source = layout.nodes.find(({ node }) => node.id === roots[0]?.id);
+  if (!source) {
+    throw new Error("Expected source node.");
+  }
+  expect(new Set(ports.map(({ path }) => path.from.x)).size).toBe(ports.length);
+  expect(
+    ports.every(({ path }) => Math.abs(path.from.x - source.x) < nodeWidth / 2)
+  ).toBe(true);
+  expect(new Set(layout.edges.map(({ path }) => svgPath(path))).size).toBe(
+    projection.edges.length
+  );
+});

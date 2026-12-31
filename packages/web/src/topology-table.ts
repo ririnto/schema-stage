@@ -102,8 +102,16 @@ const mountTopology = (
     const messages = topologyMessages(language.lang, overrides);
     const { number } = language;
     let projection = initial;
-    let layout =
-      graphPreview && projection ? layoutTopologyGraph(projection) : undefined;
+    const layoutFor = (current: TopologyProjection) => {
+      const native = layoutTopologyGraph(current);
+      return {
+        native,
+        gpu: accelerated
+          ? (native ?? layoutTopologyGraph(current, true))
+          : undefined
+      };
+    };
+    let layout = graphPreview && projection ? layoutFor(projection) : undefined;
     const preview = accelerated ? createAcceleratedPreview() : undefined;
     let identity = initialSelection;
     let connected = true;
@@ -132,7 +140,7 @@ const mountTopology = (
         return;
       }
       projection = project(next);
-      layout = graphPreview ? layoutTopologyGraph(projection) : undefined;
+      layout = graphPreview ? layoutFor(projection) : undefined;
       change(selected(projection, identity) ? identity : undefined);
     };
 
@@ -205,7 +213,7 @@ const mountTopology = (
         ${
           graphPreview
             ? html`<div class="stage-topology-visual">
-                ${topologyGraphPreview(layout, { markerId, number, messages, label, identity, change }, preview)}
+                ${topologyGraphPreview(layout?.native, { markerId, number, messages, label, identity, change }, preview, layout?.gpu)}
                 ${evidence}
               </div>`
             : nothing

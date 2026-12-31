@@ -53,6 +53,35 @@ const graph: TopologyData = {
   ]
 };
 
+const denseSites = Array.from({ length: 4 }, (_, index) => ({
+  id: `site-${index + 1}`,
+  label: `${messages.northSite} ${index + 1}`
+}));
+const denseNodes = denseSites.flatMap((site, group) =>
+  Array.from({ length: 6 }, (_, index) => ({
+    id: `sensor-${group * 6 + index + 1}`,
+    label: `${messages.sensors} ${group * 6 + index + 1}`,
+    parent: site.id
+  }))
+);
+const denseGraph: TopologyData = {
+  nodes: [...denseSites, ...denseNodes],
+  edges: denseNodes.flatMap((node) => [
+    {
+      id: `route-${node.id}`,
+      source: node.parent,
+      target: node.id,
+      kind: "configured" as const
+    },
+    {
+      id: `sample-${node.id}`,
+      source: node.parent,
+      target: node.id,
+      kind: "observed" as const
+    }
+  ])
+};
+
 const states: readonly [
   string,
   TopologyTableOptions["state"],
@@ -112,7 +141,13 @@ const states: readonly [
   [messages.empty, { status: "ready", data: { nodes: [], edges: [] } }, true],
   [messages.loading, { status: "loading" }, true],
   [messages.failed, { status: "error" }, true],
-  [messages.topologyAccelerated, { status: "ready", data: graph }, true, true]
+  [messages.topologyAccelerated, { status: "ready", data: graph }, true, true],
+  [
+    messages.topologyAcceleratedDense,
+    { status: "ready", data: denseGraph },
+    true,
+    true
+  ]
 ];
 
 const slot = "relationships";

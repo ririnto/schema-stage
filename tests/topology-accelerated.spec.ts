@@ -167,6 +167,53 @@ test.describe("compact Korean accelerated topology", () => {
   });
 });
 
+test.describe("dense compact Korean topology", () => {
+  test.use({
+    locale: "ko-KR",
+    viewport: { width: 390, height: 844 },
+    colorScheme: "dark",
+    hasTouch: true
+  });
+
+  test("focuses a dense node and selects it by touch without page overflow", async ({
+    page
+  }, info) => {
+    await page.goto("/apps/catalog/#topology");
+    await page
+      .getByRole("combobox", { name: "변형" })
+      .selectOption({ label: "고밀도 가속 토폴로지" });
+    const canvas = page.locator(".stage-topology-gpu canvas");
+    await expect(canvas).toBeVisible();
+    await page.getByRole("button", { name: "상세 수준 높이기" }).tap();
+    const nodes = page.getByRole("table", { name: "토폴로지 노드" });
+    await expect(nodes.getByRole("button")).toHaveCount(28);
+    const target = nodes.getByRole("button", {
+      name: "센서 그룹 17",
+      exact: true
+    });
+    await target.tap();
+    await page.getByRole("button", { name: "선택 항목 확대" }).tap();
+    await canvas.screenshot({
+      path: info.outputPath("topology-three-dense-mobile.png")
+    });
+    await nodes
+      .getByRole("button", { name: "센서 그룹 18", exact: true })
+      .tap();
+    const center = await canvas.evaluate((element) => ({
+      x: element.clientWidth / 2,
+      y: element.clientHeight / 2
+    }));
+    await canvas.tap({ position: center });
+    await expect(target).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("region", { name: "선택 증거" })).toContainText(
+      "sensor-17"
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+  });
+});
+
 test("does not mount an accelerated view after switching away during module loading", async ({
   page
 }) => {
@@ -187,4 +234,84 @@ test("does not mount an accelerated view after switching away during module load
   await expect(page.locator(".stage-topology-gpu canvas")).toHaveCount(0);
   await variant.selectOption({ label: "Accelerated topology" });
   await expect(page.locator(".stage-topology-gpu canvas")).toBeVisible();
+});
+
+test("renders the dense scope, focuses a selected node for pointer inspection, and keeps complete evidence on GPU loss", async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/apps/catalog/#topology");
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Dense accelerated topology" });
+  const canvas = page.locator(".stage-topology-gpu canvas");
+  await expect(canvas).toBeVisible();
+  await page.getByRole("button", { name: "More detail" }).press("Enter");
+  const nodes = page.getByRole("table", { name: "Topology nodes" });
+  const edges = page.getByRole("table", { name: "Directed connections" });
+  await expect(nodes.getByRole("button")).toHaveCount(28);
+  await expect(edges.getByRole("button")).toHaveCount(48);
+  await expect(canvas).toBeVisible();
+  await expect(page.locator(".stage-topology-native svg")).toHaveCount(0);
+  await canvas.screenshot({
+    path: info.outputPath("topology-three-dense-overview.png")
+  });
+  const target = nodes.getByRole("button", {
+    name: "Sensor group 17",
+    exact: true
+  });
+  await target.press("Enter");
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  const selectedPreview = await canvas.screenshot();
+  await page.getByRole("button", { name: "Focus selection" }).press("Enter");
+  await expect
+    .poll(async () => {
+      const current = await canvas.screenshot();
+      return current.equals(selectedPreview);
+    })
+    .toBe(false);
+  await canvas.screenshot({
+    path: info.outputPath("topology-three-dense-focus.png")
+  });
+  const center = await canvas.evaluate((element) => ({
+    x: element.clientWidth / 2,
+    y: element.clientHeight / 2
+  }));
+  await nodes
+    .getByRole("button", { name: "Sensor group 18", exact: true })
+    .press("Enter");
+  await canvas.click({ position: center });
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  const observed = edges.getByRole("button", {
+    name: "North site 3 → Sensor group 17 · Observed",
+    exact: true
+  });
+  const configured = edges.getByRole("button", {
+    name: "North site 3 → Sensor group 17 · Configured",
+    exact: true
+  });
+  const evidence = page.getByRole("region", { name: "Selection evidence" });
+  await observed.press("Enter");
+  await expect(evidence).toContainText("sample-sensor-17");
+  await expect(evidence).not.toContainText("route-sensor-17");
+  await configured.press("Enter");
+  await expect(evidence).toContainText("route-sensor-17");
+  await expect(evidence).not.toContainText("sample-sensor-17");
+  await canvas.evaluate((element) => {
+    if (!(element instanceof HTMLCanvasElement)) {
+      throw new TypeError("Missing GPU canvas");
+    }
+    const extension = element
+      .getContext("webgl2")
+      ?.getExtension("WEBGL_lose_context");
+    if (!extension) {
+      throw new Error("Missing context loss extension");
+    }
+    extension.loseContext();
+  });
+  await expect(canvas).toHaveCount(0);
+  await expect(page.getByText(/scope is too dense/u)).toBeVisible();
+  await expect(nodes.getByRole("button")).toHaveCount(28);
+  await expect(edges.getByRole("button")).toHaveCount(48);
+  await expect(configured).toHaveAttribute("aria-pressed", "true");
 });
