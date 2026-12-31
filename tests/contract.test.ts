@@ -601,7 +601,14 @@ describe("table time cells", () => {
   it.each(["2026-11-17T19:34:08.120400+09:00", " 11/17/2026 "])(
     "keeps the host-supplied dateTime %j and its display text",
     (dateTime) => {
-      const cells = [{ value: "Nov 17, 7:34 PM", dateTime, tone: "accent" }];
+      const cells = [
+        {
+          value: "2026. 11. 17. 오후 7:34",
+          dateTime,
+          lang: "ko",
+          tone: "accent"
+        }
+      ];
       const document = {
         ...base,
         layout: [{ ...table, rows: [{ id: "row", cells }] }]
@@ -614,6 +621,8 @@ describe("table time cells", () => {
   it.each([
     { value: "Nov 17", dateTime: " \t" },
     { value: "Nov 17", dateTime: 42 },
+    { value: "Nov 17", dateTime: "2026-11-17", lang: " " },
+    { value: "Nov 17", dateTime: "2026-11-17", lang: 42 },
     { value: " ", dateTime: "2026-11-17" },
     { value: "Nov 17", dateTime: "2026-11-17", event: "send" }
   ])("rejects an invalid time cell %j with both validators", (cell) => {

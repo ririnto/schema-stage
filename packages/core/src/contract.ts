@@ -228,6 +228,9 @@ const tableCell = z.union([
   z.strictObject({
     value: label,
     dateTime: nonblank.describe("An HTML datetime value supplied by the host."),
+    lang: nonblank
+      .optional()
+      .describe("Language tag of the host-formatted time text."),
     tone: tone.optional()
   }),
   z.strictObject({

@@ -315,7 +315,9 @@ export const tableCell = (
     return rowAction(cell, String(cell.value), source, row, emit);
   }
   if ("dateTime" in cell) {
-    return html`<time datetime=${cell.dateTime}>${cell.value}</time>`;
+    return html`<time datetime=${cell.dateTime} lang=${attribute(cell.lang)}
+      >${cell.value}</time
+    >`;
   }
   if ("destination" in cell) {
     return link(cell.value, cell.destination, links, origin);
