@@ -41,6 +41,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "ajv": "catalog:",
+    "csv-parse": "^7.0.3",
     "eslint-plugin-playwright": "catalog:",
     "fflate": "^0.8.4",
     "npm-run-all2": "catalog:",

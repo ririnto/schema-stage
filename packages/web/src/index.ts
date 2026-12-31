@@ -86,6 +86,7 @@ export interface SchemaStageOptions {
   canCopyGridRange?: (documentId: string, tableId: string) => boolean;
   /** Authorize a complete local flat grid view to be exported as XLSX. */
   canExportGrid?: (documentId: string, tableId: string) => boolean;
+  canExportGridCsv?: (documentId: string, tableId: string) => boolean;
   gridPaste?: GridPastePolicy;
   columnSizing?: GridColumnSizing;
   columnPinning?: GridColumnPinning;
@@ -573,7 +574,7 @@ export const defineSchemaStage = (): void => {
       #gridActionPolicy(
         document: StageDocument,
         draft: StageDraft,
-        action: "canCopyGridRange" | "canExportGrid"
+        action: "canCopyGridRange" | "canExportGrid" | "canExportGridCsv"
       ) {
         const options = this.#options;
         const isCurrent = () =>
@@ -675,6 +676,11 @@ export const defineSchemaStage = (): void => {
             "canCopyGridRange"
           ),
           canExportGrid: this.#gridActionPolicy(parsed, draft, "canExportGrid"),
+          canExportGridCsv: this.#gridActionPolicy(
+            parsed,
+            draft,
+            "canExportGridCsv"
+          ),
           gridPaste: this.#gridPaste(parsed, draft),
           columnSizing: this.#gridColumnSizing(parsed),
           columnPinning: this.#gridColumnPinning(parsed),

@@ -3,10 +3,10 @@ import { strFromU8, unzipSync } from "fflate";
 import { expect, test } from "vitest";
 
 import {
-  workbookRows,
-  workbookCellLimit,
+  gridExportRows,
+  gridExportCellLimit,
   writeWorkbook
-} from "../packages/web/src/grid-xlsx.js";
+} from "../packages/web/src/grid-export-data.js";
 
 const document = parseStageDocument({
   version: 1,
@@ -31,7 +31,7 @@ const entries = (...values: (string | number | boolean)[]) =>
 
 test("validates complete scope, text size and unsupported characters before writing", () => {
   expect(
-    workbookRows(
+    gridExportRows(
       entries("=1+1", 0, false, "  padded  ", "한글😀"),
       columns,
       draft
@@ -39,30 +39,30 @@ test("validates complete scope, text size and unsupported characters before writ
   ).toEqual({
     rows: [["Value"], ["=1+1"], [0], [false], ["  padded  "], ["한글😀"]]
   });
-  expect(workbookRows(entries("A\rB"), columns, draft)).toEqual({
+  expect(gridExportRows(entries("A\rB"), columns, draft)).toEqual({
     error: "exportInvalid"
   });
   expect(
-    workbookRows(entries(String.fromCodePoint(0xd8_00)), columns, draft)
+    gridExportRows(entries(String.fromCodePoint(0xd8_00)), columns, draft)
   ).toEqual({ error: "exportInvalid" });
-  expect(workbookRows(entries("x".repeat(32_768)), columns, draft)).toEqual({
+  expect(gridExportRows(entries("x".repeat(32_768)), columns, draft)).toEqual({
     error: "exportTooLarge"
   });
   expect(
-    workbookRows(
+    gridExportRows(
       entries(...Array.from({ length: 40 }, () => "x".repeat(30_000))),
       columns,
       draft
     )
   ).toEqual({ error: "exportTooLarge" });
   expect(
-    workbookRows(
-      entries(...Array.from({ length: workbookCellLimit }, () => 1)),
+    gridExportRows(
+      entries(...Array.from({ length: gridExportCellLimit }, () => 1)),
       columns,
       draft
     )
   ).toEqual({ error: "exportTooLarge" });
-  expect(workbookRows([{ kind: "group" }], columns, draft)).toEqual({
+  expect(gridExportRows([{ kind: "group" }], columns, draft)).toEqual({
     error: "exportInvalid"
   });
 });
@@ -74,7 +74,7 @@ test("exports declared displayed values in visible order, without an omitted col
     actions: [{ label: "private action", event: "ignored" }]
   };
   expect(
-    workbookRows(
+    gridExportRows(
       [{ kind: "row", row }],
       [
         { id: "quantity", label: "Quantity", index: 2 },
