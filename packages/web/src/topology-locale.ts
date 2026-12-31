@@ -1,7 +1,14 @@
 const english = {
   graph: "Directed graph",
+  accelerationUnavailable:
+    "Accelerated rendering is unavailable. The native graph remains available.",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  resetView: "Reset view",
   graphHelp:
     "Select a node or arrow, or use the equivalent tables below. Scroll the graph to see all nodes. Counts are represented IDs, not traffic.",
+  acceleratedHelp:
+    "Drag to pan or scroll and pinch to zoom when acceleration is available. Select a node or arrow or use the equivalent tables below. Counts are represented IDs, not traffic.",
   graphLimit:
     "This scope is too dense for the bounded graph preview. Use the complete tables or reduce the detail level.",
   nodes: "Topology nodes",
@@ -33,8 +40,15 @@ export type TopologyTableMessages = typeof english;
 
 const korean: TopologyTableMessages = {
   graph: "방향 그래프",
+  accelerationUnavailable:
+    "가속 렌더링을 사용할 수 없습니다. 기본 그래프를 이용할 수 있습니다.",
+  zoomIn: "확대",
+  zoomOut: "축소",
+  resetView: "뷰 초기화",
   graphHelp:
     "노드나 화살표를 선택하거나 아래 표를 이용하세요. 그래프를 스크롤하면 모든 노드를 볼 수 있습니다. 표시 숫자는 포함된 ID 수이며 트래픽이 아닙니다.",
+  acceleratedHelp:
+    "가속 그래프에서는 끌어서 이동하고 스크롤하거나 두 손가락으로 확대·축소하세요. 노드나 화살표 또는 아래 표에서 선택하세요. 수치는 트래픽이 아닌 ID 개수입니다.",
   graphLimit:
     "이 범위는 그래프 미리 보기 한계를 초과합니다. 전체 표를 사용하거나 상세 수준을 낮추세요.",
   nodes: "토폴로지 노드",

@@ -238,8 +238,9 @@ const topologyDocument = parseStageDocument({
   layout: [{ type: "slot", id: "network", fallback: "Network unavailable" }]
 });
 
-const topologyMount = (output: HTMLOutputElement) =>
+const topologyMount = (output: HTMLOutputElement, accelerated = false) =>
   topologyGraph({
+    accelerated,
     title: "Stock relationships",
     locale: "en",
     state: {
@@ -319,6 +320,18 @@ document.querySelector("#dom-topology")?.addEventListener("click", () => {
     }
   };
 });
+
+document
+  .querySelector("#dom-accelerated-topology")
+  ?.addEventListener("click", () => {
+    element.options = {
+      document: topologyDocument,
+      slots: {
+        documentId: topologyDocument.id,
+        content: new Map([["network", topologyMount(dom.output, true)]])
+      }
+    };
+  });
 
 const copyStock = (documentId: string, tableId: string) =>
   documentId === "range-records" && tableId === "counts";

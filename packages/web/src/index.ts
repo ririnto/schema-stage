@@ -788,6 +788,7 @@ export type {
   TopologySelection,
   TopologySelectionIdentity,
   TopologyTableOptions,
+  TopologyGraphOptions,
   TopologyViewChange
 } from "./topology-table.js";
 export type { TopologyTableMessages } from "./topology-locale.js";
@@ -805,3 +806,5 @@ export type {
   GridBlockResponse,
   GridSourceRow
 } from "./grid-blocks.js";
+
+export { visualizationDrawingBuffer } from "./visualization-buffer.js";

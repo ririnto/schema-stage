@@ -2455,3 +2455,26 @@ schema-stage[hidden] {
     outline-offset: -2px;
   }
 }
+
+.stage-topology-canvas {
+  block-size: clamp(16rem, 40dvh, 32rem);
+  min-inline-size: 0;
+}
+
+.stage-topology-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stage-space-2);
+  padding: var(--stage-space-3);
+}
+
+.stage-topology-gpu canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+}
+
+.stage-topology-accelerated [hidden] {
+  display: none;
+}

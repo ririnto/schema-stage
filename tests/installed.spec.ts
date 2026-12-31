@@ -16,6 +16,12 @@ import { version as vueVersion } from "vue";
 
 import { archivePath, packages, version } from "../.github/scripts/archive.ts";
 
+test.use({
+  launchOptions: {
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+  }
+});
+
 let script: string;
 let stylesheet: string;
 
@@ -127,6 +133,7 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="range-grid">Select Vue stock ranges</button>
       <button type="button" id="tree-grid">Show Vue stock hierarchy</button>
       <button type="button" id="dom-topology">Select DOM topology</button>
+      <button type="button" id="dom-accelerated-topology">Select accelerated DOM topology</button>
       <button type="button" id="vue-topology">Select Vue topology</button>
       <button type="button" id="vue-timeline">Select Vue timeline interval</button>
       <button type="button" id="vue-blocks">Select Vue source blocks</button>
@@ -536,6 +543,37 @@ for (const consumer of ["DOM", "React", "Vue"]) {
     await expect(host.locator("output")).toContainText('"members":["route"]');
   });
 }
+
+test("uses the installed Web package accelerated topology and shared evidence", async ({
+  page
+}) => {
+  await page
+    .getByRole("button", { name: "Select accelerated DOM topology" })
+    .click();
+  const host = page.getByRole("region", { name: "DOM consumer" });
+  const canvas = host.locator(".stage-topology-gpu canvas");
+  await expect(canvas).toBeVisible();
+  await host.getByRole("button", { name: "Less detail" }).press("Enter");
+  const route = host
+    .getByRole("table", { name: "Directed connections" })
+    .getByRole("button", { name: "Warehouse → Delivery · Configured" });
+  await route.press("Enter");
+  await expect(route).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(async () => {
+      const output = await host.locator("output").textContent();
+      return JSON.parse(output ?? "null") as unknown;
+    })
+    .toMatchObject({
+      depth: 0,
+      selection: {
+        type: "edge",
+        edge: { kind: "configured", members: ["route"] }
+      }
+    });
+  await page.getByRole("button", { name: "Select DOM scatter" }).click();
+  await expect(canvas).toHaveCount(0);
+});
 
 for (const consumer of ["React", "Vue"]) {
   test(`accepts timeline intervals through the installed ${consumer} adapter`, async ({

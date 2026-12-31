@@ -5,7 +5,8 @@ import { expect, test } from "vitest";
 import {
   layoutTopologyGraph,
   nodeHeight,
-  nodeWidth
+  nodeWidth,
+  svgPath
 } from "../packages/web/src/topology-geometry.js";
 
 const graph: TopologyData = {
@@ -46,7 +47,7 @@ test("lays out every projected directed connection with distinct path, stable id
   expect(layout).toEqual(reversed);
   expect(layout?.nodes).toHaveLength(4);
   expect(layout?.edges).toHaveLength(8);
-  expect(new Set(layout?.edges.map(({ path }) => path)).size).toBe(8);
+  expect(new Set(layout?.edges.map(({ path }) => svgPath(path))).size).toBe(8);
   if (!layout) {
     throw new Error("Expected bounded graph.");
   }
