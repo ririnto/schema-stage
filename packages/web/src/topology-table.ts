@@ -40,6 +40,7 @@ export interface TopologyTableOptions {
     | { status: "ready"; data: TopologyData };
   initialDepth?: number;
   initialSelection?: TopologySelectionIdentity;
+  relationLabel?: (edge: ProjectedTopologyEdge) => string;
   mountInspection?: (
     container: HTMLElement,
     selection: TopologySelection
@@ -92,14 +93,17 @@ const mountTopology =
       state: initialState,
       initialDepth = 0,
       initialSelection,
+      relationLabel,
       mountInspection,
       onChange
     }: TopologyTableOptions,
     graphPreview: boolean,
-    initialAccelerated = false
+    initialAccelerated = false,
+    compact = false
   ) =>
   (container: HTMLElement): TopologyController => {
     let accelerated = initialAccelerated;
+    let fit = compact;
     let state = initialState;
     let project =
       state.status === "ready" ? prepareTopology(state.data) : undefined;
@@ -152,6 +156,7 @@ const mountTopology =
     const pressed = (type: TopologySelectionIdentity["type"], id: string) =>
       identity?.type === type && identity.id === id ? "true" : "false";
 
+    const externalInspection = compact && !mountInspection;
     const table = (current: TopologyProjection) => {
       const labels = new Map(current.nodes.map(({ id, label }) => [id, label]));
       const counts = new Map<string, number>();
@@ -162,11 +167,14 @@ const mountTopology =
         const name = labels.get(id) ?? id;
         return (counts.get(name) ?? 0) > 1 ? `${name} · ${id}` : name;
       };
+      const relation = (edge: ProjectedTopologyEdge) =>
+        relationLabel?.({ ...edge, members: [...edge.members] }) ??
+        messages[edge.kind];
       const connection = (edge: ProjectedTopologyEdge) =>
         messages.connection(
           label(edge.source),
           label(edge.target),
-          messages[edge.kind]
+          relation(edge)
         );
       const selection = selected(current, identity);
       const inspection =
@@ -209,38 +217,7 @@ const mountTopology =
         </section>
       `;
 
-      return html`
-        <div class="stage-topology-tools">
-          <button
-            type="button"
-            aria-disabled=${String(current.depth === 0)}
-            @click=${() => {
-              depth(-1);
-            }}
-          >
-            ${messages.less}
-          </button>
-          <p role="status">
-            ${messages.depth(number(current.depth), number(current.maxDepth))}
-          </p>
-          <button
-            type="button"
-            aria-disabled=${String(current.depth === current.maxDepth)}
-            @click=${() => {
-              depth(1);
-            }}
-          >
-            ${messages.more}
-          </button>
-        </div>
-        ${
-          graphPreview
-            ? html`<div class="stage-topology-visual">
-                ${topologyGraphPreview(layout?.native, { markerId, number, messages, label, identity, change }, preview, layout?.gpu)}
-                ${evidence}
-              </div>`
-            : nothing
-        }
+      const tables = html`
         <div
           class="stage-topology-table"
           role="region"
@@ -316,7 +293,7 @@ const mountTopology =
                           <tr>
                             <td>${label(edge.source)}</td>
                             <td>${label(edge.target)}</td>
-                            <td>${messages[edge.kind]}</td>
+                            <td>${relation(edge)}</td>
                             <td>${number(edge.members.length)}</td>
                             <td>
                               <button
@@ -337,6 +314,72 @@ const mountTopology =
                   </table>
                 </div>
               `
+        }
+      `;
+      const controls = () =>
+        !compact || current.maxDepth > 0
+          ? html`<div class="stage-topology-tools">
+              <button
+                type="button"
+                aria-disabled=${String(current.depth === 0)}
+                @click=${() => {
+                  depth(-1);
+                }}
+              >
+                ${messages.less}
+              </button>
+              <p role="status">
+                ${messages.depth(number(current.depth), number(current.maxDepth))}
+              </p>
+              <button
+                type="button"
+                aria-disabled=${String(current.depth === current.maxDepth)}
+                @click=${() => {
+                  depth(1);
+                }}
+              >
+                ${messages.more}
+              </button>
+            </div>`
+          : nothing;
+      return html`
+        ${controls()}
+        ${
+          graphPreview
+            ? html`<div
+                class="stage-topology-visual"
+                data-external=${externalInspection ? "" : nothing}
+              >
+                ${topologyGraphPreview(
+                  layout?.native,
+                  {
+                    markerId,
+                    number,
+                    messages,
+                    label,
+                    identity,
+                    change,
+                    connection,
+                    fit,
+                    toggleFit: () => {
+                      fit = !fit;
+                      show();
+                    }
+                  },
+                  preview,
+                  layout?.gpu
+                )}
+                ${externalInspection ? nothing : evidence}
+              </div>`
+            : nothing
+        }
+        ${
+          compact && layout?.native
+            ? html`<details class="stage-topology-disclosure">
+                <summary>${messages.tables}</summary>
+                ${tables}
+              </details>`
+            : tables
         }
         ${graphPreview ? nothing : evidence}
       `;
@@ -419,6 +462,20 @@ const mountTopology =
         }
         change(identity);
       },
+      setSelection: (next) => {
+        if (!connected) {
+          return;
+        }
+        const resolved =
+          next && projection && selected(projection, next) ? next : undefined;
+        if (
+          identity?.id !== resolved?.id ||
+          identity?.type !== resolved?.type
+        ) {
+          identity = resolved && { ...resolved };
+          show();
+        }
+      },
       setAccelerated: (enabled) => {
         if (!connected || enabled === accelerated) {
           return;
@@ -437,6 +494,7 @@ const mountTopology =
 
 export interface TopologyController {
   update: (state: TopologyTableOptions["state"]) => void;
+  setSelection: (identity: TopologySelectionIdentity | null) => void;
   setAccelerated: (enabled: boolean) => void;
   dispose: () => void;
 }
@@ -448,13 +506,14 @@ export const topologyTable =
 
 export interface TopologyGraphOptions extends TopologyTableOptions {
   accelerated?: boolean;
+  compact?: boolean;
 }
 
 export const mountTopologyGraph = (
   container: HTMLElement,
   options: TopologyGraphOptions
 ): TopologyController =>
-  mountTopology(options, true, options.accelerated)(container);
+  mountTopology(options, true, options.accelerated, options.compact)(container);
 
 export const topologyGraph =
   (options: TopologyGraphOptions): StageSlotMount =>
