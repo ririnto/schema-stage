@@ -110,7 +110,7 @@ test("rejects a paste rectangle extending beyond the current page", async ({
   await page.evaluate(async () => {
     await navigator.clipboard.writeText("91\n92");
   });
-  await page.keyboard.press("Control+V");
+  await page.keyboard.press("ControlOrMeta+V");
   await expect(
     page.getByText("Paste rejected. No changes applied.")
   ).toBeVisible();
