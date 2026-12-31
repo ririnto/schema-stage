@@ -1,5 +1,17 @@
 # @schema-stage/react
 
+## 0.22.0
+
+### Minor Changes
+
+- da69f06: Let hosts disable accelerated scatter rendering and switch mounted topology graphs between accelerated and software rendering without losing selection.
+
+### Patch Changes
+
+- Updated dependencies [da69f06]
+  - @schema-stage/web@0.22.0
+  - @schema-stage/core@0.22.0
+
 ## 0.21.0
 
 ### Patch Changes
