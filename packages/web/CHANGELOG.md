@@ -1,5 +1,15 @@
 # @schema-stage/web
 
+## 0.20.0
+
+### Minor Changes
+
+- 86820d6: Add a host-controlled topology graph mount that updates authorized snapshots in place, preserves visible selection and detail depth, and clears evidence when a snapshot is unavailable.
+
+### Patch Changes
+
+- @schema-stage/core@0.20.0
+
 ## 0.19.1
 
 ### Patch Changes
