@@ -11,16 +11,18 @@ import {
   Raycaster,
   Scene,
   SRGBColorSpace,
-  TOUCH,
   Vector2,
   Vector3,
   WebGLRenderer
 } from "three";
-import { MapControls } from "three/addons/controls/MapControls.js";
 import { Line2 } from "three/addons/lines/Line2.js";
 import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
+import {
+  planarColors as colors,
+  planarControls
+} from "./planar-visualization.js";
 import type { GraphLayout, GraphPath } from "./topology-geometry.js";
 import { nodeHeight, nodeWidth } from "./topology-geometry.js";
 import { shortLabel } from "./topology-graph.js";
@@ -35,27 +37,6 @@ export interface ThreeTopology {
   reset: () => void;
   focus: () => void;
 }
-
-const colors = (host: HTMLElement) => {
-  const probe = host.ownerDocument.createElement("span");
-  probe.hidden = true;
-  host.append(probe);
-  const color = (name: string) => {
-    probe.style.color = `var(--stage-${name})`;
-    return getComputedStyle(probe).color;
-  };
-  const palette = {
-    page: color("page"),
-    surface: color("surface"),
-    ink: color("ink"),
-    muted: color("muted"),
-    accent: color("accent"),
-    border: color("control-line"),
-    fill: color("fill")
-  };
-  probe.remove();
-  return palette;
-};
 
 const curve = ({ from, segments }: GraphPath) => {
   const path = new Path();
@@ -112,13 +93,7 @@ export const mountThreeTopology = (
   host.append(canvas);
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
-  const controls = new MapControls(camera, canvas);
-  controls.enableRotate = false;
-  controls.screenSpacePanning = true;
-  controls.touches.TWO = TOUCH.DOLLY_PAN;
-  controls.zoomToCursor = true;
-  controls.minZoom = 0.5;
-  controls.maxZoom = 4;
+  const controls = planarControls(camera, canvas);
   const raycaster = new Raycaster();
   raycaster.params.Line2 = { threshold: 9 };
   const events = new AbortController();

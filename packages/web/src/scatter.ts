@@ -4,13 +4,13 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import type { View } from "./view.js";
 
-type Scatter = Extract<StageNode, { type: "scatter" }>;
+export type Scatter = Extract<StageNode, { type: "scatter" }>;
 type Point = Scatter["points"][number];
 
-const left = 30;
-const right = 450;
-const top = 30;
-const bottom = 250;
+export const left = 30;
+export const right = 450;
+export const top = 30;
+export const bottom = 250;
 
 const project = (value: number, axis: Scatter["xAxis"]) =>
   (value - axis.minimum) / (axis.maximum - axis.minimum);
@@ -22,7 +22,7 @@ const observations = (node: Scatter) =>
     y: bottom - project(point.y, node.yAxis) * (bottom - top)
   }));
 
-type Observation = ReturnType<typeof observations>[number];
+export type Observation = ReturnType<typeof observations>[number];
 
 const overlapGroups = (points: Observation[]) => {
   const pending = new Set(points);
@@ -44,12 +44,19 @@ const overlapGroups = (points: Observation[]) => {
   return groups;
 };
 
+export const scatterAxisLabel = (axis: Scatter["xAxis"]) =>
+  axis.unit === undefined ? axis.label : `${axis.label} (${axis.unit})`;
+
 export const scatterView = (
   node: Scatter,
   id: string,
-  { locale: { messages, number }, current }: View,
+  view: View,
   emit: (event: StageEvent) => void
 ) => {
+  const {
+    locale: { messages, number },
+    current
+  } = view;
   const { event } = node;
   const groups = overlapGroups(observations(node));
   const overlaps = new Map(
@@ -63,34 +70,97 @@ export const scatterView = (
     }
   };
   const cellId = (point: Point) => `${id}:point:${point.id}`;
-  const inspect = (group: Observation[], mouse: MouseEvent) => {
+  const inspect = (group: Observation[], section: Element | null) => {
     if (!current() || event === undefined) {
       return;
     }
-    if (group.length === 1) {
-      request(group[0].point);
+    const first = group.find(({ point }) => point.disabled !== true);
+    if (first === undefined) {
       return;
     }
-    const section =
-      mouse.currentTarget instanceof SVGElement
-        ? mouse.currentTarget.closest("section")
-        : null;
-    const first = group.find(({ point }) => point.disabled !== true);
-    const rowButton =
-      first &&
-      [...(section?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
-        (button) => button.id === cellId(first.point)
-      );
+    if (group.length === 1) {
+      emit({ type: "point", event, source: node.id, point: first.point.id });
+      return;
+    }
+    const rowButton = [
+      ...(section?.querySelectorAll<HTMLButtonElement>("button") ?? [])
+    ].find((button) => button.id === cellId(first.point));
     const target =
       rowButton ??
       section?.querySelector<HTMLElement>(".stage-scatter-coordinates");
     target?.focus();
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
-  const axisLabel = (axis: Scatter["xAxis"]) =>
-    axis.unit === undefined ? axis.label : `${axis.label} (${axis.unit})`;
   const reading = (point: Point) =>
-    `${point.label}, ${axisLabel(node.xAxis)}: ${number(point.x)}, ${axisLabel(node.yAxis)}: ${number(point.y)}`;
+    `${point.label}, ${scatterAxisLabel(node.xAxis)}: ${number(point.x)}, ${scatterAxisLabel(node.yAxis)}: ${number(point.y)}`;
+  const native = html`<figure class="stage-scatter-figure">
+    <figcaption>${scatterAxisLabel(node.yAxis)}</figcaption>
+    <div
+      class="stage-scatter-scroll"
+      role="region"
+      aria-labelledby=${`${id}:title`}
+      aria-describedby=${`${id}:help`}
+      tabindex="0"
+    >
+      <div class="stage-scatter-plot">
+        <div class="stage-scatter-y-ticks" aria-hidden="true">
+          <span>${number(node.yAxis.maximum)}</span
+          ><span>${number(node.yAxis.minimum)}</span>
+        </div>
+        <svg
+          width="480"
+          height="280"
+          viewBox="0 0 480 280"
+          aria-hidden="true"
+          focusable="false"
+        >
+          ${[0, 0.25, 0.5, 0.75, 1].map((ratio) => svg`<path class="stage-scatter-gridline" d=${`M${left} ${top + ratio * (bottom - top)}H${right} M${left + ratio * (right - left)} ${top}V${bottom}`}></path>`)}
+          <path
+            class="stage-scatter-axis"
+            d=${`M${left} ${top}V${bottom}H${right}`}
+          ></path>
+          ${repeat(
+            groups,
+            ([{ point }]) => point.id,
+            (group) => {
+              const [first] = group;
+              const selected = group.some(
+                ({ point }) => point.selected === true
+              );
+              const actionable =
+                event !== undefined &&
+                group.some(({ point }) => point.disabled !== true);
+              return svg`<g data-scatter-marker=${first.point.id}
+                  data-selected=${selected ? "true" : nothing}
+                  data-actionable=${actionable ? "true" : nothing}
+                  data-overlap=${group.length > 1 ? "true" : nothing}
+                  data-disabled=${group.every(({ point }) => point.disabled === true) ? "true" : nothing}
+                  @click=${(mouse: MouseEvent) => {
+                    if (actionable) {
+                      inspect(
+                        group,
+                        mouse.currentTarget instanceof SVGElement
+                          ? mouse.currentTarget.closest("section")
+                          : null
+                      );
+                    }
+                  }}>
+                  ${group.map(({ point, x, y }) => svg`<circle class="stage-scatter-dot" data-observation=${point.id} data-disabled=${point.disabled === true ? "true" : nothing} cx=${x} cy=${y} r="5"></circle>`)}
+                  <circle class="stage-scatter-marker" cx=${first.x} cy=${first.y} r=${group.length > 1 ? 15 : 10}></circle>
+                  ${group.length > 1 ? svg`<text class="stage-scatter-count" x=${first.x} y=${first.y} dominant-baseline="central" text-anchor="middle">${number(group.length)}</text>` : nothing}
+                  <circle class="stage-scatter-hit" cx=${first.x} cy=${first.y} r="22"></circle>
+                </g>`;
+            }
+          )}
+        </svg>
+        <div class="stage-scatter-x-ticks" aria-hidden="true">
+          <span>${number(node.xAxis.minimum)}</span
+          ><span>${number(node.xAxis.maximum)}</span>
+        </div>
+      </div>
+    </div>
+    <p class="stage-scatter-axis-label">${scatterAxisLabel(node.xAxis)}</p>
+  </figure>`;
   return html`<section class="stage-scatter" aria-labelledby=${`${id}:title`}>
     <h2 id=${`${id}:title`}>${node.title}</h2>
     ${
@@ -99,69 +169,15 @@ export const scatterView = (
         : html` <p id=${`${id}:help`}>
               ${event === undefined ? messages.scatterReadHelp : messages.scatterHelp}
             </p>
-            <figure class="stage-scatter-figure">
-              <figcaption>${axisLabel(node.yAxis)}</figcaption>
-              <div
-                class="stage-scatter-scroll"
-                role="region"
-                aria-labelledby=${`${id}:title`}
-                aria-describedby=${`${id}:help`}
-                tabindex="0"
-              >
-                <div class="stage-scatter-plot">
-                  <div class="stage-scatter-y-ticks" aria-hidden="true">
-                    <span>${number(node.yAxis.maximum)}</span
-                    ><span>${number(node.yAxis.minimum)}</span>
-                  </div>
-                  <svg
-                    width="480"
-                    height="280"
-                    viewBox="0 0 480 280"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    ${[0, 0.25, 0.5, 0.75, 1].map((ratio) => svg`<path class="stage-scatter-gridline" d=${`M${left} ${top + ratio * (bottom - top)}H${right} M${left + ratio * (right - left)} ${top}V${bottom}`}></path>`)}
-                    <path
-                      class="stage-scatter-axis"
-                      d=${`M${left} ${top}V${bottom}H${right}`}
-                    ></path>
-                    ${repeat(
-                      groups,
-                      ([{ point }]) => point.id,
-                      (group) => {
-                        const [first] = group;
-                        const selected = group.some(
-                          ({ point }) => point.selected === true
-                        );
-                        const actionable =
-                          event !== undefined &&
-                          group.some(({ point }) => point.disabled !== true);
-                        return svg`<g data-scatter-marker=${first.point.id}
-                  data-selected=${selected ? "true" : nothing}
-                  data-actionable=${actionable ? "true" : nothing}
-                  data-overlap=${group.length > 1 ? "true" : nothing}
-                  data-disabled=${group.every(({ point }) => point.disabled === true) ? "true" : nothing}
-                  @click=${(mouse: MouseEvent) => {
-                    if (actionable) {
-                      inspect(group, mouse);
-                    }
-                  }}>
-                  ${group.map(({ point, x, y }) => svg`<circle class="stage-scatter-dot" data-observation=${point.id} data-disabled=${point.disabled === true ? "true" : nothing} cx=${x} cy=${y} r="5"></circle>`)}
-                  <circle class="stage-scatter-marker" cx=${first.x} cy=${first.y} r=${group.length > 1 ? 15 : 10}></circle>
-                  ${group.length > 1 ? svg`<text class="stage-scatter-count" x=${first.x} y=${first.y} dominant-baseline="central" text-anchor="middle">${number(group.length)}</text>` : nothing}
-                  <circle class="stage-scatter-hit" cx=${first.x} cy=${first.y} r="22"></circle>
-                </g>`;
-                      }
-                    )}
-                  </svg>
-                  <div class="stage-scatter-x-ticks" aria-hidden="true">
-                    <span>${number(node.xAxis.minimum)}</span
-                    ><span>${number(node.xAxis.maximum)}</span>
-                  </div>
-                </div>
-              </div>
-              <p class="stage-scatter-axis-label">${axisLabel(node.xAxis)}</p>
-            </figure>
+            ${
+              node.accelerated === true && view.scatterState !== undefined
+                ? view.scatterState(node.id)(
+                    { node, groups, inspect, number },
+                    native,
+                    view.locale.lang
+                  )
+                : native
+            }
             <div
               class="stage-scatter-coordinates"
               role="region"
@@ -175,8 +191,8 @@ export const scatterView = (
                 <thead>
                   <tr>
                     <th scope="col">${messages.scatterPoint}</th>
-                    <th scope="col">${axisLabel(node.xAxis)}</th>
-                    <th scope="col">${axisLabel(node.yAxis)}</th>
+                    <th scope="col">${scatterAxisLabel(node.xAxis)}</th>
+                    <th scope="col">${scatterAxisLabel(node.yAxis)}</th>
                     ${event === undefined ? nothing : html`<th scope="col">${messages.scatterAction}</th>`}
                   </tr>
                 </thead>

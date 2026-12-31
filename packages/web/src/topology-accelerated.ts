@@ -2,6 +2,7 @@ import { html } from "lit-html";
 import type { TemplateResult } from "lit-html";
 import { ref } from "lit-html/directives/ref.js";
 
+import { acceleratedMount } from "./accelerated-mount.js";
 import type { GraphLayout } from "./topology-geometry.js";
 import type { TopologyGraphContext } from "./topology-graph.js";
 import type { ThreeTopology } from "./topology-three.js";
@@ -13,94 +14,58 @@ export type AcceleratedPreview = (
 ) => TemplateResult;
 
 export const createAcceleratedPreview = (): AcceleratedPreview => {
-  let scene: ThreeTopology | undefined;
-  let showFallback: (() => void) | undefined;
-  let generation = 0;
-  let latest:
-    | { layout: GraphLayout; context: TopologyGraphContext }
-    | undefined;
-
-  const bind = (element: Element | undefined) => {
-    generation += 1;
-    scene?.dispose();
-    scene = undefined;
-    showFallback = undefined;
-    if (!(element instanceof HTMLElement)) {
-      return;
+  interface Input {
+    layout: GraphLayout;
+    context: TopologyGraphContext;
+  }
+  const mount = acceleratedMount<
+    Input,
+    Omit<ThreeTopology, "update"> & {
+      update: (input: Input) => void;
     }
-    const current = generation;
-    const native = element.querySelector<HTMLElement>(".stage-topology-native");
-    const gpu = element.querySelector<HTMLElement>(".stage-topology-gpu");
-    const surface = element.querySelector<HTMLElement>(
-      ".stage-topology-canvas"
-    );
-    const status = element.querySelector<HTMLElement>(
-      ".stage-topology-fallback-status"
-    );
-    if (!native || !gpu || !surface || !status) {
-      return;
-    }
-
-    const fallback = () => {
-      if (generation === current) {
-        scene?.dispose();
-        scene = undefined;
-        native.hidden = false;
-        gpu.hidden = true;
-        status.hidden = false;
-      }
+  >(async () => {
+    const { mountThreeTopology } = await import("./topology-three.js");
+    return (surface, { layout, context }, fallback) => {
+      const scene = mountThreeTopology(surface, layout, context, fallback);
+      return {
+        ...scene,
+        update: (input) => {
+          scene.update(input.layout, input.context);
+        }
+      };
     };
-    showFallback = fallback;
-
-    const start = async () => {
-      const { mountThreeTopology } = await import("./topology-three.js");
-      if (generation !== current || !latest || !element.isConnected) {
-        return;
-      }
-      gpu.hidden = false;
-      scene = mountThreeTopology(
-        surface,
-        latest.layout,
-        latest.context,
-        fallback
-      );
-      native.hidden = true;
-    };
-    start().catch(fallback);
-  };
-
+  });
   return (layout, context, native) => {
-    latest = { layout, context };
-    try {
-      scene?.update(layout, context);
-    } catch {
-      showFallback?.();
-    }
-    return html`<div class="stage-topology-accelerated" ${ref(bind)}>
-      <small class="stage-topology-fallback-status" role="status" hidden
+    mount.update({ layout, context });
+    return html`<div class="stage-topology-accelerated" ${ref(mount.bind)}>
+      <small
+        class="stage-topology-fallback-status"
+        data-stage-fallback
+        role="status"
+        hidden
         >${context.messages.accelerationUnavailable}</small
       >
-      <div class="stage-topology-native">${native}</div>
-      <div class="stage-topology-gpu" hidden>
-        <div class="stage-topology-zoom">
-          <button type="button" @click=${() => scene?.zoom(1.25)}>
+      <div class="stage-topology-native" data-stage-native>${native}</div>
+      <div class="stage-topology-gpu" data-stage-gpu hidden>
+        <div class="stage-topology-zoom stage-planar-zoom">
+          <button type="button" @click=${() => mount.scene?.zoom(1.25)}>
             ${context.messages.zoomIn}
           </button>
-          <button type="button" @click=${() => scene?.zoom(0.8)}>
+          <button type="button" @click=${() => mount.scene?.zoom(0.8)}>
             ${context.messages.zoomOut}
           </button>
           <button
             type="button"
             ?disabled=${context.identity === undefined}
-            @click=${() => scene?.focus()}
+            @click=${() => mount.scene?.focus()}
           >
             ${context.messages.focusSelection}
           </button>
-          <button type="button" @click=${() => scene?.reset()}>
+          <button type="button" @click=${() => mount.scene?.reset()}>
             ${context.messages.resetView}
           </button>
         </div>
-        <div class="stage-topology-canvas"></div>
+        <div class="stage-topology-canvas" data-stage-canvas></div>
       </div>
     </div>`;
   };
