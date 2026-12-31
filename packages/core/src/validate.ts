@@ -516,9 +516,6 @@ const checkLayout = (document: StageDocument) => {
       case "status": {
         break;
       }
-      default: {
-        throw new TypeError("Unknown stage node.");
-      }
     }
   };
   for (const node of document.layout) {
