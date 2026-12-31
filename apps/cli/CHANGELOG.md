@@ -1,5 +1,11 @@
 # schema-stage
 
+## 0.23.0
+
+### Patch Changes
+
+- @schema-stage/core@0.23.0
+
 ## 0.22.0
 
 ### Patch Changes

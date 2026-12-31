@@ -1,5 +1,15 @@
 # @schema-stage/web
 
+## 0.23.0
+
+### Minor Changes
+
+- 5b5c4b8: Fit SVG graphs to narrow panels and let hosts supply relation labels, control selection and use a compact graph with accessible tables.
+
+### Patch Changes
+
+- @schema-stage/core@0.23.0
+
 ## 0.22.0
 
 ### Minor Changes

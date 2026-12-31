@@ -1,5 +1,13 @@
 # @schema-stage/react
 
+## 0.23.0
+
+### Patch Changes
+
+- Updated dependencies [5b5c4b8]
+  - @schema-stage/web@0.23.0
+  - @schema-stage/core@0.23.0
+
 ## 0.22.0
 
 ### Minor Changes
