@@ -41,9 +41,21 @@ const sortedMembers = (members: string[]) => {
   return members;
 };
 
-const projectNodes = (nodes: readonly TopologyNode[], depth: number) => {
+interface IndexedNode {
+  node: TopologyNode;
+  level: number;
+  parentIndex: number;
+}
+
+interface IndexedEdge extends Omit<TopologyEdge, "source" | "target"> {
+  source: number;
+  target: number;
+}
+
+const indexNodes = (nodes: readonly TopologyNode[]) => {
   const ids = new Set<string>();
-  for (const { id, label } of nodes) {
+  const children = new Map<string | undefined, TopologyNode[]>();
+  for (const { id, label, parent } of nodes) {
     if (
       typeof id !== "string" ||
       !id ||
@@ -54,63 +66,82 @@ const projectNodes = (nodes: readonly TopologyNode[], depth: number) => {
       throw new TypeError("Topology nodes need unique IDs and labels.");
     }
     ids.add(id);
-  }
-
-  const children = new Map<string | undefined, TopologyNode[]>();
-  for (const node of nodes) {
-    if (node.parent !== undefined && !ids.has(node.parent)) {
-      throw new TypeError("Topology node has an unknown parent.");
-    }
-    const siblings = children.get(node.parent);
+    const node = { id, label, ...(parent === undefined ? {} : { parent }) };
+    const siblings = children.get(parent);
     if (siblings) {
       siblings.push(node);
     } else {
-      children.set(node.parent, [node]);
+      children.set(parent, [node]);
     }
   }
+  for (const parent of children.keys()) {
+    if (parent !== undefined && !ids.has(parent)) {
+      throw new TypeError("Topology node has an unknown parent.");
+    }
+  }
+  const ordered: IndexedNode[] = (children.get(undefined) ?? []).map(
+    (node, parentIndex) => ({ node, level: 0, parentIndex })
+  );
+  const indices = new Map<string, number>();
+  let maxDepth = 0;
+  for (const [index, { node, level }] of ordered.entries()) {
+    maxDepth = Math.max(maxDepth, level);
+    indices.set(node.id, index);
+    for (const child of children.get(node.id) ?? []) {
+      ordered.push({ node: child, level: level + 1, parentIndex: index });
+    }
+  }
+  if (ordered.length !== nodes.length) {
+    throw new TypeError("Topology hierarchy contains a cycle.");
+  }
+  return { ordered, indices, maxDepth };
+};
 
-  const queue = [...(children.get(undefined) ?? [])].map((node) => ({
-    node,
-    level: 0,
-    representative: node.id
-  }));
-  const representatives = new Map<string, string>();
+const indexEdges = (
+  edges: readonly TopologyEdge[],
+  indices: ReadonlyMap<string, number>
+): IndexedEdge[] => {
+  const ids = new Set<string>();
+  return edges.map(({ id, source: sourceId, target: targetId, kind }) => {
+    const source = indices.get(sourceId);
+    const target = indices.get(targetId);
+    if (
+      typeof id !== "string" ||
+      !id ||
+      ids.has(id) ||
+      source === undefined ||
+      target === undefined ||
+      (kind !== "configured" && kind !== "observed")
+    ) {
+      throw new TypeError("Topology edge has an invalid ID, endpoint or kind.");
+    }
+    ids.add(id);
+    return { id, source, target, kind };
+  });
+};
+
+const projectNodes = (ordered: readonly IndexedNode[], depth: number) => {
+  const representatives: string[] = [];
   const projected = new Map<
     string,
     ProjectedTopologyNode & { members: string[] }
   >();
-  let maxDepth = 0;
-
-  for (const { node, level, representative } of queue) {
-    maxDepth = Math.max(maxDepth, level);
-    representatives.set(node.id, representative);
+  for (const { node, level, parentIndex } of ordered) {
+    const representative =
+      level <= depth ? node.id : representatives[parentIndex];
+    representatives.push(representative);
     const group = projected.get(representative);
     if (group) {
       group.members.push(node.id);
     } else {
       projected.set(representative, {
-        id: node.id,
-        label: node.label,
-        ...(node.parent === undefined ? {} : { parent: node.parent }),
+        ...node,
         level,
         members: [node.id]
       });
     }
-    for (const child of children.get(node.id) ?? []) {
-      queue.push({
-        node: child,
-        level: level + 1,
-        representative: level < depth ? child.id : representative
-      });
-    }
   }
-
-  if (representatives.size !== nodes.length) {
-    throw new TypeError("Topology hierarchy contains a cycle.");
-  }
-
   return {
-    maxDepth,
     representatives,
     nodes: [...projected.values()].map(({ members, ...node }) => ({
       ...node,
@@ -120,28 +151,16 @@ const projectNodes = (nodes: readonly TopologyNode[], depth: number) => {
 };
 
 const projectEdges = (
-  edges: readonly TopologyEdge[],
-  representatives: ReadonlyMap<string, string>
+  edges: readonly IndexedEdge[],
+  representatives: readonly string[]
 ) => {
-  const edgeIds = new Set<string>();
   const connections = new Map<
     string,
     ProjectedTopologyEdge & { members: string[] }
   >();
   for (const edge of edges) {
-    const source = representatives.get(edge.source);
-    const target = representatives.get(edge.target);
-    if (
-      typeof edge.id !== "string" ||
-      !edge.id ||
-      edgeIds.has(edge.id) ||
-      source === undefined ||
-      target === undefined ||
-      (edge.kind !== "configured" && edge.kind !== "observed")
-    ) {
-      throw new TypeError("Topology edge has an invalid ID, endpoint or kind.");
-    }
-    edgeIds.add(edge.id);
+    const source = representatives[edge.source];
+    const target = representatives[edge.target];
     const id = JSON.stringify([source, target, edge.kind]);
     const connection = connections.get(id);
     if (connection) {
@@ -163,19 +182,24 @@ const projectEdges = (
   }));
 };
 
-/** Project a host-supplied directed graph onto an explicit hierarchy depth. */
+export const prepareTopology = (data: TopologyData) => {
+  const { ordered, indices, maxDepth } = indexNodes(data.nodes);
+  const edges = indexEdges(data.edges, indices);
+  return (depth: number): TopologyProjection => {
+    if (!Number.isSafeInteger(depth) || depth < 0) {
+      throw new TypeError("Topology depth must be a nonnegative integer.");
+    }
+    const { representatives, nodes } = projectNodes(ordered, depth);
+    return {
+      depth: Math.min(depth, maxDepth),
+      maxDepth,
+      nodes,
+      edges: projectEdges(edges, representatives)
+    };
+  };
+};
+
 export const projectTopology = (
   data: TopologyData,
   depth: number
-): TopologyProjection => {
-  if (!Number.isSafeInteger(depth) || depth < 0) {
-    throw new TypeError("Topology depth must be a nonnegative integer.");
-  }
-  const { maxDepth, representatives, nodes } = projectNodes(data.nodes, depth);
-  return {
-    depth: Math.min(depth, maxDepth),
-    maxDepth,
-    nodes,
-    edges: projectEdges(data.edges, representatives)
-  };
-};
+): TopologyProjection => prepareTopology(data)(depth);
