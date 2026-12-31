@@ -1,5 +1,11 @@
 # @schema-stage/core
 
+## 0.24.0
+
+### Minor Changes
+
+- 91cd7cf: Preserve the language of host-formatted timestamps in table and data-grid cells without changing their recorded instant or the surrounding document language.
+
 ## 0.23.1
 
 No changes in this release.

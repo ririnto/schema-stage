@@ -1,5 +1,16 @@
 # @schema-stage/web
 
+## 0.24.0
+
+### Minor Changes
+
+- 91cd7cf: Preserve the language of host-formatted timestamps in table and data-grid cells without changing their recorded instant or the surrounding document language.
+
+### Patch Changes
+
+- Updated dependencies [91cd7cf]
+  - @schema-stage/core@0.24.0
+
 ## 0.23.1
 
 ### Patch Changes
