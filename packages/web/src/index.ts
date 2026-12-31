@@ -83,6 +83,7 @@ export interface SchemaStageOptions {
   locale?: string;
   messages?: Partial<SchemaStageMessages>;
   inline?: boolean;
+  hardwareAcceleration?: boolean;
   links?: StageLinks;
   /** Authorize copying a range from a specific document and source table. */
   canCopyGridRange?: (documentId: string, tableId: string) => boolean;
@@ -707,13 +708,16 @@ export const defineSchemaStage = (): void => {
             forms.set(id, state);
             return state;
           },
-          scatterState: (id) => {
-            const state =
-              (sameView ? this.#scatters.get(id) : undefined) ??
-              createScatterPreview();
-            scatters.set(id, state);
-            return state;
-          },
+          scatterState:
+            this.#options.hardwareAcceleration === false
+              ? undefined
+              : (id) => {
+                  const state =
+                    (sameView ? this.#scatters.get(id) : undefined) ??
+                    createScatterPreview();
+                  scatters.set(id, state);
+                  return state;
+                },
           timelineState: (id) => {
             const state =
               (sameView ? this.#timelines.get(id) : undefined) ??

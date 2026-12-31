@@ -460,6 +460,25 @@ test.describe("Korean host inspector", () => {
     await page
       .getByRole("combobox", { name: "변형" })
       .selectOption({ label: "새로 고침 가능한 토폴로지" });
+    const toggle = page.getByRole("checkbox", { name: "하드웨어 가속" });
+    const canvas = page.locator(".stage-topology-gpu canvas");
+    await expect(canvas).toBeVisible();
+    await toggle.press("Space");
+    await expect(toggle).not.toBeChecked();
+    await expect(canvas).toHaveCount(0);
+    await expect(page.locator(".stage-topology-graph svg")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+    await page.screenshot({
+      path: info.outputPath("topology-software-ko.png")
+    });
+    await toggle.press("Space");
+    await expect(toggle).toBeChecked();
+    await expect(canvas).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("topology-hardware-ko.png")
+    });
     const observed = page
       .getByRole("table", { name: "방향 연결" })
       .getByRole("button", { name: "북쪽 현장 → 남쪽 현장 · 관측됨" });
@@ -480,5 +499,61 @@ test.describe("Korean host inspector", () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(390);
+  });
+});
+
+test("switches hardware acceleration off and on without losing selected topology evidence", async ({
+  page
+}, info) => {
+  await page.goto("/apps/catalog/");
+  await page
+    .getByRole("navigation", { name: "Components" })
+    .getByRole("link", { name: "Topology relationships", exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Refreshable topology" });
+  const canvas = page.locator(".stage-topology-gpu canvas");
+  const toggle = page.getByRole("checkbox", { name: "Hardware acceleration" });
+  const evidence = page.getByRole("region", { name: "Selection evidence" });
+  const selected = page
+    .getByRole("table", { name: "Directed connections" })
+    .getByRole("button", { name: "North site → South site · Observed" });
+  await expect(canvas).toBeVisible();
+  await selected.press("Enter");
+  await expect(evidence).toContainText("sample-b");
+  const previous = await canvas.elementHandle();
+  expect(previous).not.toBeNull();
+  await toggle.uncheck();
+  await expect(canvas).toHaveCount(0);
+  await expect(page.locator(".stage-topology-graph svg")).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        await previous?.evaluate(
+          (element) =>
+            element instanceof HTMLCanvasElement &&
+            element.getContext("webgl2")?.isContextLost()
+        )
+    )
+    .toBe(true);
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(evidence).toContainText("sample-b");
+  await page.getByRole("button", { name: "Refresh observations" }).click();
+  await expect(evidence).not.toContainText("sample-b");
+  await page.screenshot({ path: info.outputPath("topology-software.png") });
+  await toggle.check();
+  await expect(canvas).toBeVisible();
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(evidence).toContainText("sample-a");
+  await page.screenshot({ path: info.outputPath("topology-hardware.png") });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(toggle).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(768);
+  await page.screenshot({
+    path: info.outputPath("topology-hardware-tablet.png")
   });
 });

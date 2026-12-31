@@ -196,6 +196,7 @@ const scatterDocument = parseStageDocument({
     {
       type: "scatter",
       id: "readings",
+      accelerated: true,
       title: "Deviation",
       event: "inspect-point",
       xAxis: { label: "X", minimum: -10, maximum: 10 },
@@ -430,6 +431,7 @@ const ReactTopology = () => {
 
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
+  const [hardwareAcceleration, setHardwareAcceleration] = useState<boolean>();
   const [interval, setInterval] = useState<TimelineRange>(initialRange);
   const [view, setView] = useState<GridViewState>({
     query: "",
@@ -515,7 +517,18 @@ const ReactConsumer = () => {
       },
       "Select React scatter"
     ),
+    createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          setHardwareAcceleration((previous) => previous === false);
+        }
+      },
+      "Toggle React hardware acceleration"
+    ),
     createElement(ReactStage, {
+      hardwareAcceleration,
       gridBlocks: stockBlocks,
       timelineRange: timeRange(interval, setInterval, react.output),
       slots:
@@ -555,6 +568,7 @@ createRoot(react.target).render(createElement(ReactConsumer));
 const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
+const vueHardwareAcceleration = shallowRef<boolean>();
 const vueInterval = shallowRef<TimelineRange>(initialRange);
 const vueView = shallowRef<GridViewState>({
   query: "",
@@ -607,6 +621,7 @@ const app = createApp({
       VueStage,
       {
         document: vueDocument.value,
+        hardwareAcceleration: vueHardwareAcceleration.value,
         canCopyGridRange: copyStock,
         canExportGrid: copyStock,
         canExportGridCsv: copyStock,
@@ -679,6 +694,9 @@ const app = createApp({
     )
 });
 app.mount(vue.target);
+document.querySelector("#vue-acceleration")?.addEventListener("click", () => {
+  vueHardwareAcceleration.value = vueHardwareAcceleration.value === false;
+});
 document.querySelector("#vue-scatter")?.addEventListener("click", () => {
   vueDocument.value = scatterDocument;
 });

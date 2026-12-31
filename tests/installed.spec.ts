@@ -140,6 +140,7 @@ test.beforeEach(async ({ page }) => {
       <button type="button" id="vue-blocks">Select Vue source blocks</button>
       <button type="button" id="dom-scatter">Select DOM scatter</button>
       <button type="button" id="vue-scatter">Select Vue scatter</button>
+      <button type="button" id="vue-acceleration">Toggle Vue hardware acceleration</button>
       <button type="button" id="vue-heatmap">Select Vue heatmap</button>`);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -758,5 +759,30 @@ for (const consumer of ["DOM", "React", "Vue"]) {
     );
     await expect(negative).toHaveAttribute("aria-pressed", "true");
     await expect(origin).toHaveAttribute("aria-pressed", "false");
+  });
+}
+
+for (const consumer of ["React", "Vue"]) {
+  test(`switches acceleration through the installed ${consumer} adapter`, async ({
+    page
+  }) => {
+    await page
+      .getByRole("button", { name: `Select ${consumer} scatter` })
+      .click();
+    const host = page.getByRole("region", { name: `${consumer} consumer` });
+    const canvas = host.locator(".stage-scatter-gpu canvas");
+    const point = host.getByRole("button", { name: /Select Negative,/u });
+    const toggle = page.getByRole("button", {
+      name: `Toggle ${consumer} hardware acceleration`
+    });
+    await expect(canvas).toBeVisible();
+    await point.press("Enter");
+    await toggle.click();
+    await expect(canvas).toHaveCount(0);
+    await expect(host.locator(".stage-scatter-plot svg")).toBeVisible();
+    await expect(point).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    await expect(canvas).toBeVisible();
+    await expect(point).toHaveAttribute("aria-pressed", "true");
   });
 }
