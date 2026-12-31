@@ -537,7 +537,7 @@ for (const consumer of ["React", "Vue"]) {
 for (const consumer of ["DOM", "React", "Vue"]) {
   test(`mounts installed topology evidence through the ${consumer} host slot`, async ({
     page
-  }) => {
+  }, info) => {
     await page
       .getByRole("button", { name: `Select ${consumer} topology` })
       .click();
@@ -552,7 +552,25 @@ for (const consumer of ["DOM", "React", "Vue"]) {
       "aria-pressed",
       "true"
     );
+    const inspector = host.getByRole("region", { name: "Selection evidence" });
+    const graphBounds = await graph.boundingBox();
+    const inspectorBounds = await inspector.boundingBox();
+    expect(inspectorBounds?.x).toBeGreaterThan(graphBounds?.x ?? 0);
+    await host
+      .locator(".stage-topology-visual")
+      .screenshot({ path: info.outputPath("host-inspection-wide.png") });
+    await inspector
+      .getByRole("button", { name: "Review selection" })
+      .press("Enter");
+    await expect(
+      inspector.getByRole("button", { name: "Reviewed stock" })
+    ).toBeFocused();
     await host.getByRole("button", { name: "Less detail" }).press("Enter");
+    await expect(inspector.getByRole("button")).toHaveCount(0);
+    await expect(host.locator("output")).toHaveAttribute(
+      "data-inspection-released",
+      "1"
+    );
     await expect(nodes.getByRole("button", { name: "Stock" })).toHaveCount(0);
     await expect(graph.locator('[data-graph-node="stock"]')).toHaveCount(0);
     await expect(host.locator("output")).toHaveText(
@@ -574,8 +592,31 @@ for (const consumer of ["DOM", "React", "Vue"]) {
       host.getByRole("region", { name: "Selection evidence" })
     ).toContainText("route");
     await expect(host.locator("output")).toContainText('"members":["route"]');
+    await inspector
+      .getByRole("button", { name: "Review selection" })
+      .press("Enter");
+    await expect(
+      inspector.getByRole("button", { name: "Reviewed route" })
+    ).toBeFocused();
   });
 }
+
+test("releases host inspection when the installed Vue topology unmounts", async ({
+  page
+}) => {
+  await page.getByRole("button", { name: "Select Vue topology" }).click();
+  const host = page.getByRole("region", { name: "Vue consumer" });
+  const inspector = host.getByRole("region", { name: "Selection evidence" });
+  await expect(
+    inspector.getByRole("button", { name: "Review selection" })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Unmount Vue" }).click();
+  await expect(inspector).toHaveCount(0);
+  await expect(host.locator("output")).toHaveAttribute(
+    "data-inspection-released",
+    "1"
+  );
+});
 
 test("uses the installed Web package accelerated topology and shared evidence", async ({
   page

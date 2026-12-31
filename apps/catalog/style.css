@@ -355,3 +355,15 @@ output:empty {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.topology-sample-facts {
+  display: grid;
+  gap: var(--stage-space-2);
+  margin: 0 0 var(--stage-space-3);
+}
+
+.topology-sample-facts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

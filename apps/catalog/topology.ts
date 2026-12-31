@@ -6,6 +6,7 @@ import {
 } from "@schema-stage/web";
 import type {
   SchemaStageOptions,
+  TopologyController,
   TopologyGraphOptions,
   TopologyTableOptions,
   TopologyViewChange
@@ -228,7 +229,55 @@ export const topologySlots = (
       const controls = owner.createElement("div");
       const surface = owner.createElement("div");
       container.append(controls, surface);
-      const controller = mountTopologyGraph(surface, options);
+      const refreshed = {
+        status: "ready" as const,
+        data: {
+          ...graph,
+          edges: graph.edges.filter(({ id }) => id !== "sample-b")
+        }
+      };
+      const refresh = () => {
+        controller.update(refreshed);
+      };
+      const controller: TopologyController = mountTopologyGraph(surface, {
+        ...options,
+        mountInspection: (element, selection) => {
+          const rates = new Map([
+            ["sample-a", 42],
+            ["sample-b", 18]
+          ]);
+          const facts = owner.createElement("dl");
+          facts.className = "topology-sample-facts";
+          const term = owner.createElement("dt");
+          term.textContent = messages.topologySampleRate;
+          const value = owner.createElement("dd");
+          const samples =
+            selection.type === "edge"
+              ? selection.edge.members.flatMap((id) => {
+                  const rate = rates.get(id);
+                  return rate === undefined ? [] : [rate];
+                })
+              : [];
+          value.textContent =
+            selection.type === "edge" &&
+            samples.length === selection.edge.members.length &&
+            samples.length > 0
+              ? new Intl.NumberFormat(locale).format(
+                  samples.reduce((sum, rate) => sum + rate, 0)
+                )
+              : messages.topologyNoSampleRate;
+          facts.append(term, value);
+          const action = owner.createElement("button");
+          action.type = "button";
+          action.className = "stage-button";
+          action.textContent = messages.topologyInspectRefresh;
+          action.addEventListener("click", refresh);
+          element.append(facts, action);
+          return () => {
+            action.removeEventListener("click", refresh);
+          };
+        }
+      });
       const button = (label: string, action: () => void) => {
         const element = owner.createElement("button");
         element.type = "button";
@@ -236,15 +285,7 @@ export const topologySlots = (
         element.addEventListener("click", action);
         controls.append(element);
       };
-      button(messages.topologyRefresh, () => {
-        controller.update({
-          status: "ready",
-          data: {
-            ...graph,
-            edges: graph.edges.filter(({ id }) => id !== "sample-b")
-          }
-        });
-      });
+      button(messages.topologyRefresh, refresh);
       button(messages.topologyEndScope, () => {
         controller.update({ status: "error" });
       });
