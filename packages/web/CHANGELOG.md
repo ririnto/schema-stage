@@ -1,5 +1,12 @@
 # @schema-stage/web
 
+## 0.23.1
+
+### Patch Changes
+
+- 2535aaa: Include the visible inspection action in connection table button names, so voice control and screen readers can identify the same action.
+- @schema-stage/core@0.23.1
+
 ## 0.23.0
 
 ### Minor Changes
