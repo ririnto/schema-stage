@@ -692,6 +692,10 @@
             "title": {
               "$ref": "#/$defs/Label"
             },
+            "accelerated": {
+              "description": "Use the accelerated planar renderer when available.",
+              "type": "boolean"
+            },
             "event": {
               "$ref": "#/$defs/Identifier"
             },

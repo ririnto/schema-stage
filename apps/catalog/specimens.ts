@@ -18,6 +18,8 @@ import {
 } from "./heatmap.ts";
 import { messages } from "./locale.ts";
 import {
+  acceleratedScatterDocument,
+  denseScatterDocument,
   scatterDocument,
   staticScatterDocument,
   emptyScatterDocument
@@ -364,6 +366,8 @@ export const specimens: CatalogSpecimen[] = [
     label: messages.scatter,
     variants: [
       [messages.scatterSelectable, scatterDocument],
+      [messages.scatterAccelerated, acceleratedScatterDocument],
+      [messages.scatterDense, denseScatterDocument],
       [messages.scatterStatic, staticScatterDocument],
       [messages.empty, emptyScatterDocument]
     ]

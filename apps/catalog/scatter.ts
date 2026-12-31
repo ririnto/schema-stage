@@ -47,6 +47,30 @@ export const scatterDocument: StageDocument = parseStageDocument({
   layout: [scatter]
 });
 
+export const acceleratedScatterDocument: StageDocument = parseStageDocument({
+  ...scatterDocument,
+  id: "scatter-accelerated",
+  layout: [{ ...scatter, accelerated: true }]
+});
+
+export const denseScatterDocument: StageDocument = parseStageDocument({
+  ...scatterDocument,
+  id: "scatter-dense",
+  layout: [
+    {
+      ...scatter,
+      accelerated: true,
+      points: Array.from({ length: 160 }, (_, index) => ({
+        id: `reading-${index + 1}`,
+        label: `${messages.scatterReading} ${index + 1}`,
+        x: -8 + (Math.floor(index / 8) % 5) * 4 + (index % 4) * 0.12,
+        y: -15 + Math.floor(index / 40) * 10 + (index % 8) * 0.1,
+        ...(index === 0 ? { selected: true } : {})
+      }))
+    }
+  ]
+});
+
 const { event: _event, ...readonlyScatter } = scatter;
 export const staticScatterDocument: StageDocument = {
   ...scatterDocument,
@@ -70,7 +94,11 @@ export const selectScatter = (
   const document = parseStageDocument(input);
   const [node] = document.layout;
   if (
-    document.id !== scatterDocument.id ||
+    ![
+      scatterDocument.id,
+      acceleratedScatterDocument.id,
+      denseScatterDocument.id
+    ].includes(document.id) ||
     node?.type !== "scatter" ||
     node.id !== event.source ||
     !node.points.some(

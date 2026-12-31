@@ -361,6 +361,10 @@ const scatter = z
     ...common,
     type: z.literal("scatter"),
     title: label,
+    accelerated: z
+      .boolean()
+      .optional()
+      .describe("Use the accelerated planar renderer when available."),
     event: identifier.optional(),
     xAxis: scatterAxis,
     yAxis: scatterAxis,

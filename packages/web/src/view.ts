@@ -38,6 +38,7 @@ import {
   status,
   text
 } from "./presentation.js";
+import type { ScatterPreview } from "./scatter-accelerated.js";
 import { scatterView } from "./scatter.js";
 import { slot } from "./slot.js";
 import { themeControl } from "./theme.js";
@@ -72,6 +73,7 @@ export interface View {
   gridBlocks?: import("./grid-blocks.js").GridBlockPolicyView;
   formState: (id: string) => FormState;
   timelineState: (id: string) => TimelineState;
+  scatterState?: (id: string) => ScatterPreview;
   timeline: SchemaStageOptions["timeline"];
   timelineRange?: SchemaStageOptions["timelineRange"];
   changeTimeline: (timeline: string, cursor: TimelineCursor) => void;

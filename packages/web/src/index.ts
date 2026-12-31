@@ -25,6 +25,8 @@ import type { GridPastePolicy, GridPasteView } from "./grid-paste.js";
 import type { GridViewPolicy } from "./grid-view.js";
 import { stageLocale } from "./locale.js";
 import type { SchemaStageMessages } from "./locale.js";
+import { createScatterPreview } from "./scatter-accelerated.js";
+import type { ScatterPreview } from "./scatter-accelerated.js";
 import type { StageSlotMount } from "./slot.js";
 import { findTheme, preferenceKey, readPreference } from "./theme.js";
 import type { TimelineRangePolicy } from "./timeline-range.js";
@@ -266,6 +268,7 @@ export const defineSchemaStage = (): void => {
       #dataGrids = new Map<string, DataGridState>();
       #forms = new Map<string, FormState>();
       #timelines = new Map<string, TimelineState>();
+      #scatters = new Map<string, ScatterPreview>();
       #part?: RootPart;
       #catalog?: {
         language?: string;
@@ -658,6 +661,7 @@ export const defineSchemaStage = (): void => {
         const dataGrids = new Map<string, DataGridState>();
         const forms = new Map<string, FormState>();
         const timelines = new Map<string, TimelineState>();
+        const scatters = new Map<string, ScatterPreview>();
         const draft = this.#reconcileDraft(parsed);
         const sourceDraft = this.#options.draft;
         const view: View = {
@@ -703,6 +707,13 @@ export const defineSchemaStage = (): void => {
             forms.set(id, state);
             return state;
           },
+          scatterState: (id) => {
+            const state =
+              (sameView ? this.#scatters.get(id) : undefined) ??
+              createScatterPreview();
+            scatters.set(id, state);
+            return state;
+          },
           timelineState: (id) => {
             const state =
               (sameView ? this.#timelines.get(id) : undefined) ??
@@ -734,6 +745,7 @@ export const defineSchemaStage = (): void => {
         this.#dataGrids = dataGrids;
         this.#forms = forms;
         this.#timelines = timelines;
+        this.#scatters = scatters;
         this.#viewDocumentId = parsed.id;
         this.#part.setConnected(true);
         restoreChoiceFocus(active, focusedChoices, root);
@@ -777,6 +789,7 @@ export const defineSchemaStage = (): void => {
           this.#dataGrids.clear();
           this.#forms.clear();
           this.#timelines.clear();
+          this.#scatters.clear();
           this.#part = render(
             invalidTemplate(inline, lang, locale.messages.invalidDocument),
             this

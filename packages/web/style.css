@@ -2331,6 +2331,24 @@ schema-stage[hidden] {
   text-align: center;
 }
 
+.stage-scatter-accelerated [hidden] {
+  display: none;
+}
+
+.stage-scatter-canvas {
+  block-size: clamp(16rem, 40cqi, 24rem);
+  overflow: hidden;
+  border-radius: var(--stage-radius);
+  touch-action: none;
+}
+
+.stage-scatter-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
 .stage-scatter-figure :is(figcaption, .stage-scatter-axis-label) {
   color: var(--stage-ink);
   font-size: 0.875rem;
@@ -2489,7 +2507,7 @@ schema-stage[hidden] {
   min-inline-size: 0;
 }
 
-.stage-topology-zoom {
+.stage-planar-zoom {
   display: flex;
   flex-wrap: wrap;
   gap: var(--stage-space-2);
