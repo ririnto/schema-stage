@@ -91,12 +91,11 @@ test("uses native rendering by default and accelerated points retain host identi
   await page
     .getByRole("button", { name: "Reset view", exact: true })
     .press("Enter");
-  await expect
-    .poll(async () => {
-      const frame = await canvas.screenshot();
-      return frame.equals(initial);
-    })
-    .toBe(true);
+  await canvas.click({ position: await plotPoint(93, 206) });
+  await expect(negative).toHaveAttribute("aria-pressed", "true");
+  await expect(output).toContainText('"point": "negative"');
+  await sampleB.press("Enter");
+  await expect(sampleB).toHaveAttribute("aria-pressed", "true");
   await canvas.evaluate((element) => {
     if (!(element instanceof HTMLCanvasElement)) {
       throw new TypeError("Missing GPU canvas.");
