@@ -30,7 +30,9 @@ test("selects native topology evidence through an accelerated canvas and recover
   await expect(evidence).toContainText("sensor-a");
   const observed = page
     .getByRole("table", { name: "Directed connections" })
-    .getByRole("button", { name: "North site → South site · Observed" });
+    .getByRole("button", {
+      name: "Inspect: North site → South site · Observed"
+    });
   const edgePosition = await canvas.evaluate((element) => ({
     x: element.clientWidth / 2,
     y: element.clientHeight * 0.79
@@ -42,7 +44,7 @@ test("selects native topology evidence through an accelerated canvas and recover
   const edge = page
     .getByRole("table", { name: "Directed connections" })
     .getByRole("button", {
-      name: "North site → South site · Configured"
+      name: "Inspect: North site → South site · Configured"
     });
   await edge.press("Enter");
   await expect(evidence).toContainText("route-a");
@@ -144,7 +146,7 @@ test.describe("compact Korean accelerated topology", () => {
     await expect(canvas).toBeVisible();
     await page
       .getByRole("table", { name: "방향 연결" })
-      .getByRole("button", { name: "북쪽 현장 → 남쪽 현장 · 관측됨" })
+      .getByRole("button", { name: "확인: 북쪽 현장 → 남쪽 현장 · 관측됨" })
       .press("Enter");
     await expect(page.getByRole("region", { name: "선택 증거" })).toContainText(
       "sample-a"
@@ -283,11 +285,11 @@ test("renders the dense scope, focuses a selected node for pointer inspection, a
   await canvas.click({ position: center });
   await expect(target).toHaveAttribute("aria-pressed", "true");
   const observed = edges.getByRole("button", {
-    name: "North site 3 → Sensor group 17 · Observed",
+    name: "Inspect: North site 3 → Sensor group 17 · Observed",
     exact: true
   });
   const configured = edges.getByRole("button", {
-    name: "North site 3 → Sensor group 17 · Configured",
+    name: "Inspect: North site 3 → Sensor group 17 · Configured",
     exact: true
   });
   const evidence = page.getByRole("region", { name: "Selection evidence" });
@@ -327,7 +329,7 @@ test("refreshes scoped evidence without replacing the accelerated canvas", async
   const evidence = page.getByRole("region", { name: "Selection evidence" });
   const connections = page.getByRole("table", { name: "Directed connections" });
   const observed = connections.getByRole("button", {
-    name: "North site → South site · Observed"
+    name: "Inspect: North site → South site · Observed"
   });
   await expect(canvas).toBeVisible();
   const original = await canvas.elementHandle();
@@ -375,7 +377,9 @@ test("refreshes trusted host inspection alongside shared selection evidence", as
   const evidence = page.getByRole("region", { name: "Selection evidence" });
   const observed = page
     .getByRole("table", { name: "Directed connections" })
-    .getByRole("button", { name: "North site → South site · Observed" });
+    .getByRole("button", {
+      name: "Inspect: North site → South site · Observed"
+    });
   await expect(evidence.getByText("Observed samples per minute")).toHaveCount(
     0
   );
@@ -436,7 +440,7 @@ test("refreshes trusted host inspection alongside shared selection evidence", as
   await page.getByRole("button", { name: "More detail" }).press("Enter");
   await page
     .getByRole("table", { name: "Directed connections" })
-    .getByRole("button", { name: "Sensor B → Collector · Observed" })
+    .getByRole("button", { name: "Inspect: Sensor B → Collector · Observed" })
     .press("Enter");
   await expect(evidence.getByText("18", { exact: true })).toBeVisible();
   await evidence
@@ -481,7 +485,7 @@ test.describe("Korean host inspector", () => {
     });
     const observed = page
       .getByRole("table", { name: "방향 연결" })
-      .getByRole("button", { name: "북쪽 현장 → 남쪽 현장 · 관측됨" });
+      .getByRole("button", { name: "확인: 북쪽 현장 → 남쪽 현장 · 관측됨" });
     await observed.press("Enter");
     const evidence = page.getByRole("region", { name: "선택 증거" });
     await expect(evidence.getByText("분당 관측 샘플")).toBeVisible();
@@ -518,7 +522,9 @@ test("switches hardware acceleration off and on without losing selected topology
   const evidence = page.getByRole("region", { name: "Selection evidence" });
   const selected = page
     .getByRole("table", { name: "Directed connections" })
-    .getByRole("button", { name: "North site → South site · Observed" });
+    .getByRole("button", {
+      name: "Inspect: North site → South site · Observed"
+    });
   await expect(canvas).toBeVisible();
   await selected.press("Enter");
   await expect(evidence).toContainText("sample-b");

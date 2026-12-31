@@ -18,7 +18,9 @@ test("keeps the native graph and evidence when acceleration cannot start", async
   await expect(page.getByRole("button", { name: "Zoom in" })).toBeHidden();
   await page
     .getByRole("table", { name: "Directed connections" })
-    .getByRole("button", { name: "North site → South site · Observed" })
+    .getByRole("button", {
+      name: "Inspect: North site → South site · Observed"
+    })
     .press("Enter");
   await expect(
     page.getByRole("region", { name: "Selection evidence" })

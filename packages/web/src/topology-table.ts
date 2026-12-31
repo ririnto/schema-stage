@@ -298,7 +298,7 @@ const mountTopology =
                             <td>
                               <button
                                 type="button"
-                                aria-label=${connection(edge)}
+                                aria-label=${`${messages.inspect}: ${connection(edge)}`}
                                 aria-pressed=${pressed("edge", edge.id)}
                                 @click=${() => {
                                   change({ type: "edge", id: edge.id });
