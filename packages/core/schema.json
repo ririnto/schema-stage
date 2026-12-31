@@ -1414,6 +1414,11 @@
                               "pattern": "\\S",
                               "description": "An HTML datetime value supplied by the host."
                             },
+                            "lang": {
+                              "description": "Language tag of the host-formatted time text.",
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
                             "tone": {
                               "$ref": "#/$defs/Tone"
                             }

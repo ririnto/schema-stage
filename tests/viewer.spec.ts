@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { renderStageMarkup } from "@schema-stage/web/server";
 
 import calendarFilters from "../examples/choices.json" with { type: "json" };
 import notes from "../examples/notes.json" with { type: "json" };
@@ -138,7 +139,7 @@ test("renders table times and sends row events from keyboard and pointer actions
   const submission = "12345678-1234-4abc-8abc-1234567890ab";
   const row = `submission-${submission}`;
   const dateTime = "2026-11-17T19:34:08.120400+09:00";
-  const received = "Nov 17, 10:34 AM";
+  const received = "2026. 11. 17. 오후 7:34";
   const events: unknown[] = [];
   await page.setViewportSize({ width: 320, height: 780 });
   await page.route(`${root}stage.json`, async (route) => {
@@ -155,6 +156,7 @@ test("renders table times and sends row events from keyboard and pointer actions
               { id: "submission", label: "Submission ID" },
               { id: "status", label: "Status" },
               { id: "received", label: "Received at" },
+              { id: "reported", label: "Reported at" },
               { id: "audit", label: "Audit" },
               { id: "retry", label: "Retry" }
             ],
@@ -164,7 +166,8 @@ test("renders table times and sends row events from keyboard and pointer actions
                 cells: [
                   { value: submission, event: "open" },
                   { value: "Pending" },
-                  { value: received, dateTime, tone: "accent" },
+                  { value: received, dateTime, lang: "ko", tone: "accent" },
+                  { value: "Nov 17, 10:34 AM", dateTime },
                   { value: "Audit", event: "audit", disabled: true },
                   { value: "Retry", event: "retry" }
                 ]
@@ -187,9 +190,16 @@ test("renders table times and sends row events from keyboard and pointer actions
   await expect(table.getByRole("cell", { name: "Pending" })).toHaveText(
     "Pending"
   );
-  const time = table.locator("time");
+  const time = table.locator("time").filter({ hasText: received });
   await expect(time).toHaveText(received);
   await expect(time).toHaveAttribute("datetime", dateTime);
+  await expect(time).toHaveAttribute("lang", "ko");
+  expect(
+    await table
+      .locator("time")
+      .filter({ hasText: "Nov 17, 10:34 AM" })
+      .getAttribute("lang")
+  ).toBeNull();
   await expect(table.getByRole("button")).toHaveCount(3);
   await expect(open).toBeInViewport({ ratio: 1 });
   await expect(audit).toBeDisabled();
@@ -207,6 +217,89 @@ test("renders table times and sends row events from keyboard and pointer actions
       { type: "row", event: "open", source: "submissions", row },
       { type: "row", event: "retry", source: "submissions", row }
     ]);
+});
+
+const localizedTimeGrid = {
+  ...steps,
+  events: [],
+  layout: [
+    {
+      type: "table",
+      id: "readings",
+      title: "Readings",
+      dataGrid: true,
+      columns: [{ id: "time", label: "Time" }],
+      rows: [
+        {
+          id: "korean",
+          cells: [
+            {
+              value: "2026. 11. 17. 오후 7:34",
+              dateTime: "2026-11-17T19:34:08+09:00",
+              lang: "ko"
+            }
+          ]
+        },
+        {
+          id: "english",
+          cells: [
+            {
+              value: "Nov 17, 10:34 AM",
+              dateTime: "2026-11-17T19:34:08+09:00"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+test("keeps the localized timestamp language in the client data grid", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route(`${root}stage.json`, async (route) => {
+    await route.fulfill({ json: localizedTimeGrid });
+  });
+  await page.goto(root);
+  const table = page.getByRole("table", { name: "Readings" });
+  const localizedTime = table
+    .locator("time")
+    .filter({ hasText: "2026. 11. 17. 오후 7:34" });
+  await expect(localizedTime).toHaveAttribute("lang", "ko");
+  await expect(localizedTime).toHaveAttribute(
+    "datetime",
+    "2026-11-17T19:34:08+09:00"
+  );
+  const englishTime = table
+    .locator("time")
+    .filter({ hasText: "Nov 17, 10:34 AM" });
+  await expect(englishTime).toBeVisible();
+  expect(await englishTime.getAttribute("lang")).toBeNull();
+  expect(await table.getAttribute("lang")).toBeNull();
+});
+
+test("keeps the localized timestamp language in the server data grid", async ({
+  page
+}) => {
+  await page.setContent(
+    `<html lang="en"><body>${renderStageMarkup({ document: localizedTimeGrid }, "readings")}</body></html>`
+  );
+  const table = page.getByRole("table", { name: "Readings" });
+  const localizedTime = table
+    .locator("time")
+    .filter({ hasText: "2026. 11. 17. 오후 7:34" });
+  await expect(localizedTime).toHaveAttribute("lang", "ko");
+  await expect(localizedTime).toHaveAttribute(
+    "datetime",
+    "2026-11-17T19:34:08+09:00"
+  );
+  const englishTime = table
+    .locator("time")
+    .filter({ hasText: "Nov 17, 10:34 AM" });
+  await expect(englishTime).toBeVisible();
+  expect(await englishTime.getAttribute("lang")).toBeNull();
+  expect(await table.getAttribute("lang")).toBeNull();
 });
 
 test("submits a required text field only when it matches its pattern", async ({
