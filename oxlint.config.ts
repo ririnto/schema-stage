@@ -9,6 +9,14 @@ export default defineConfig({
   options: { typeAware: true, typeCheck: true },
   overrides: [
     {
+      files: ["**/*.ts", "**/*.tsx"],
+      rules: {
+        "eslint/default-case": "off",
+        "typescript/consistent-return": "off",
+        "typescript/switch-exhaustiveness-check": "error"
+      }
+    },
+    {
       files: ["tests/*.spec.ts"],
       jsPlugins: ["eslint-plugin-playwright"],
       rules: {
