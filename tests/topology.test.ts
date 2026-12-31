@@ -1,4 +1,4 @@
-import { projectTopology } from "@schema-stage/core";
+import { prepareTopology, projectTopology } from "@schema-stage/core";
 import type { TopologyData } from "@schema-stage/core";
 import { expect, test } from "vitest";
 
@@ -68,6 +68,26 @@ test("projects a directed topology by explicit depth without mixing edge kinds",
     graph.edges.map(({ id }) => [id])
   );
   expect(details.edges[4]).toMatchObject({ source: "x", target: "y" });
+});
+
+test("keeps the prepared topology independent of host edits and returned projections", () => {
+  const mutable = {
+    nodes: graph.nodes.map((node) => ({ ...node })),
+    edges: graph.edges.map((edge) => ({ ...edge }))
+  };
+  const project = prepareTopology(mutable);
+  const expected = [0, 1, 2].map((depth) => projectTopology(graph, depth));
+
+  mutable.nodes.splice(0, 1);
+  mutable.edges[0].target = "missing";
+  const first = project(0);
+  first.nodes[0].label = "Changed";
+  first.edges[0].members = [];
+
+  for (const depth of [0, 2, 1, 0]) {
+    expect(project(depth)).toEqual(expected[depth]);
+  }
+  expect(() => prepareTopology(mutable)).toThrow(TypeError);
 });
 
 test("keeps connection identity and membership stable when the input order changes", () => {
