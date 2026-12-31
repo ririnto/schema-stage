@@ -14,6 +14,7 @@ export type AcceleratedPreview = (
 
 export const createAcceleratedPreview = (): AcceleratedPreview => {
   let scene: ThreeTopology | undefined;
+  let showFallback: (() => void) | undefined;
   let generation = 0;
   let latest:
     | { layout: GraphLayout; context: TopologyGraphContext }
@@ -23,6 +24,7 @@ export const createAcceleratedPreview = (): AcceleratedPreview => {
     generation += 1;
     scene?.dispose();
     scene = undefined;
+    showFallback = undefined;
     if (!(element instanceof HTMLElement)) {
       return;
     }
@@ -32,7 +34,10 @@ export const createAcceleratedPreview = (): AcceleratedPreview => {
     const surface = element.querySelector<HTMLElement>(
       ".stage-topology-canvas"
     );
-    if (!native || !gpu || !surface) {
+    const status = element.querySelector<HTMLElement>(
+      ".stage-topology-fallback-status"
+    );
+    if (!native || !gpu || !surface || !status) {
       return;
     }
 
@@ -42,8 +47,10 @@ export const createAcceleratedPreview = (): AcceleratedPreview => {
         scene = undefined;
         native.hidden = false;
         gpu.hidden = true;
+        status.hidden = false;
       }
     };
+    showFallback = fallback;
 
     const start = async () => {
       const { mountThreeTopology } = await import("./topology-three.js");
@@ -64,8 +71,15 @@ export const createAcceleratedPreview = (): AcceleratedPreview => {
 
   return (layout, context, native) => {
     latest = { layout, context };
-    scene?.update(layout, context);
+    try {
+      scene?.update(layout, context);
+    } catch {
+      showFallback?.();
+    }
     return html`<div class="stage-topology-accelerated" ${ref(bind)}>
+      <small class="stage-topology-fallback-status" role="status" hidden
+        >${context.messages.accelerationUnavailable}</small
+      >
       <div class="stage-topology-native">${native}</div>
       <div class="stage-topology-gpu" hidden>
         <div class="stage-topology-zoom">

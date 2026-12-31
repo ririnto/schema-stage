@@ -9,6 +9,11 @@ test("keeps the native graph and evidence when acceleration cannot start", async
   await page
     .getByRole("combobox", { name: "Variant" })
     .selectOption({ label: "Accelerated topology" });
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Accelerated rendering is unavailable." })
+  ).toBeVisible();
   await expect(page.locator(".stage-topology-native svg")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zoom in" })).toBeHidden();
   await page

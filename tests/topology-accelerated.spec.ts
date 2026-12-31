@@ -117,6 +117,11 @@ test("selects native topology evidence through an accelerated canvas and recover
     lose.loseContext();
   });
   await expect(canvas).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Accelerated rendering is unavailable." })
+  ).toBeVisible();
   await expect(page.locator(".stage-topology-native svg")).toBeVisible();
   await nodes.getByRole("button", { name: "Sensor group" }).press("Enter");
   await expect(evidence).toContainText("sensor-a");
@@ -160,4 +165,26 @@ test.describe("compact Korean accelerated topology", () => {
       .toBe(true);
     await context.dispose();
   });
+});
+
+test("does not mount an accelerated view after switching away during module loading", async ({
+  page
+}) => {
+  const module = "**/packages/web/dist/topology-three.js";
+  await page.route(module, async (route) => {
+    await page.getByText("Loading topology…").waitFor({ state: "visible" });
+    await route.continue();
+  });
+  await page.goto("/apps/catalog/#topology");
+  const request = page.waitForRequest(module);
+  const variant = page.getByRole("combobox", { name: "Variant" });
+  await variant.selectOption({ label: "Accelerated topology" });
+  await request;
+  const loaded = page.waitForResponse(module);
+  await variant.selectOption({ label: "Loading" });
+  await expect(page.getByText("Loading topology…")).toBeVisible();
+  await loaded;
+  await expect(page.locator(".stage-topology-gpu canvas")).toHaveCount(0);
+  await variant.selectOption({ label: "Accelerated topology" });
+  await expect(page.locator(".stage-topology-gpu canvas")).toBeVisible();
 });

@@ -1,5 +1,7 @@
 const english = {
   graph: "Directed graph",
+  accelerationUnavailable:
+    "Accelerated rendering is unavailable. The native graph remains available.",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   resetView: "Reset view",
@@ -38,6 +40,8 @@ export type TopologyTableMessages = typeof english;
 
 const korean: TopologyTableMessages = {
   graph: "방향 그래프",
+  accelerationUnavailable:
+    "가속 렌더링을 사용할 수 없습니다. 기본 그래프를 이용할 수 있습니다.",
   zoomIn: "확대",
   zoomOut: "축소",
   resetView: "뷰 초기화",
