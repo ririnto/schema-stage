@@ -200,12 +200,14 @@ test.describe("Korean mobile pivot", () => {
     await expect(
       viewport.getByRole("rowheader", { name: "R69" })
     ).toBeVisible();
-    const heights = await viewport
-      .getByRole("row")
-      .evaluateAll((mounted) =>
-        mounted.map((row) => row.getBoundingClientRect().height)
-      );
+    const heights = await viewport.evaluate((element) =>
+      Array.from(
+        element.querySelectorAll("tr[aria-rowindex]"),
+        (row) => row.getBoundingClientRect().height
+      )
+    );
     expect(new Set(heights).size).toBe(1);
+    expect(heights[0]).toBeGreaterThan(0);
     expect(heights.length).toBeLessThan(24);
   });
 
