@@ -1,5 +1,21 @@
 # @schema-stage/web
 
+## 0.19.0
+
+### Minor Changes
+
+- 8fc41b0: Add opt-in accelerated planar scatter plots with shared Three.js camera controls, batched markers, and accessible native fallback.
+- efbc80f: Support bounded dense accelerated topology with clustered layout, selected-node focus, and accessible evidence when acceleration is unavailable.
+- 03f7c20: Preserve precise fractional seconds in date-time display, editing and offset selection, with native calendar controls for ordinary timestamps.
+- 9cbbf9c: Add separately authorized CSV export for local grid views without changing XLSX defaults. CSV prefixes formula-like text with an apostrophe; use XLSX when exact spreadsheet cell types matter.
+
+### Patch Changes
+
+- aad6f03: Expose exact civil-time parsing, explicit-offset conversion, fractional formatting, and local-time occurrence resolution for host-owned controls.
+- Updated dependencies [8fc41b0]
+- Updated dependencies [aad6f03]
+  - @schema-stage/core@0.19.0
+
 ## 0.18.0
 
 ### Minor Changes

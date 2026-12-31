@@ -1,5 +1,21 @@
 # @schema-stage/vue
 
+## 0.19.0
+
+### Minor Changes
+
+- 9cbbf9c: Add separately authorized CSV export for local grid views without changing XLSX defaults. CSV prefixes formula-like text with an apostrophe; use XLSX when exact spreadsheet cell types matter.
+
+### Patch Changes
+
+- Updated dependencies [8fc41b0]
+- Updated dependencies [efbc80f]
+- Updated dependencies [03f7c20]
+- Updated dependencies [aad6f03]
+- Updated dependencies [9cbbf9c]
+  - @schema-stage/core@0.19.0
+  - @schema-stage/web@0.19.0
+
 ## 0.18.0
 
 ### Patch Changes

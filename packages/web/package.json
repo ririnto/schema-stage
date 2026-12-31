@@ -1,6 +1,6 @@
 {
   "name": "@schema-stage/web",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Render schema-stage documents as a native Web Component.",
   "repository": {
     "type": "git",

@@ -1,5 +1,12 @@
 # @schema-stage/core
 
+## 0.19.0
+
+### Minor Changes
+
+- 8fc41b0: Add opt-in accelerated planar scatter plots with shared Three.js camera controls, batched markers, and accessible native fallback.
+- aad6f03: Expose exact civil-time parsing, explicit-offset conversion, fractional formatting, and local-time occurrence resolution for host-owned controls.
+
 ## 0.18.0
 
 ### Minor Changes
