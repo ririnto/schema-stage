@@ -6,6 +6,8 @@ import { styleMap } from "lit-html/directives/style-map.js";
 
 import type { CellRange } from "./cell-range.js";
 import type { DataGridState } from "./data-grid.js";
+import { isGridDensity } from "./grid-view.js";
+import type { SchemaStageMessages } from "./locale.js";
 import type { TreeNavigation } from "./tree-navigation.js";
 
 export const gridFilter = (
@@ -26,6 +28,33 @@ export const gridFilter = (
       }}
     />
   </label>`;
+
+export const gridDensityTool = (
+  state: DataGridState,
+  messages: SchemaStageMessages
+) =>
+  state.density === undefined
+    ? nothing
+    : html`<label class="stage-data-density">
+        ${messages.gridDensity}
+        <select
+          .value=${live(state.density)}
+          @change=${(event: Event) => {
+            if (
+              event.currentTarget instanceof HTMLSelectElement &&
+              isGridDensity(event.currentTarget.value)
+            ) {
+              state.changeDensity(event.currentTarget.value);
+            }
+          }}
+        >
+          <option value="compact">${messages.gridDensityCompact}</option>
+          <option value="comfortable">
+            ${messages.gridDensityComfortable}
+          </option>
+          <option value="spacious">${messages.gridDensitySpacious}</option>
+        </select>
+      </label>`;
 
 const gridKeyboard = (range?: CellRange, tree?: TreeNavigation) => {
   if (tree && range) {

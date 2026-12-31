@@ -216,3 +216,107 @@ test("reconciles stale saved columns, never hides all columns, and clears revoke
   await search.fill("SH-51002");
   await expect(grid.locator('tr[data-row="SH-51002"]')).toBeVisible();
 });
+
+test("changes accepted row density while retaining virtualized rows, selection and editing", async ({
+  page,
+  context
+}, testInfo) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: "http://127.0.0.1:4173"
+  });
+  await page.goto("/apps/catalog/#data-grid");
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Cell range" });
+  const stage = page.locator("schema-stage");
+  await stage.evaluate((node) => {
+    const element = node.closest<SchemaStageElement>("schema-stage");
+    if (!element) {
+      throw new Error("Missing grid host");
+    }
+    const policy: GridViewPolicy = {
+      documentId: "shipments",
+      tables: new Map([
+        ["outbound", { query: "", hidden: [], density: "comfortable" }]
+      ]),
+      onChange: (change) => {
+        if (element.dataset.accept === "true") {
+          element.options = {
+            ...element.options,
+            gridView: {
+              ...policy,
+              tables: new Map([[change.tableId, change.view]])
+            }
+          };
+        }
+      }
+    };
+    element.options = { ...element.options, gridView: policy };
+  });
+  const density = page.getByRole("combobox", { name: "Density" });
+  const viewport = page.locator(".stage-data-viewport");
+  const rowHeight = async () =>
+    await viewport
+      .locator("tbody tr[data-row]")
+      .first()
+      .evaluate((row) => row.getBoundingClientRect().height);
+  const firstVisible = async () =>
+    await viewport.evaluate((element) => {
+      const top =
+        element.getBoundingClientRect().top +
+        (element.querySelector("thead")?.getBoundingClientRect().height ?? 0);
+      return [
+        ...element.querySelectorAll<HTMLElement>("tbody tr[data-row]")
+      ].find((row) => row.getBoundingClientRect().bottom > top + 1)?.dataset
+        .row;
+    });
+  const comfortable = await rowHeight();
+  const first = await firstVisible();
+  expect(first).toBeDefined();
+  await viewport.hover();
+  await page.mouse.wheel(0, 1600);
+  await expect.poll(firstVisible).not.toBe(first);
+  const selected = viewport.locator(
+    'tr[data-row="SH-51033"] td[data-range-column="cartons"]'
+  );
+  await selected.click();
+  await expect(selected).toHaveAttribute("aria-selected", "true");
+  const anchor = await firstVisible();
+  expect(anchor).toBeDefined();
+  await density.focus();
+  await density.selectOption("compact");
+  await expect(density).toHaveValue("comfortable");
+  await expect.poll(rowHeight).toBe(comfortable);
+  await stage.evaluate((element) => {
+    if (element instanceof HTMLElement) {
+      element.dataset.accept = "true";
+    }
+  });
+  await density.selectOption("compact");
+  await expect(density).toHaveValue("compact");
+  await expect(density).toBeFocused();
+  await expect.poll(rowHeight).toBeLessThan(comfortable);
+  await expect.poll(firstVisible).toBe(anchor);
+  await expect(selected).toHaveAttribute("aria-selected", "true");
+  await page.screenshot({
+    path: testInfo.outputPath("grid-density-desktop.png")
+  });
+  await density.selectOption("spacious");
+  await expect.poll(rowHeight).toBeGreaterThan(comfortable);
+  await expect.poll(firstVisible).toBe(anchor);
+  await expect(selected).toHaveAttribute("aria-selected", "true");
+  await selected.focus();
+  await page.evaluate(async () => {
+    await navigator.clipboard.writeText("91");
+  });
+  await page.keyboard.press("ControlOrMeta+V");
+  await page.getByRole("button", { name: "Apply paste" }).click();
+  await expect(selected).toHaveText("91");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await density.selectOption("compact");
+  await expect.poll(rowHeight).toBeLessThan(comfortable);
+  await expect(selected).toHaveText("91");
+  await page.screenshot({
+    path: testInfo.outputPath("grid-density-mobile.png")
+  });
+});

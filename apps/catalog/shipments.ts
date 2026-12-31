@@ -97,6 +97,7 @@ const shipmentBlocks: GridBlockSource = {
   }
 };
 let shipmentView: GridViewState = {
+  density: "comfortable",
   query: "",
   sort: { column: "cartons", direction: "descending" },
   hidden: ["hub"]

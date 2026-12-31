@@ -11,7 +11,12 @@ import { styleMap } from "lit-html/directives/style-map.js";
 
 import { selectableCell } from "./cell-range-projection.js";
 import { CellRange } from "./cell-range.js";
-import { gridFilter, gridSpacer, gridViewport } from "./data-grid-controls.js";
+import {
+  gridDensityTool,
+  gridFilter,
+  gridSpacer,
+  gridViewport
+} from "./data-grid-controls.js";
 import { labelDimension } from "./data-grid-labels.js";
 import { GridBlocks } from "./grid-blocks.js";
 import type { GridBlockView } from "./grid-blocks.js";
@@ -32,7 +37,11 @@ import {
 } from "./grid-page.js";
 import { GridPaste } from "./grid-paste.js";
 import { normalizeGridView } from "./grid-view.js";
-import type { GridViewPolicy, GridViewState } from "./grid-view.js";
+import type {
+  GridDensity,
+  GridViewPolicy,
+  GridViewState
+} from "./grid-view.js";
 import { pivotView } from "./pivot-view.js";
 import { displayValue, rowAction, table, tableCell } from "./presentation.js";
 import type { TableView } from "./presentation.js";
@@ -173,6 +182,7 @@ const projectRows = (
 
 export class DataGridState {
   query = "";
+  density?: GridDensity;
   sort?: Sort;
   hidden = new Set<string>();
   pivotPage = 0;
@@ -290,6 +300,9 @@ export class DataGridState {
     if (!viewport || rowSize === undefined || rowSize === 0) {
       return;
     }
+    if (this.#rowSize !== 0 && this.#rowSize !== rowSize) {
+      viewport.scrollTop = (viewport.scrollTop / this.#rowSize) * rowSize;
+    }
     const first = Math.floor(viewport.scrollTop / rowSize);
     const visible = Math.ceil(viewport.clientHeight / rowSize);
     const width = viewport.clientWidth;
@@ -379,6 +392,10 @@ export class DataGridState {
     const visibilityChanged =
       this.hidden.size !== next.hidden.length ||
       next.hidden.some((id) => !this.hidden.has(id));
+    if (this.density !== next.density) {
+      this.density = next.density;
+      this.#measureNextFrame();
+    }
     if (!queryChanged && !sortChanged && !visibilityChanged) {
       return;
     }
@@ -415,6 +432,7 @@ export class DataGridState {
       query: this.query,
       sort: this.sort,
       hidden: [...this.hidden],
+      density: this.density,
       ...patch
     };
     const control = this.#control;
@@ -434,6 +452,10 @@ export class DataGridState {
       return;
     }
     this.#applyView(next);
+  }
+
+  changeDensity(density: GridDensity) {
+    this.#changeView({ density });
   }
 
   changeQuery(query: string) {
@@ -679,6 +701,7 @@ const gridColumnsTool = (
     ?data-column-order-tools=${ordering !== undefined || pinning !== undefined}
   >
     ${state.remote ? nothing : gridFilter(state, locale.messages.gridFilter)}
+    ${gridDensityTool(state, locale.messages)}
     ${
       columns.length > 1
         ? html`<details
@@ -1136,6 +1159,7 @@ const dataGrid = (
     .join(" ");
   return html`<section
     class="stage-data-grid"
+    data-density=${state.density ?? nothing}
     @keydown=${copy?.keyDown}
     @paste=${pasteHandler}
   >

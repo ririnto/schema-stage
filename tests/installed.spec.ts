@@ -472,9 +472,25 @@ for (const consumer of ["React", "Vue"]) {
     await search.fill("Held");
     await expect(grid.getByRole("gridcell", { name: "Held" })).toBeVisible();
     await expect(grid.getByRole("gridcell", { name: "Ready" })).toHaveCount(0);
-    await expect(host.locator("output")).toHaveText(
-      '{"documentId":"range-records","tableId":"counts","view":{"query":"Held","hidden":[]}}'
-    );
+    await expect
+      .poll(async () => {
+        const output = await host.locator("output").textContent();
+        return JSON.parse(output ?? "null") as unknown;
+      })
+      .toEqual({
+        documentId: "range-records",
+        tableId: "counts",
+        view: { query: "Held", hidden: [], density: "comfortable" }
+      });
+    const density = host.getByRole("combobox", { name: "Density" });
+    const rowHeight = async () =>
+      await grid
+        .locator("tbody tr[data-row]")
+        .first()
+        .evaluate((row) => row.getBoundingClientRect().height);
+    const comfortable = await rowHeight();
+    await density.selectOption("compact");
+    await expect.poll(rowHeight).toBeLessThan(comfortable);
     await grid.getByRole("button", { name: "Quantity" }).click();
     await expect(
       grid.getByRole("columnheader", { name: "Quantity" })
@@ -484,9 +500,16 @@ for (const consumer of ["React", "Vue"]) {
     await expect(
       grid.getByRole("columnheader", { name: "Quantity" })
     ).toHaveCount(0);
-    await expect(host.locator("output")).toHaveText(
-      '{"documentId":"range-records","tableId":"counts","view":{"query":"Held","hidden":["qty"]}}'
-    );
+    await expect
+      .poll(async () => {
+        const output = await host.locator("output").textContent();
+        return JSON.parse(output ?? "null") as unknown;
+      })
+      .toEqual({
+        documentId: "range-records",
+        tableId: "counts",
+        view: { query: "Held", hidden: ["qty"], density: "compact" }
+      });
     await page
       .getByRole("button", { name: `Show ${consumer} stock hierarchy` })
       .click();
@@ -494,6 +517,8 @@ for (const consumer of ["React", "Vue"]) {
       host.getByRole("treegrid", { name: "Stock hierarchy" })
     ).toBeVisible();
     await load.click();
+    await expect(density).toHaveValue("compact");
+    await expect.poll(rowHeight).toBeLessThan(comfortable);
     await expect(search).toHaveValue("Held");
     await expect(
       grid.getByRole("columnheader", { name: "Quantity" })

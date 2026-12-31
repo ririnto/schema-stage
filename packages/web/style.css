@@ -1017,6 +1017,14 @@
   gap: var(--stage-space-4);
 }
 
+.stage-data-grid[data-density="compact"] {
+  --stage-data-row: var(--stage-target);
+}
+
+.stage-data-grid[data-density="spacious"] {
+  --stage-data-row: calc(var(--stage-target) + var(--stage-space-5));
+}
+
 .stage-data-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1031,7 +1039,12 @@
   flex: 0 1 22rem;
 }
 
+.stage-data-tools > .stage-data-density {
+  flex: 0 1 auto;
+}
+
 .stage-data-tools input[type="search"],
+.stage-data-tools select,
 .stage-data-tools summary {
   min-block-size: var(--stage-target);
   padding: var(--stage-space-3) var(--stage-space-4);

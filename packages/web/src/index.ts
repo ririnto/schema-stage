@@ -43,6 +43,7 @@ export type {
   GridColumnPinning
 } from "./grid-column-pin.js";
 export type {
+  GridDensity,
   GridViewChange,
   GridViewPolicy,
   GridViewState

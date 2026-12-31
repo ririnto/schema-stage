@@ -1,7 +1,13 @@
+export type GridDensity = "compact" | "comfortable" | "spacious";
+
+export const isGridDensity = (value: unknown): value is GridDensity =>
+  value === "compact" || value === "comfortable" || value === "spacious";
+
 export interface GridViewState {
   query: string;
   sort?: { column: string; direction: "ascending" | "descending" };
   hidden: readonly string[];
+  density?: GridDensity;
 }
 
 export interface GridViewChange {
@@ -36,6 +42,7 @@ export const normalizeGridView = (
       (sort.direction === "ascending" || sort.direction === "descending")
         ? { column: sort.column, direction: sort.direction }
         : undefined,
-    hidden
+    hidden,
+    ...(isGridDensity(view.density) ? { density: view.density } : {})
   };
 };

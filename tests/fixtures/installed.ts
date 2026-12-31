@@ -410,7 +410,11 @@ const ReactTopology = () => {
 const ReactConsumer = () => {
   const [document, setDocument] = useState(stageDocument);
   const [interval, setInterval] = useState<TimelineRange>(initialRange);
-  const [view, setView] = useState<GridViewState>({ query: "", hidden: [] });
+  const [view, setView] = useState<GridViewState>({
+    query: "",
+    hidden: [],
+    density: "comfortable"
+  });
   const [pins, setPins] = useState<readonly string[]>([]);
   const [columnOrder, setColumnOrder] = useState<readonly string[]>([]);
   const [columnWidths, setColumnWidths] = useState<ReadonlyMap<string, number>>(
@@ -530,7 +534,11 @@ const vue = mount("vue");
 const draft = shallowRef(createDraft(stageDocument));
 const vueDocument = shallowRef(stageDocument);
 const vueInterval = shallowRef<TimelineRange>(initialRange);
-const vueView = shallowRef<GridViewState>({ query: "", hidden: [] });
+const vueView = shallowRef<GridViewState>({
+  query: "",
+  hidden: [],
+  density: "comfortable"
+});
 const vuePins = shallowRef<readonly string[]>([]);
 const vueOrder = shallowRef<readonly string[]>([]);
 const vueWidths = shallowRef<ReadonlyMap<string, number>>(new Map());
