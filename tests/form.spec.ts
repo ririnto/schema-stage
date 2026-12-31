@@ -27,9 +27,9 @@ for (const colorScheme of ["dark", "light"] as const) {
       .first();
     const save = page.getByRole("button", { name: "Save" });
     const events = page.locator("output");
-    await expect(start).toHaveValue("2026-01-14T08:00:00.123");
+    await expect(start).toHaveValue("2026-01-14T08:00:00.123456789");
     await expect(page.getByLabel("Reference (UTC)")).toHaveValue(
-      "2026-01-14T13:00:00.123"
+      "2026-01-14T13:00:00.123456789"
     );
     await expect(page.getByText("America/New_York")).toBeVisible();
     await expect(page.getByLabel("Room")).toBeDisabled();
@@ -59,6 +59,50 @@ for (const colorScheme of ["dark", "light"] as const) {
   });
 }
 
+test("edits and submits precise UTC and local fractions without rounding", async ({
+  page
+}, info) => {
+  await page.goto("/tests/form.html");
+  const start = page.getByLabel("Start (local time)").first();
+  const reference = page.getByLabel("Reference (UTC)");
+  const save = page.getByRole("button", { name: "Save" });
+  const events = page.locator("output");
+  await expect(start).toHaveValue("2026-01-14T08:00:00.123456789");
+  await expect(reference).toHaveValue("2026-01-14T13:00:00.123456789");
+  await reference.fill("2026-02-29T12:00:00.123456789");
+  await save.click();
+  await expect(events).toHaveText("[]");
+  await reference.fill("2026-12-31T23:59:59.000000001");
+  await start.fill("2026-03-08T02:30:00.123456789");
+  await expect(page.getByText(/does not exist/u)).toBeVisible();
+  await save.click();
+  await expect(events).toHaveText("[]");
+  await start.fill("2026-11-01T01:30:00.987654321");
+  await expect(page.getByText(/occurs twice/u)).toBeVisible();
+  const choice = page.getByRole("combobox");
+  await expect(choice).toHaveValue("");
+  await save.click();
+  await expect(events).toHaveText("[]");
+  await choice.selectOption({ label: "UTC-05:00" });
+  await save.click();
+  await expect(events).toContainText("2026-11-01T06:30:00.987654321Z");
+  await expect(events).toContainText("2026-12-31T23:59:59.000000001Z");
+  await expect(start).toHaveValue("2026-11-01T01:30:00.987654321");
+  await page
+    .getByRole("form")
+    .screenshot({ path: info.outputPath("exact-date-time.png") });
+  await reference.fill("2026-12-31T23:59:59.123");
+  const utcField = reference.locator("..");
+  await utcField.getByRole("button", { name: "Use calendar input" }).click();
+  await expect(reference).toHaveAttribute("type", "datetime-local");
+  await reference.fill("2026-12-31T23:59");
+  await utcField.getByRole("button", { name: "Use precise input" }).click();
+  await reference.fill("");
+  await reference.pressSequentially("2026-12-31T23:59:59.123456789");
+  await save.click();
+  await expect(events).toContainText("2026-12-31T23:59:59.123456789Z");
+});
+
 test("keeps exact instants, resets by keyboard and blocks busy or disabled submissions", async ({
   page
 }) => {
@@ -72,7 +116,7 @@ test("keeps exact instants, resets by keyboard and blocks busy or disabled submi
     { times: 1 }
   );
   const note = page.getByLabel("Note");
-  const start = page.locator('input[type="datetime-local"]').first();
+  const start = page.getByLabel("Start (local time)").first();
   const reset = page.getByRole("button", { name: "Restore" });
   const save = page.getByRole("button", { name: "Save" });
   const events = page.locator("output");
@@ -122,6 +166,22 @@ test("keeps exact instants, resets by keyboard and blocks busy or disabled submi
   await expect(events).toContainText("2026-07-15T16:30:00.000Z");
 });
 
+test("updates an untouched focused precise input when the host replaces its time", async ({
+  page
+}) => {
+  await page.goto("/tests/form.html");
+  const start = page.getByLabel("Start (local time)").first();
+  await start.focus();
+  await page
+    .getByRole("button", { name: "Refresh schedule" })
+    .evaluate((button) => {
+      if (button instanceof HTMLButtonElement) {
+        button.click();
+      }
+    });
+  await expect(start).toHaveValue("2026-11-01T01:30:00.987654321");
+});
+
 test("reviews replacement data and keeps the exact occurrence after reset", async ({
   page
 }) => {
@@ -133,7 +193,7 @@ test("reviews replacement data and keeps the exact occurrence after reset", asyn
   await expect(save).toBeDisabled();
   await expect(start).toHaveValue("2026-07-15T12:30");
   await page.getByText("Restore").click();
-  await expect(start).toHaveValue("2026-11-01T01:30:00.987");
+  await expect(start).toHaveValue("2026-11-01T01:30:00.987654321");
   await expect(page.getByRole("combobox").locator("option:checked")).toHaveText(
     "UTC-05:00"
   );

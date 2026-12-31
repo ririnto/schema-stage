@@ -1503,6 +1503,21 @@
   opacity: 0.7;
 }
 
+.stage-field input.stage-precise-time {
+  padding-inline: var(--stage-space-3);
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.schema-stage .stage-date-time-mode {
+  justify-self: start;
+  padding-inline: var(--stage-space-3);
+  color: var(--stage-accent);
+  background: var(--stage-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .stage-field input[type="datetime-local"] {
   min-width: 0;
   padding-inline: 6px;

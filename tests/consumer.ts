@@ -129,7 +129,11 @@ match(html, /value="bold" selected=""/u);
 
 const form = render({ ...schedule, schema: meta.examples[1] });
 match(form, /Start \(local time\)/u);
-match(form, /<input[^>]*type="datetime-local"[^>]*disabled=""[^>]*value=""/u);
+match(form, /<input[^>]*id="[^"]+:field:start"[^>]*disabled=""[^>]*value=""/u);
+match(
+  form,
+  /<input[^>]*id="[^"]+:field:reference"[^>]*value="2026-01-14T13:00:00\.123456789"/u
+);
 match(form, /type="reset"/u);
 match(form, /Reference \(UTC\)/u);
 

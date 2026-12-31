@@ -73,6 +73,11 @@ export const fieldError = (
   return messages.invalidValue;
 };
 
+export interface PreciseDraft {
+  raw: string;
+  value: StageValue | undefined;
+}
+
 export interface FieldView {
   field: Field;
   id: string;
@@ -80,7 +85,9 @@ export interface FieldView {
   errorId?: string;
   disabled: boolean;
   locale: Locale;
-  update: (value: StageValue | undefined) => void;
+  update: (value: StageValue | undefined, preciseRaw?: string) => void;
+  preciseDraft: PreciseDraft | null | undefined;
+  setPrecise: (precise: boolean) => void;
 }
 
 const choices = (

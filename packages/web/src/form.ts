@@ -4,6 +4,7 @@ import { html, nothing } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { control, fieldError } from "./field.js";
+import type { PreciseDraft } from "./field.js";
 import type { stageLocale } from "./locale.js";
 
 type FormNode = Extract<StageNode, { type: "form" }>;
@@ -13,6 +14,7 @@ export class FormState {
   failed = false;
   pending = false;
   submitFocused = false;
+  preciseFields = new Map<string, PreciseDraft | null>();
 }
 
 interface FormView {
@@ -80,6 +82,7 @@ export const form = (
       if (node.reset !== undefined && !locked && !state.pending) {
         state.attempted = false;
         state.failed = false;
+        state.preciseFields.clear();
         changeDraft(updateDraft(draft, { reset: node.id }));
       }
     }}
@@ -139,7 +142,19 @@ export const form = (
             errorId: error === null ? undefined : `${id}-error`,
             disabled: busy || field.disabled,
             locale,
-            update: (value) => {
+            preciseDraft: state.preciseFields.get(field.name),
+            setPrecise: (precise) => {
+              if (precise) {
+                state.preciseFields.set(field.name, null);
+              } else {
+                state.preciseFields.delete(field.name);
+              }
+              refresh();
+            },
+            update: (value, preciseRaw) => {
+              if (preciseRaw !== undefined) {
+                state.preciseFields.set(field.name, { raw: preciseRaw, value });
+              }
               changeDraft(updateDraft(draft, { field: field.name, value }));
             }
           },
