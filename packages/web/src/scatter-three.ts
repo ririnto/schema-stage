@@ -22,7 +22,14 @@ import {
 
 import { planarColors, planarControls } from "./planar-visualization.js";
 import type { ScatterInput } from "./scatter-accelerated.js";
-import { bottom, left, right, top } from "./scatter.js";
+import {
+  bottom,
+  left,
+  right,
+  scatterRatio,
+  scatterTicks,
+  top
+} from "./scatter.js";
 import { visualizationDrawingBuffer } from "./visualization-buffer.js";
 
 export interface ThreeScatter {
@@ -177,28 +184,24 @@ export const mountThreeScatter = (
       const x = left + ratio * (right - left);
       const y = bottom - ratio * (bottom - top);
       grid.push(left, -y, -1, right, -y, -1, x, -top, -1, x, -bottom, -1);
-      if (ratio === 0 || ratio === 1) {
-        label(
-          x,
-          bottom + 16,
-          number(
-            node.xAxis.minimum +
-              ratio * (node.xAxis.maximum - node.xAxis.minimum)
-          ),
-          palette.muted,
-          12
-        );
-        label(
-          left - 20,
-          y,
-          number(
-            node.yAxis.minimum +
-              ratio * (node.yAxis.maximum - node.yAxis.minimum)
-          ),
-          palette.muted,
-          12
-        );
-      }
+    }
+    for (const value of scatterTicks(node.xAxis)) {
+      label(
+        left + scatterRatio(value, node.xAxis) * (right - left),
+        bottom + 16,
+        number(value),
+        palette.muted,
+        12
+      );
+    }
+    for (const value of scatterTicks(node.yAxis)) {
+      label(
+        left - 20,
+        bottom - scatterRatio(value, node.yAxis) * (bottom - top),
+        number(value),
+        palette.muted,
+        12
+      );
     }
     lines(grid, palette.line);
     lines(

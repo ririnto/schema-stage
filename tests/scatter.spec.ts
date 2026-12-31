@@ -51,7 +51,7 @@ test("plots signed values, counts overlapping observations without choosing a me
   const axes = await page.locator(".stage-scatter-plot").evaluate((plot) => {
     const axis = plot.querySelector(".stage-scatter-axis");
     const ticks = plot.querySelectorAll(".stage-scatter-x-ticks span");
-    if (!axis || ticks.length !== 2) {
+    if (!axis || ticks.length !== 3) {
       throw new Error("Missing plot scale");
     }
     const bounds = axis.getBoundingClientRect();
@@ -61,11 +61,13 @@ test("plots signed values, counts overlapping observations without choosing a me
     });
     return [
       Math.abs(centers[0] - bounds.left),
-      Math.abs(centers[1] - bounds.right)
+      Math.abs(centers[1] - (bounds.left + bounds.width / 2)),
+      Math.abs(centers[2] - bounds.right)
     ];
   });
   expect(axes[0]).toBeLessThanOrEqual(2);
   expect(axes[1]).toBeLessThanOrEqual(2);
+  expect(axes[2]).toBeLessThanOrEqual(2);
   const count = page.locator('[data-scatter-marker="sample-a"]');
   await expect(count.locator("text")).toHaveText("3");
   await count.locator(".stage-scatter-hit").click();
@@ -108,6 +110,84 @@ test("plots signed values, counts overlapping observations without choosing a me
     page.getByText("No observations.", { exact: true })
   ).toBeVisible();
   await expect(table).toHaveCount(0);
+});
+
+const axisCenter = (element: Element, direction: "x" | "y") => {
+  const bounds = element.getBoundingClientRect();
+  return (
+    bounds[direction] +
+    bounds[({ x: "width", y: "height" } as const)[direction]] / 2
+  );
+};
+
+test("aligns numeric labels with observations including narrow representable domains", async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1536, height: 1024 });
+  await page.goto("/apps/catalog/#scatter");
+  const stage = page.locator("schema-stage");
+  const axisLabels = async (axis: "x" | "y") =>
+    await page.locator(`.stage-scatter-${axis}-ticks span`).allTextContents();
+  const align = async (point: string, value: number, axis: "x" | "y") => {
+    const mark = await page
+      .locator(`[data-observation="${point}"]`)
+      .evaluate(axisCenter, axis);
+    const tick = await page
+      .locator(`.stage-scatter-${axis}-ticks span`)
+      .filter({
+        hasText: new RegExp(`^${String(value).replaceAll(".", "\\.")}$`, "u")
+      })
+      .evaluate(axisCenter, axis);
+    expect(Math.abs(mark - tick)).toBeLessThan(1);
+  };
+  await expect(page.locator(".stage-scatter-x-ticks span")).toHaveCount(3);
+  await align("reference", 0, "x");
+  await align("reference", 0, "y");
+
+  const minimum = 1;
+  const maximum = 1 + Number.EPSILON;
+  await stage.evaluate(
+    (element, range) => {
+      const host = element.closest<SchemaStageElement>("schema-stage");
+      if (!host) {
+        throw new Error("Missing stage");
+      }
+      host.options = {
+        ...host.options,
+        document: {
+          version: 1,
+          id: "numeric-boundaries",
+          events: [],
+          schema: {
+            $schema: "https://json-schema.org/draft/2020-12/schema",
+            type: "object",
+            additionalProperties: false,
+            properties: {}
+          },
+          data: {},
+          layout: [
+            {
+              type: "scatter",
+              id: "measurements",
+              title: "Measurement coordinates",
+              xAxis: { label: "Measurement", ...range },
+              yAxis: { label: "Value", minimum: -1, maximum: 1 },
+              points: [
+                { id: "first", label: "First", x: range.minimum, y: 0 },
+                { id: "last", label: "Last", x: range.maximum, y: 0 }
+              ]
+            }
+          ]
+        }
+      };
+    },
+    { minimum, maximum }
+  );
+  await expect(page.locator(".stage-scatter-x-ticks span")).toHaveCount(2);
+  const labels = await axisLabels("x");
+  expect(labels.map(Number)).toEqual([minimum, maximum]);
+  await align("first", minimum, "x");
+  await align("last", maximum, "x");
 });
 
 test("host refusal and stale pointer and keyboard callbacks leave committed selection unchanged", async ({

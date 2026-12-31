@@ -12,14 +12,21 @@ export const right = 450;
 export const top = 30;
 export const bottom = 250;
 
-const project = (value: number, axis: Scatter["xAxis"]) =>
+export const scatterRatio = (value: number, axis: Scatter["xAxis"]) =>
   (value - axis.minimum) / (axis.maximum - axis.minimum);
+
+export const scatterTicks = ({ minimum, maximum }: Scatter["xAxis"]) => {
+  const midpoint = minimum + (maximum - minimum) / 2;
+  return midpoint > minimum && midpoint < maximum
+    ? [minimum, midpoint, maximum]
+    : [minimum, maximum];
+};
 
 const observations = (node: Scatter) =>
   node.points.map((point) => ({
     point,
-    x: left + project(point.x, node.xAxis) * (right - left),
-    y: bottom - project(point.y, node.yAxis) * (bottom - top)
+    x: left + scatterRatio(point.x, node.xAxis) * (right - left),
+    y: bottom - scatterRatio(point.y, node.yAxis) * (bottom - top)
   }));
 
 export type Observation = ReturnType<typeof observations>[number];
@@ -104,8 +111,13 @@ export const scatterView = (
     >
       <div class="stage-scatter-plot">
         <div class="stage-scatter-y-ticks" aria-hidden="true">
-          <span>${number(node.yAxis.maximum)}</span
-          ><span>${number(node.yAxis.minimum)}</span>
+          ${scatterTicks(node.yAxis).map(
+            (value) =>
+              html`<span
+                style=${`translate: 0 ${(0.5 - scatterRatio(value, node.yAxis)) * (bottom - top)}px`}
+                >${number(value)}</span
+              >`
+          )}
         </div>
         <svg
           width="480"
@@ -154,8 +166,7 @@ export const scatterView = (
           )}
         </svg>
         <div class="stage-scatter-x-ticks" aria-hidden="true">
-          <span>${number(node.xAxis.minimum)}</span
-          ><span>${number(node.xAxis.maximum)}</span>
+          ${scatterTicks(node.xAxis).map((value) => html`<span style=${`translate: ${(scatterRatio(value, node.xAxis) - 0.5) * (right - left)}px`}>${number(value)}</span>`)}
         </div>
       </div>
     </div>
