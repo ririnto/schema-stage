@@ -1,5 +1,15 @@
 # @schema-stage/web
 
+## 0.21.0
+
+### Minor Changes
+
+- 633259a: Allow trusted hosts to mount selection-specific inspection content beside topology evidence with cleanup and focus restoration.
+
+### Patch Changes
+
+- @schema-stage/core@0.21.0
+
 ## 0.20.0
 
 ### Minor Changes
