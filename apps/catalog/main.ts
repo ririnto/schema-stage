@@ -312,9 +312,14 @@ const show = (selected: (typeof specimens)[number]) => {
 const currentSpecimen = () =>
   specimens.find(({ id }) => `#${id}` === location.hash);
 
+let activePage: string | undefined;
 const navigate = () => {
   const selected = currentSpecimen();
   const active = selected?.id ?? "overview";
+  if (activePage === active) {
+    return false;
+  }
+  activePage = active;
   title.textContent = selected?.label ?? messages.catalog;
   overview.hidden = selected !== undefined;
   specimen.hidden = selected === undefined;
@@ -345,6 +350,7 @@ const navigate = () => {
     showFormComposition(false);
     stage.remove();
   }
+  return true;
 };
 
 compactNavigation.addEventListener("change", ({ matches }) => {
@@ -362,8 +368,9 @@ variants.addEventListener("change", () => {
   }
 });
 window.addEventListener("hashchange", () => {
-  navigate();
-  title.focus();
+  if (navigate()) {
+    title.focus();
+  }
 });
 const handleModal = (detail: StageEvent) => {
   if (

@@ -96,9 +96,10 @@ const mountTopology =
       onChange
     }: TopologyTableOptions,
     graphPreview: boolean,
-    accelerated = false
+    initialAccelerated = false
   ) =>
   (container: HTMLElement): TopologyController => {
+    let accelerated = initialAccelerated;
     let state = initialState;
     let project =
       state.status === "ready" ? prepareTopology(state.data) : undefined;
@@ -119,7 +120,7 @@ const mountTopology =
       };
     };
     let layout = graphPreview && projection ? layoutFor(projection) : undefined;
-    const preview = accelerated ? createAcceleratedPreview() : undefined;
+    let preview = accelerated ? createAcceleratedPreview() : undefined;
     let identity = initialSelection;
     let connected = true;
     const markerId = topologyGraphMarker();
@@ -418,6 +419,15 @@ const mountTopology =
         }
         change(identity);
       },
+      setAccelerated: (enabled) => {
+        if (!connected || enabled === accelerated) {
+          return;
+        }
+        accelerated = enabled;
+        preview = enabled ? createAcceleratedPreview() : undefined;
+        layout = projection ? layoutFor(projection) : undefined;
+        show();
+      },
       dispose: () => {
         connected = false;
         render(nothing, container);
@@ -427,6 +437,7 @@ const mountTopology =
 
 export interface TopologyController {
   update: (state: TopologyTableOptions["state"]) => void;
+  setAccelerated: (enabled: boolean) => void;
   dispose: () => void;
 }
 

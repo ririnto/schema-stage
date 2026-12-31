@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { SchemaStageElement } from "@schema-stage/web";
 
 test.use({
   launchOptions: {
@@ -17,6 +18,12 @@ test("uses native rendering by default and accelerated points retain host identi
   await expect(canvas).toHaveCount(0);
   await variant.selectOption({ label: "Accelerated observations" });
   await expect(canvas).toBeVisible();
+  await variant.focus();
+  await page.evaluate(() =>
+    window.dispatchEvent(new HashChangeEvent("hashchange"))
+  );
+  await expect(canvas).toBeVisible();
+  await expect(variant).toBeFocused();
   await expect(page.locator(".stage-scatter-plot svg")).toBeHidden();
   const negative = table.getByRole("button", {
     name: /Select Negative drift,/u
@@ -162,4 +169,51 @@ test.describe("dense compact Korean scatter", () => {
       .toBe(true);
     await context.dispose();
   });
+});
+
+test("honors the host acceleration preference without changing the document or selection", async ({
+  page
+}) => {
+  await page.goto("/apps/catalog/");
+  await page
+    .getByRole("navigation", { name: "Components" })
+    .getByRole("link", { name: "Scatter plot", exact: true })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Accelerated observations" });
+  const canvas = page.locator(".stage-scatter-gpu canvas");
+  const selected = page
+    .getByRole("table", { name: "Exact coordinates" })
+    .getByRole("button", { name: /Select Negative drift,/u });
+  const setHardwareAcceleration = async (enabled: boolean) => {
+    await page.evaluate((hardwareAcceleration) => {
+      const stage = document.querySelector<SchemaStageElement>("schema-stage");
+      if (stage === null) {
+        throw new Error("Missing catalog stage");
+      }
+      stage.options = { ...stage.options, hardwareAcceleration };
+    }, enabled);
+  };
+  await expect(canvas).toBeVisible();
+  await selected.press("Enter");
+  const previous = await canvas.elementHandle();
+  expect(previous).not.toBeNull();
+  await setHardwareAcceleration(false);
+  await expect(canvas).toHaveCount(0);
+  await expect(page.locator(".stage-scatter-plot svg")).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        await previous?.evaluate(
+          (element) =>
+            element instanceof HTMLCanvasElement &&
+            element.getContext("webgl2")?.isContextLost()
+        )
+    )
+    .toBe(true);
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await setHardwareAcceleration(true);
+  await expect(canvas).toBeVisible();
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
 });

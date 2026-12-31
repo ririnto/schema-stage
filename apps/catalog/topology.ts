@@ -227,6 +227,7 @@ export const topologySlots = (
     mount = (container: HTMLElement) => {
       const owner = container.ownerDocument;
       const controls = owner.createElement("div");
+      controls.className = "topology-sample-controls";
       const surface = owner.createElement("div");
       container.append(controls, surface);
       const refreshed = {
@@ -285,6 +286,15 @@ export const topologySlots = (
         element.addEventListener("click", action);
         controls.append(element);
       };
+      const toggle = owner.createElement("input");
+      toggle.type = "checkbox";
+      toggle.checked = options.accelerated === true;
+      toggle.addEventListener("change", () => {
+        controller.setAccelerated(toggle.checked);
+      });
+      const label = owner.createElement("label");
+      label.append(toggle, messages.hardwareAcceleration);
+      controls.append(label);
       button(messages.topologyRefresh, refresh);
       button(messages.topologyEndScope, () => {
         controller.update({ status: "error" });

@@ -367,3 +367,30 @@ output:empty {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.topology-sample-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stage-space-2);
+}
+
+.topology-sample-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stage-space-2);
+  min-block-size: var(--stage-target);
+  cursor: pointer;
+}
+
+.topology-sample-controls input[type="checkbox"] {
+  inline-size: var(--stage-space-5);
+  aspect-ratio: 1;
+  margin: 0;
+}
+
+.schema-stage .topology-sample-controls button {
+  border: 1px solid var(--stage-control-line);
+  background: var(--stage-surface);
+  padding-inline: var(--stage-space-3);
+}

@@ -39,6 +39,7 @@ export const SchemaStage = defineComponent({
     document: { type: null as PropType<unknown> | null, required: true },
     locale: String,
     inline: Boolean,
+    hardwareAcceleration: { type: Boolean, default: undefined },
     messages: Object as PropType<Partial<SchemaStageMessages>>,
     links: Object as PropType<StageLinks>,
     canCopyGridRange: {
@@ -80,6 +81,7 @@ export const SchemaStage = defineComponent({
         document,
         locale,
         inline,
+        hardwareAcceleration,
         messages,
         links,
         canCopyGridRange,
@@ -126,6 +128,7 @@ export const SchemaStage = defineComponent({
         document,
         locale,
         inline,
+        hardwareAcceleration,
         messages,
         links,
         canCopyGridRange,

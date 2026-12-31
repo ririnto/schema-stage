@@ -1793,7 +1793,8 @@ schema-stage[hidden] {
   gap: var(--stage-space-3);
 }
 
-.schema-stage .stage-topology :is(.stage-topology-tools, table) button {
+.schema-stage .stage-topology :is(.stage-topology-tools, table) button,
+.schema-stage .stage-planar-zoom button {
   inline-size: max-content;
   min-inline-size: var(--stage-target);
   max-inline-size: none;
