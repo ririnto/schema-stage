@@ -1842,6 +1842,8 @@ schema-stage[hidden] {
 
 .stage-topology-evidence {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: var(--stage-space-3);
   padding: var(--stage-space-4);
   background: var(--stage-soft);

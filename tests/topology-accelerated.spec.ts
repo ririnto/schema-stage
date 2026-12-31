@@ -363,3 +363,122 @@ test("refreshes scoped evidence without replacing the accelerated canvas", async
       .getByRole("button", { name: "Sensor group" })
   ).toHaveAttribute("aria-pressed", "false");
 });
+
+test("refreshes trusted host inspection alongside shared selection evidence", async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/apps/catalog/#topology");
+  await page
+    .getByRole("combobox", { name: "Variant" })
+    .selectOption({ label: "Refreshable topology" });
+  const evidence = page.getByRole("region", { name: "Selection evidence" });
+  const observed = page
+    .getByRole("table", { name: "Directed connections" })
+    .getByRole("button", { name: "North site → South site · Observed" });
+  await expect(evidence.getByText("Observed samples per minute")).toHaveCount(
+    0
+  );
+  await observed.press("Enter");
+  await expect(evidence.getByText("60", { exact: true })).toBeVisible();
+  await expect(evidence.getByText("sample-b", { exact: true })).toBeVisible();
+  await page
+    .locator(".stage-topology-visual")
+    .screenshot({ path: info.outputPath("host-inspection-desktop.png") });
+  await evidence
+    .getByRole("button", { name: "Refresh selected evidence" })
+    .press("Enter");
+  await expect(evidence.getByText("42", { exact: true })).toBeVisible();
+  await expect(evidence.getByText("sample-b", { exact: true })).toHaveCount(0);
+  await expect(observed).toBeFocused();
+  await page.getByRole("button", { name: "More detail" }).press("Enter");
+  await expect(evidence.getByText("Observed samples per minute")).toHaveCount(
+    0
+  );
+  const sensors = page
+    .getByRole("table", { name: "Topology nodes" })
+    .getByRole("button", { name: "Sensor group" });
+  await sensors.press("Enter");
+  await expect(
+    evidence.getByText("Unavailable", { exact: true })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "End scope" }).press("Enter");
+  await expect(evidence).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Restore observations" })
+    .press("Enter");
+  await expect(evidence.getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: "Less detail" }).press("Enter");
+  await observed.press("Enter");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const action = evidence.getByRole("button", {
+    name: "Refresh selected evidence"
+  });
+  await action.scrollIntoViewIfNeeded();
+  await action.focus();
+  await expect(action).toBeFocused();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(768);
+  await page.screenshot({
+    path: info.outputPath("host-inspection-tablet.png")
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(evidence.getByText("60", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390);
+  await page
+    .locator(".stage-topology-visual")
+    .screenshot({ path: info.outputPath("host-inspection-compact.png") });
+  await page.getByRole("button", { name: "More detail" }).press("Enter");
+  await page.getByRole("button", { name: "More detail" }).press("Enter");
+  await page
+    .getByRole("table", { name: "Directed connections" })
+    .getByRole("button", { name: "Sensor B → Collector · Observed" })
+    .press("Enter");
+  await expect(evidence.getByText("18", { exact: true })).toBeVisible();
+  await evidence
+    .getByRole("button", { name: "Refresh selected evidence" })
+    .press("Enter");
+  await expect(evidence.getByRole("button")).toHaveCount(0);
+  await expect(page.locator(".stage-topology")).toBeFocused();
+});
+
+test.describe("Korean host inspector", () => {
+  test.use({
+    locale: "ko-KR",
+    viewport: { width: 390, height: 844 },
+    colorScheme: "dark"
+  });
+
+  test("renders scoped host facts and an accessible action in compact Korean", async ({
+    page
+  }, info) => {
+    await page.goto("/apps/catalog/#topology");
+    await page
+      .getByRole("combobox", { name: "변형" })
+      .selectOption({ label: "새로 고침 가능한 토폴로지" });
+    const observed = page
+      .getByRole("table", { name: "방향 연결" })
+      .getByRole("button", { name: "북쪽 현장 → 남쪽 현장 · 관측됨" });
+    await observed.press("Enter");
+    const evidence = page.getByRole("region", { name: "선택 증거" });
+    await expect(evidence.getByText("분당 관측 샘플")).toBeVisible();
+    await expect(evidence.getByText("60", { exact: true })).toBeVisible();
+    const action = evidence.getByRole("button", {
+      name: "선택한 증거 새로 고침"
+    });
+    await action.scrollIntoViewIfNeeded();
+    await action.focus();
+    await expect(action).toBeFocused();
+    await page.screenshot({ path: info.outputPath("host-inspection-ko.png") });
+    await action.press("Enter");
+    await expect(evidence.getByText("42", { exact: true })).toBeVisible();
+    await expect(observed).toBeFocused();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(390);
+  });
+});

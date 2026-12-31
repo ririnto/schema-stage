@@ -9,6 +9,7 @@ import { html, nothing, render } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { stageLocale } from "./locale.js";
+import { slot } from "./slot.js";
 import type { StageSlotMount } from "./slot.js";
 import { createAcceleratedPreview } from "./topology-accelerated.js";
 import { layoutTopologyGraph } from "./topology-geometry.js";
@@ -39,6 +40,10 @@ export interface TopologyTableOptions {
     | { status: "ready"; data: TopologyData };
   initialDepth?: number;
   initialSelection?: TopologySelectionIdentity;
+  mountInspection?: (
+    container: HTMLElement,
+    selection: TopologySelection
+  ) => ReturnType<StageSlotMount>;
   onChange?: (change: TopologyViewChange) => void;
 }
 
@@ -87,6 +92,7 @@ const mountTopology =
       state: initialState,
       initialDepth = 0,
       initialSelection,
+      mountInspection,
       onChange
     }: TopologyTableOptions,
     graphPreview: boolean,
@@ -162,6 +168,8 @@ const mountTopology =
           messages[edge.kind]
         );
       const selection = selected(current, identity);
+      const inspection =
+        mountInspection === undefined ? null : copySelection(selection);
 
       const evidence = html`
         <section
@@ -175,6 +183,22 @@ const mountTopology =
                   <p>
                     ${selection.type === "node" ? label(selection.node.id) : connection(selection.edge)}
                   </p>
+                  ${
+                    inspection !== null && mountInspection !== undefined
+                      ? html`<div class="stage-topology-host-inspection">
+                          ${slot((element) => {
+                            const release = mountInspection(
+                              element,
+                              inspection
+                            );
+                            return () => {
+                              release?.();
+                              element.replaceChildren();
+                            };
+                          })}
+                        </div>`
+                      : nothing
+                  }
                   <ul>
                     ${evidenceIds(selection).map((id) => html`<li>${id}</li>`)}
                   </ul>
@@ -330,11 +354,19 @@ const mountTopology =
     };
 
     const show = () => {
+      const owner = container.ownerDocument;
+      const focused = owner.activeElement;
+      const wasInspectionFocused =
+        mountInspection !== undefined &&
+        focused !== null &&
+        container.contains(focused) &&
+        focused.closest(".stage-topology-host-inspection") !== null;
       render(
         html`
           <section
             class="stage-topology"
             aria-label=${title}
+            tabindex=${mountInspection ? "-1" : nothing}
             aria-busy=${state.status === "loading" ? "true" : nothing}
           >
             <h2>${title}</h2>
@@ -343,6 +375,17 @@ const mountTopology =
         `,
         container
       );
+      if (
+        wasInspectionFocused &&
+        !focused.isConnected &&
+        owner.activeElement === owner.body
+      ) {
+        const target =
+          container.querySelector<HTMLElement>(
+            ':scope > .stage-topology > .stage-topology-table button[aria-pressed="true"]'
+          ) ?? container.querySelector<HTMLElement>(":scope > .stage-topology");
+        target?.focus();
+      }
     };
 
     if (projection && !selected(projection, identity)) {

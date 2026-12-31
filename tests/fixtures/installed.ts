@@ -269,6 +269,27 @@ const topologyMount = (output: HTMLOutputElement, accelerated = false) =>
     },
     initialDepth: 1,
     initialSelection: { type: "node", id: "stock" },
+    mountInspection: (element, selection) => {
+      const button = element.ownerDocument.createElement("button");
+      button.type = "button";
+      const members =
+        selection.type === "node"
+          ? selection.node.members
+          : selection.edge.members;
+      button.textContent = "Review selection";
+      button.className = "stage-button";
+      const review = () => {
+        button.textContent = `Reviewed ${members.join(", ")}`;
+      };
+      button.addEventListener("click", review);
+      element.append(button);
+      return () => {
+        button.removeEventListener("click", review);
+        output.dataset.inspectionReleased = String(
+          Number(output.dataset.inspectionReleased ?? 0) + 1
+        );
+      };
+    },
     onChange: (change) => {
       output.value = JSON.stringify(change);
     }
