@@ -1,5 +1,20 @@
 # @schema-stage/web
 
+## 0.18.0
+
+### Minor Changes
+
+- 6526a5d: Add an opt-in Three.js orthographic topology view with accessible native fallback, shared geometry, selection, camera controls and a bounded drawing buffer.
+- 0209afb: Add host-controlled grid density while preserving virtualized positions and cell selection.
+- aa65aed: Render explicit planar scatter observations with signed coordinates, host-controlled point selection, and an accessible coordinate table for overlapping points.
+
+### Patch Changes
+
+- 1939f16: Prepare a validated topology snapshot once and reuse it across semantic depth changes.
+- Updated dependencies [aa65aed]
+- Updated dependencies [1939f16]
+  - @schema-stage/core@0.18.0
+
 ## 0.17.1
 
 ### Patch Changes

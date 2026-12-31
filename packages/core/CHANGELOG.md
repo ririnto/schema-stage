@@ -1,5 +1,12 @@
 # @schema-stage/core
 
+## 0.18.0
+
+### Minor Changes
+
+- aa65aed: Render explicit planar scatter observations with signed coordinates, host-controlled point selection, and an accessible coordinate table for overlapping points.
+- 1939f16: Prepare a validated topology snapshot once and reuse it across semantic depth changes.
+
 ## 0.17.1
 
 ### Patch Changes
