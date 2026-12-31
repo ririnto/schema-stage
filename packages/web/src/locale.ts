@@ -70,6 +70,10 @@ const english = {
   timelineButton: (summary: string) => `Pin reading, ${summary}`,
   valueOnly: "Value only",
   gridFilter: "Filter rows",
+  gridDensity: "Density",
+  gridDensityCompact: "Compact",
+  gridDensityComfortable: "Comfortable",
+  gridDensitySpacious: "Spacious",
   gridColumns: "Columns",
   moveColumn: (label: string) => `Move ${label}`,
   columnOrderHelp:
@@ -225,6 +229,10 @@ const korean: SchemaStageMessages = {
   timelineButton: (summary) => `측정값 고정, ${summary}`,
   valueOnly: "값만 표시",
   gridFilter: "행 필터",
+  gridDensity: "밀도",
+  gridDensityCompact: "좁게",
+  gridDensityComfortable: "보통",
+  gridDensitySpacious: "넓게",
   gridColumns: "열 표시",
   moveColumn: (label) => `${label} 이동`,
   columnOrderHelp:
