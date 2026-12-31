@@ -6,7 +6,7 @@ const paste = async (page: Page, text: string) => {
   await page.evaluate(async (value) => {
     await navigator.clipboard.writeText(value);
   }, text);
-  await page.keyboard.press("Control+V");
+  await page.keyboard.press("ControlOrMeta+V");
 };
 
 test.beforeEach(async ({ context }) => {

@@ -440,14 +440,21 @@ for (const consumer of ["React", "Vue"]) {
     await page.evaluate(async () => {
       await navigator.clipboard.writeText("19");
     });
-    await page.keyboard.press("Control+V");
+    await page.keyboard.press("ControlOrMeta+V");
     await expect(
       host.getByRole("region", { name: "Paste preview" })
     ).toContainText("19");
     await host.getByRole("button", { name: "Apply paste" }).click();
-    await expect(host.locator("output")).toHaveText(
-      '{"documentId":"range-records","tableId":"counts","cells":[{"rowId":"a","columnId":"qty","text":"19"}]}'
-    );
+    await expect
+      .poll(async () => {
+        const output = await host.locator("output").textContent();
+        return JSON.parse(output ?? "null") as unknown;
+      })
+      .toEqual({
+        documentId: "range-records",
+        tableId: "counts",
+        cells: [{ rowId: "a", columnId: "qty", text: "19" }]
+      });
   });
 }
 

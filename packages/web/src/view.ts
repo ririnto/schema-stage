@@ -222,10 +222,6 @@ const viewNode = (
         onEvent: emit
       });
     }
-    default: {
-      const unsupported: never = node;
-      throw new TypeError(`Unsupported Stage node: ${String(unsupported)}`);
-    }
   }
 };
 

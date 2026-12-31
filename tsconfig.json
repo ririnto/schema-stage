@@ -12,6 +12,7 @@
     "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "noEmit": true,
+    "noImplicitReturns": true,
     "skipLibCheck": false
   },
   "include": [
