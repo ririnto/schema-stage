@@ -1,25 +1,15 @@
+import {
+  parseCivilDateTime,
+  parseExactDateTime,
+  localDateTimeWall,
+  localDateTimeInstants,
+  formatExactTime
+} from "@schema-stage/core";
 import { html, nothing } from "lit-html";
 import { live } from "lit-html/directives/live.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import type { FieldView } from "./field.js";
-
-const minute = 60_000;
-const day = 24 * 60 * minute;
-
-const wallTime = (instant: number, local: boolean) =>
-  instant - (local ? new Date(instant).getTimezoneOffset() * minute : 0);
-
-const instants = (wall: number) => {
-  const offsets = new Set(
-    [wall - day, wall, wall + day].map((time) =>
-      new Date(time).getTimezoneOffset()
-    )
-  );
-  return [...offsets]
-    .map((offset) => wall + offset * minute)
-    .filter((instant) => wallTime(instant, true) === wall);
-};
 
 const offsetLabel = (instant: number) => {
   const offset = -new Date(instant).getTimezoneOffset();
@@ -28,59 +18,21 @@ const offsetLabel = (instant: number) => {
   return `UTC${offset < 0 ? "-" : "+"}${hours}:${minutes}`;
 };
 
-const civilTime = (text: string) => {
-  const match =
-    /^(?<minute>\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(?<second>\d{2})(?:\.(?<fraction>\d+))?)?$/u.exec(
-      text
-    )?.groups;
-  if (match === undefined) {
-    return undefined;
-  }
-  const base = `${match.minute}:${match.second ?? "00"}`;
-  const wall = Date.parse(`${base}Z`);
-  if (
-    !Number.isFinite(wall) ||
-    new Date(wall).toISOString().slice(0, 19) !== base
-  ) {
-    return undefined;
-  }
-  return { base, wall, fraction: match.fraction ?? "" };
-};
-
-const formatTime = (instant: number, fraction: string) =>
-  `${new Date(instant).toISOString().slice(0, 19)}.${fraction.padEnd(3, "0")}`;
-
-const exactTime = (value: string, local: boolean) => {
-  const suffix = /(?:Z|[+-]\d{2}:\d{2})$/u.exec(value)?.[0];
-  const civil = civilTime(
-    suffix === undefined ? value : value.slice(0, -suffix.length)
-  );
-  const instant =
-    civil !== undefined && suffix !== undefined
-      ? Date.parse(`${civil.base}${suffix}`)
-      : Number.NaN;
-  let wall = civil?.wall;
-  if (suffix !== undefined) {
-    wall = Number.isFinite(instant) ? wallTime(instant, local) : undefined;
-  }
-  return { civil, instant, wall, qualified: Number.isFinite(instant) };
-};
-
 const editTime = (target: HTMLInputElement, local: boolean) => {
   const edited = target.value;
   if (!edited) {
     return target.validity.badInput ? "" : undefined;
   }
-  const civil = civilTime(edited);
+  const civil = parseCivilDateTime(edited);
   if (!civil) {
     return edited;
   }
   if (!local) {
-    return `${civil.base}${civil.fraction ? `.${civil.fraction}` : ""}Z`;
+    return `${formatExactTime(civil.wall, civil.fraction, 0)}Z`;
   }
-  const matches = instants(civil.wall);
+  const matches = localDateTimeInstants(civil.wall);
   return matches.length === 1
-    ? `${formatTime(matches[0], civil.fraction)}Z`
+    ? `${formatExactTime(matches[0], civil.fraction)}Z`
     : edited;
 };
 
@@ -97,20 +49,27 @@ const dateTimeState = ({ field, preciseDraft }: FieldView) => {
   const local = field.timeZone === "local";
   const zone = timeZone(local);
   const value = typeof field.value === "string" ? field.value : "";
-  const { civil, instant, wall, qualified } = exactTime(value, local);
-  const fraction = civil?.fraction ?? "";
+  const parsed = parseExactDateTime(value);
+  const instant = parsed?.instant;
+  const qualified = instant !== undefined;
+  let wall = parsed?.civil.wall;
+  if (instant !== undefined) {
+    wall = local ? localDateTimeWall(instant) : instant;
+  }
+  const fraction = parsed?.civil.fraction ?? "";
   const usePrecise = preciseDraft !== undefined || fraction.length > 3;
   let time = value;
   if (zone === undefined) {
     time = "";
   } else if (wall !== undefined) {
-    time = formatTime(wall, fraction);
+    time = formatExactTime(wall, fraction);
   }
   const displayed =
     preciseDraft && preciseDraft.value === field.value
       ? preciseDraft.raw
       : time;
-  const options = local && wall !== undefined ? instants(wall) : [];
+  const options =
+    local && wall !== undefined ? localDateTimeInstants(wall) : [];
   return {
     local,
     zone,
@@ -203,7 +162,7 @@ export const dateTime = (view: FieldView) => {
             @change=${(event: Event) => {
               if (event.currentTarget instanceof HTMLSelectElement) {
                 update(
-                  `${formatTime(Number(event.currentTarget.value), fraction)}Z`
+                  `${formatExactTime(Number(event.currentTarget.value), fraction)}Z`
                 );
               }
             }}

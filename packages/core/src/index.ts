@@ -36,3 +36,11 @@ export type {
   ProjectedTopologyEdge,
   TopologyProjection
 } from "./topology.js";
+export {
+  parseCivilDateTime,
+  parseExactDateTime,
+  localDateTimeWall,
+  localDateTimeInstants,
+  formatExactTime
+} from "./date-time.js";
+export type { CivilDateTime, ExactDateTime } from "./date-time.js";
