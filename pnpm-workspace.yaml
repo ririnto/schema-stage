@@ -18,9 +18,9 @@ catalog:
   oxlint: ^1.100.0
   react: ^19.3.1
   react-dom: ^19.3.1
-  tsrs: ^7.1.0
+  tsrs: ^7.1.1
   typescript: ^7.1.2
-  ultracite: ^8.4.3
+  ultracite: ^8.4.4
   vite: ^8.4.6
   vue: ^3.5.48
   vitest: ^5.1.2
