@@ -12,7 +12,7 @@ Install the frozen workspace dependencies, then run `pnpm formal`. It runs TLC, 
 
 A superseded request or gesture cannot start a new load, commit rows, refresh the current view, or move its page. A completed current block may expose rows only if the host response matches the requested snapshot and passes the document parser. Without these rules, an operator could act on data belonging to an earlier source or page.
 
-Implementation correspondence at `aa65aed91e013084f234827fcc9c1b648b2c3dbe`:
+Implementation correspondence:
 
 | Model | Implementation |
 | --- | --- |
@@ -31,7 +31,7 @@ Run `pnpm formal:tlc`; use Pstack's `/statechart` to read invariant violations a
 
 Each original edge belongs to exactly one projected directed endpoint/kind group. An edge in the reverse direction or of a different kind must not be silently merged; that would hide observed versus configured relationships.
 
-Implementation correspondence at `400f9e86a0df4c0dc344cbed1d207dd18979ff2d`:
+Implementation correspondence:
 
 | Proof | Implementation |
 | --- | --- |
@@ -43,10 +43,10 @@ The Lean proof is for arbitrary finite edge lists and a total representative fun
 
 ## Negative controls and maintenance
 
-In disposable copies only, exercise the failure modes before updating a verification sync commit:
+In disposable copies only, exercise the failure modes before accepting verification correspondence:
 
 - TLC: bypass `Owns` in `Start`, `Complete`, `Select` or `Retry`; each must violate `NoStaleEffect`. Treat malformed completion as ready; `OnlyValidReady` must fail. Remove cancellation in `Begin` or remove the page clamp in `Render`; the corresponding owner or bounds invariant must fail.
 - Lean: duplicate an ID in `appendMember`; the exact-partition proof must fail. Keep the property and repair the model, not the expected membership.
 - Runtime: in separate copies of `grid-blocks.ts`, remove the queued/post-await/rejection ownership checks, the version check, the gesture ownership guard, cancellation, or clamping. Run the existing focused replay tests against each mutant. In a copied `topology.ts`, replace the key with delimiter concatenation, omit the kind, or include the original edge ID to split matching groups; the actual partition test must fail. Restore the source copies and rerun the unchanged tests.
 
-For a change that touches the mapped functions or their callers, read the covered diff since the recorded implementation commit, reconcile each atomic action or proof definition, and run the checks and negative controls. Advance each sync commit only after its corresponding check and runtime witness pass on the updated code. Never weaken a property to hide a real bug. Use Pstack's `/maintain-formal-verification-skill` for changes that skipped these steps.
+For a change that touches the mapped functions or their callers, review the current covered implementation and relevant changes, reconcile each atomic action or proof definition, and run the checks and negative controls. Accept each correspondence only after its corresponding check and runtime witness pass on the updated code. Never weaken a property to hide a real bug. Use Pstack's `/maintain-formal-verification-skill` for changes that skipped these steps.
